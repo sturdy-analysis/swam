@@ -16,6 +16,7 @@ lazy val swam_core = (project in file("core"))
   .settings(
     name := "swam_core",
     Compile / scalaSource := baseDirectory.value / "src",
+    Compile / resourceDirectory := baseDirectory.value / "resources",
     scalacOptions ++= Seq(
       "-feature",
       "-deprecation",
