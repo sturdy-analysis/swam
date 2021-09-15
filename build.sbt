@@ -1,0 +1,61 @@
+ThisBuild / scalaVersion := "2.13.6"
+
+val fs2Version = "2.4.4"
+
+val pureconfigVersion = "0.13.0"
+
+lazy val root = (project in file("."))
+  .settings(name := "swam")
+  .aggregate(
+    swam_core,
+    swam_text
+  )
+  .settings(skip / publish := true)
+
+lazy val swam_core = (project in file("core"))
+  .settings(
+    name := "swam_core",
+    Compile / scalaSource := baseDirectory.value / "src",
+    scalacOptions ++= Seq(
+      "-feature",
+      "-deprecation",
+      "-unchecked",
+//      "-Ypatmat-exhaust-depth", "off",
+      "-Ymacro-annotations",
+      "-Wvalue-discard"
+    ),
+    addCompilerPlugin("org.typelevel" %% "kind-projector" % "0.13.2" cross CrossVersion.full),
+    addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+    libraryDependencies ++= Seq(
+      "com.beachape" %% "enumeratum" % "1.6.1",
+      "co.fs2" %% "fs2-core" % fs2Version,
+      "co.fs2" %% "fs2-io" % fs2Version,
+      "org.scodec" %% "scodec-stream" % "2.0.0",
+      "com.github.pureconfig" %% "pureconfig-generic" % pureconfigVersion,
+      "com.github.pureconfig" %% "pureconfig-cats-effect" % pureconfigVersion,
+      "org.scodec" %% "scodec-core" % "1.11.7",
+      "io.estatico" %% "newtype" % "0.4.4",
+      "org.scala-lang.modules" %% "scala-collection-compat" % "2.1.6"
+    )
+  )
+
+lazy val swam_text = (project in file("text"))
+  .dependsOn(swam_core)
+  .settings(
+    name := "swam_text",
+    Compile / scalaSource := baseDirectory.value / "src",
+    scalacOptions ++= Seq(
+      "-feature",
+      "-deprecation",
+      "-unchecked",
+      //      "-Ypatmat-exhaust-depth", "off",
+      "-Ymacro-annotations",
+      "-Wvalue-discard"
+    ),
+    addCompilerPlugin("org.typelevel" %% "kind-projector" % "0.13.2" cross CrossVersion.full),
+    addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+    libraryDependencies ++= Seq(
+      "com.lihaoyi" %% "fastparse" % "2.3.0",
+      "co.fs2" %% "fs2-io" % fs2Version,
+    )
+  )

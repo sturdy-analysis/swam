@@ -42,7 +42,7 @@ abstract class Validator[F[_]] {
 }
 
 object Validator {
-  def apply[F[_]: MonadError[?[_], Throwable]](conf: ValidationConfiguration): Validator[F] =
+  def apply[F[_]](conf: ValidationConfiguration)(implicit F: MonadError[F, Throwable]): Validator[F] =
     if (conf.validate)
       new SpecValidator[F](conf.hardMax.bytes.toInt)
     else
