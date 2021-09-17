@@ -42,7 +42,7 @@ trait Imports[F[_]] {
 
 }
 
-private class TCImports[F[_]](imports: TCMap[String, AsInstance[?, F]])(implicit F: MonadError[F, Throwable])
+private class TCImports[F[_]](imports: TCMap[String, AsInstance[*, F]])(implicit F: MonadError[F, Throwable])
     extends Imports[F] {
 
   def find(module: String, field: String): F[Interface[F, Type]] =
@@ -59,10 +59,10 @@ private class TCImports[F[_]](imports: TCMap[String, AsInstance[?, F]])(implicit
 
 object Imports {
 
-  def apply[F[_]](imported: (String, Elem[AsInstance[?, F]])*)(implicit F: MonadError[F, Throwable]): Imports[F] =
-    new TCImports[F](TCMap[String, AsInstance[?, F]](imported: _*))
+  def apply[F[_]](imported: (String, Elem[AsInstance[*, F]])*)(implicit F: MonadError[F, Throwable]): Imports[F] =
+    new TCImports[F](TCMap[String, AsInstance[*, F]](imported: _*))
 
-  def apply[F[_]](imported: TCMap[String, AsInstance[?, F]])(implicit F: MonadError[F, Throwable]): Imports[F] =
+  def apply[F[_]](imported: TCMap[String, AsInstance[*, F]])(implicit F: MonadError[F, Throwable]): Imports[F] =
     new TCImports[F](imported)
 
 }
@@ -106,9 +106,9 @@ object AsInstance {
     }
 
   implicit def tcMapAsInstance[F[_]](
-      implicit F: MonadError[F, Throwable]): AsInstance[TCMap[String, AsInterface[?, F]], F] =
-    new AsInstance[TCMap[String, AsInterface[?, F]], F] {
-      def find(m: TCMap[String, AsInterface[?, F]], field: String): F[Interface[F, Type]] =
+      implicit F: MonadError[F, Throwable]): AsInstance[TCMap[String, AsInterface[*, F]], F] =
+    new AsInstance[TCMap[String, AsInterface[*, F]], F] {
+      def find(m: TCMap[String, AsInterface[*, F]], field: String): F[Interface[F, Type]] =
         m.get(field) match {
           case Some(elem) => F.pure(elem.typeclass.view(elem.value))
           case None       => F.raiseError(new LinkException(s"Unknown field $field"))

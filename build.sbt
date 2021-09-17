@@ -60,3 +60,24 @@ lazy val swam_text = (project in file("text"))
       "co.fs2" %% "fs2-io" % fs2Version,
     )
   )
+
+//lazy val swam_runtime = (project in file("runtime"))
+//  .dependsOn(swam_core)
+//  .settings(
+//    name := "swam_runtime",
+//    Compile / scalaSource := baseDirectory.value / "src",
+//    Compile / resourceDirectory := baseDirectory.value / "resources",
+//    scalacOptions ++= Seq(
+//      "-feature",
+//      "-deprecation",
+//      "-unchecked",
+//      //      "-Ypatmat-exhaust-depth", "off",
+//      "-Ymacro-annotations",
+//      "-Wvalue-discard"
+//    ),
+//    addCompilerPlugin("org.typelevel" %% "kind-projector" % "0.13.2" cross CrossVersion.full),
+//    addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+//    libraryDependencies ++= Seq(
+//      "com.github.pureconfig" %% "pureconfig-enumeratum" % pureconfigVersion
+//    )
+//  )
