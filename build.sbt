@@ -21,6 +21,7 @@ lazy val swam_core = (project in file("core"))
       "-feature",
       "-deprecation",
       "-unchecked",
+      "-Xno-patmat-analysis",
 //      "-Ypatmat-exhaust-depth", "off",
       "-Ymacro-annotations",
       "-Wvalue-discard"
@@ -49,6 +50,7 @@ lazy val swam_text = (project in file("text"))
       "-feature",
       "-deprecation",
       "-unchecked",
+      "-Xno-patmat-analysis",
       //      "-Ypatmat-exhaust-depth", "off",
       "-Ymacro-annotations",
       "-Wvalue-discard"
