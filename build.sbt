@@ -8,7 +8,8 @@ lazy val root = (project in file("."))
   .settings(name := "swam")
   .aggregate(
     swam_core,
-    swam_text
+    swam_text,
+    swam_runtime
   )
   .settings(skip / publish := true)
 
@@ -63,23 +64,30 @@ lazy val swam_text = (project in file("text"))
     )
   )
 
-//lazy val swam_runtime = (project in file("runtime"))
-//  .dependsOn(swam_core)
-//  .settings(
-//    name := "swam_runtime",
-//    Compile / scalaSource := baseDirectory.value / "src",
-//    Compile / resourceDirectory := baseDirectory.value / "resources",
-//    scalacOptions ++= Seq(
-//      "-feature",
-//      "-deprecation",
-//      "-unchecked",
-//      //      "-Ypatmat-exhaust-depth", "off",
-//      "-Ymacro-annotations",
-//      "-Wvalue-discard"
-//    ),
-//    addCompilerPlugin("org.typelevel" %% "kind-projector" % "0.13.2" cross CrossVersion.full),
-//    addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
-//    libraryDependencies ++= Seq(
-//      "com.github.pureconfig" %% "pureconfig-enumeratum" % pureconfigVersion
-//    )
-//  )
+lazy val swam_runtime = (project in file("runtime"))
+  .dependsOn(swam_core % "compile->compile;test->test")
+  .dependsOn(swam_text % "test->test")
+  .settings(
+    name := "swam_runtime",
+    Compile / scalaSource := baseDirectory.value / "src",
+    Compile / resourceDirectory := baseDirectory.value / "resources",
+    Test / scalaSource := baseDirectory.value / "test",
+    Test / resourceDirectory := baseDirectory.value / "test/resources",
+    scalacOptions ++= Seq(
+      "-feature",
+      "-deprecation",
+      "-unchecked",
+      "-Xno-patmat-analysis",
+      //      "-Ypatmat-exhaust-depth", "off",
+      "-Ymacro-annotations",
+      "-Wvalue-discard"
+    ),
+    addCompilerPlugin("org.typelevel" %% "kind-projector" % "0.13.2" cross CrossVersion.full),
+    addCompilerPlugin("com.olegpy" %% "better-monadic-for" % "0.3.1"),
+    libraryDependencies ++= Seq(
+      "com.github.pureconfig" %% "pureconfig-enumeratum" % pureconfigVersion,
+      // test
+      "org.scalatest" %% "scalatest" % "3.2.9" % "test",
+      "com.lihaoyi" %% "pprint" % "0.5.9" % "test"
+    )
+  )

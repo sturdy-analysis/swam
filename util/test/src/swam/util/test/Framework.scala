@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-package swam
-package util
+package swam.util.test
 
 class Framework extends utest.runner.Framework {
   override def exceptionStackFrameHighlighter(s: StackTraceElement) = {

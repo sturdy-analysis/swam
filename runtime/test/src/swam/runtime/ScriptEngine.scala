@@ -17,9 +17,9 @@
 package swam
 package runtime
 
+import test._
 import util._
 import text._
-import test._
 import imports._
 import unresolved._
 
@@ -175,13 +175,13 @@ class ScriptEngine(blocker: Blocker)(implicit cs: ContextShift[IO]) {
     }
 
   def check(pos: Int, actual: Vector[Value], expected: Vector[Value]): IO[Unit] =
-    cats.effect.IO(utest.assert(actual === expected))
+    cats.effect.IO(assert(actual === expected))
 
   def checkNaN(pos: Int, actual: Vector[Value]): IO[Unit] =
     actual.foldLeftM(()) {
-      case (_, Value.Float32(v)) => IO(utest.assert(v.isNaN))
-      case (_, Value.Float64(v)) => IO(utest.assert(v.isNaN))
-      case (_, _)                => IO(utest.assert(false))
+      case (_, Value.Float32(v)) => IO(assert(v.isNaN))
+      case (_, Value.Float64(v)) => IO(assert(v.isNaN))
+      case (_, _)                => IO(assert(false))
     }
 
   def value(pos: Int, is: Vector[Inst]): IO[Vector[Value]] = {

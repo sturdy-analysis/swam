@@ -14,9 +14,7 @@
  * limitations under the License.
  */
 
-package swam
-package test
-package util
+package swam.util.test
 
 import better.files._
 

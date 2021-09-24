@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package swam
-package test
+package swam.util
 
 import better.files._
 
 import scala.language.experimental.macros
 
-package object util {
+package object test {
 
   def testfiles(name: String, fun: File => Unit): utest.Tests = macro TestMacros.listdir
 
