@@ -35,6 +35,9 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
   def sections(path: Path, blocker: Blocker, chunkSize: Int = 1024)(implicit cs: ContextShift[F]): Stream[F, Section] =
     sections(io.file.readAll(path, blocker, chunkSize = chunkSize))
 
+  def sections(bytes: Array[Byte]): Stream[F, Section] =
+    sections(Stream.fromIterator(bytes.iterator))
+  
   /** Reads a binary module from the given bytes. */
   def sections(bytes: Stream[F, Byte]): Stream[F, Section] = {
     def go(s: Stream[F, Byte]): Pull[F, Section, Unit] =
