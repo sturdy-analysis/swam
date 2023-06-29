@@ -28,7 +28,7 @@ object Instructions {
   import Lexical._
   import Types._
 
-  private def label[_: P]: P[Id] =
+  private def label[id: P]: P[Id] =
     P(id.?.map {
       case Some(id) => SomeId(id)
       case None     => NoId
@@ -355,6 +355,14 @@ object Instructions {
         | word("local.tee") ~/ index.map(LocalTee(_) _)
         | word("global.get") ~/ index.map(GlobalGet(_) _)
         | word("global.set") ~/ index.map(GlobalSet(_) _)
+        | word("table.get") ~/ index.map(TableGet(_) _)
+        | word("table.set") ~/ index.map(TableSet(_) _)
+        | word("table.size") ~/ index.map(TableSize(_) _)
+        | word("table.grow") ~/ index.map(TableGrow(_) _)
+        | word("table.fill") ~/ index.map(TableFill(_) _)
+       // | word("table.copy") ~/ index.map(TableCopy(_) _)
+       // | word("table.init") ~/ index.map(TableInit(_) _)
+        | word("elem.drop") ~/ index.map(ElemDrop(_) _)
         | word("i32.load") ~/ memarg4.map((i32.Load.apply _).tupled)
         | word("i64.load") ~/ memarg8.map((i64.Load.apply _).tupled)
         | word("f32.load") ~/ memarg4.map((f32.Load.apply _).tupled)
