@@ -466,3 +466,5 @@ case class BrTable(table: Vector[LabelIdx], lbl: LabelIdx) extends Inst(OpCode.B
 case object Return extends Inst(OpCode.Return)
 case class Call(funcidx: FuncIdx) extends Inst(OpCode.Call)
 case class CallIndirect(typeidx: TypeIdx) extends Inst(OpCode.CallIndirect)
+
+case class TableGet(idx: TableIdx) extends VarInst(OpCode.TableGet)
