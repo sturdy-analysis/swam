@@ -23,9 +23,9 @@ sealed abstract class Inst(val opcode: OpCode)
   *
   * @group Category
   */
-sealed abstract class AConst(val tpe: ValType, opcode: OpCode) extends Inst(opcode)
+sealed abstract class AConst(val tpe: NumType, opcode: OpCode) extends Inst(opcode)
 object AConst {
-  def unapply(const: AConst): Option[ValType] =
+  def unapply(const: AConst): Option[NumType] =
     Some(const.tpe)
 }
 
@@ -33,9 +33,9 @@ object AConst {
   *
   * @group Category
   */
-sealed abstract class Unop(val tpe: ValType, opcode: OpCode) extends Inst(opcode)
+sealed abstract class Unop(val tpe: NumType, opcode: OpCode) extends Inst(opcode)
 object Unop {
-  def unapply(unop: Unop): Option[ValType] =
+  def unapply(unop: Unop): Option[NumType] =
     Some(unop.tpe)
 }
 
@@ -43,9 +43,9 @@ object Unop {
   *
   * @group Category
   */
-sealed abstract class Binop(val tpe: ValType, opcode: OpCode) extends Inst(opcode)
+sealed abstract class Binop(val tpe: NumType, opcode: OpCode) extends Inst(opcode)
 object Binop {
-  def unapply(binop: Binop): Option[ValType] =
+  def unapply(binop: Binop): Option[NumType] =
     Some(binop.tpe)
 }
 
@@ -53,9 +53,9 @@ object Binop {
   *
   * @group Category
   */
-sealed abstract class Testop(val tpe: ValType, opcode: OpCode) extends Inst(opcode)
+sealed abstract class Testop(val tpe: NumType, opcode: OpCode) extends Inst(opcode)
 object Testop {
-  def unapply(testop: Testop): Option[ValType] =
+  def unapply(testop: Testop): Option[NumType] =
     Some(testop.tpe)
 }
 
@@ -63,9 +63,9 @@ object Testop {
   *
   * @group Category
   */
-sealed abstract class Relop(val tpe: ValType, opcode: OpCode) extends Inst(opcode)
+sealed abstract class Relop(val tpe: NumType, opcode: OpCode) extends Inst(opcode)
 object Relop {
-  def unapply(relop: Relop): Option[ValType] =
+  def unapply(relop: Relop): Option[NumType] =
     Some(relop.tpe)
 }
 
@@ -73,9 +73,9 @@ object Relop {
   *
   * @group Category
   */
-sealed abstract class Convertop(val from: ValType, val to: ValType, opcode: OpCode) extends Inst(opcode)
+sealed abstract class Convertop(val from: NumType, val to: NumType, opcode: OpCode) extends Inst(opcode)
 object Convertop {
-  def unapply(op: Convertop): Option[(ValType, ValType)] =
+  def unapply(op: Convertop): Option[(NumType, NumType)] =
     Some(op.from -> op.to)
 }
 
@@ -93,9 +93,9 @@ object Miscop {
   *
   * @group Category
   */
-sealed abstract class SatConvertop(val from: ValType, val to: ValType, index: Byte) extends Miscop(index)
+sealed abstract class SatConvertop(val from: NumType, val to: NumType, index: Byte) extends Miscop(index)
 object SatConvertop {
-  def unapply(op: SatConvertop): Option[(ValType, ValType)] =
+  def unapply(op: SatConvertop): Option[(NumType, NumType)] =
     Some(op.from -> op.to)
 }
 
@@ -103,43 +103,43 @@ object SatConvertop {
   *
   * @group Category
   */
-sealed abstract class IUnop(tpe: ValType, opcode: OpCode) extends Unop(tpe, opcode)
+sealed abstract class IUnop(tpe: NumType, opcode: OpCode) extends Unop(tpe, opcode)
 
 /** A integer binary operator.
   *
   * @group Category
   */
-sealed abstract class IBinop(tpe: ValType, opcode: OpCode) extends Binop(tpe, opcode)
+sealed abstract class IBinop(tpe: NumType, opcode: OpCode) extends Binop(tpe, opcode)
 
 /** A integer test operator.
   *
   * @group Category
   */
-sealed abstract class ITestop(tpe: ValType, opcode: OpCode) extends Testop(tpe, opcode)
+sealed abstract class ITestop(tpe: NumType, opcode: OpCode) extends Testop(tpe, opcode)
 
 /** A integer relation operator.
   *
   * @group Category
   */
-sealed abstract class IRelop(tpe: ValType, opcode: OpCode) extends Relop(tpe, opcode)
+sealed abstract class IRelop(tpe: NumType, opcode: OpCode) extends Relop(tpe, opcode)
 
 /** A floating-point unary operator.
   *
   * @group Category
   */
-sealed abstract class FUnop(tpe: ValType, opcode: OpCode) extends Unop(tpe, opcode)
+sealed abstract class FUnop(tpe: NumType, opcode: OpCode) extends Unop(tpe, opcode)
 
 /** A floating-point binary operator.
   *
   * @group Category
   */
-sealed abstract class FBinop(tpe: ValType, opcode: OpCode) extends Binop(tpe, opcode)
+sealed abstract class FBinop(tpe: NumType, opcode: OpCode) extends Binop(tpe, opcode)
 
 /** A floating-point relation operator.
   *
   * @group Category
   */
-sealed abstract class FRelop(tpe: ValType, opcode: OpCode) extends Relop(tpe, opcode)
+sealed abstract class FRelop(tpe: NumType, opcode: OpCode) extends Relop(tpe, opcode)
 
 /** A memory loading/storing instruction.
   *
@@ -159,9 +159,9 @@ object MemoryInst {
   *
   * @group Category
   */
-sealed abstract class LoadInst(val tpe: ValType, opcode: OpCode) extends MemoryInst(opcode)
+sealed abstract class LoadInst(val tpe: NumType, opcode: OpCode) extends MemoryInst(opcode)
 object Load {
-  def unapply(op: LoadInst): Option[(ValType, Int, Int)] =
+  def unapply(op: LoadInst): Option[(NumType, Int, Int)] =
     Some((op.tpe, op.align, op.offset))
 }
 
@@ -169,9 +169,9 @@ object Load {
   *
   * @group Category
   */
-sealed abstract class LoadNInst(val tpe: ValType, val n: Int, opcode: OpCode) extends MemoryInst(opcode)
+sealed abstract class LoadNInst(val tpe: NumType, val n: Int, opcode: OpCode) extends MemoryInst(opcode)
 object LoadN {
-  def unapply(op: LoadNInst): Option[(ValType, Int, Int, Int)] =
+  def unapply(op: LoadNInst): Option[(NumType, Int, Int, Int)] =
     Some((op.tpe, op.n, op.align, op.offset))
 }
 
@@ -179,9 +179,9 @@ object LoadN {
   *
   * @group Category
   */
-sealed abstract class StoreInst(val tpe: ValType, opcode: OpCode) extends MemoryInst(opcode)
+sealed abstract class StoreInst(val tpe: NumType, opcode: OpCode) extends MemoryInst(opcode)
 object Store {
-  def unapply(op: StoreInst): Option[(ValType, Int, Int)] =
+  def unapply(op: StoreInst): Option[(NumType, Int, Int)] =
     Some((op.tpe, op.align, op.offset))
 }
 
@@ -189,9 +189,9 @@ object Store {
   *
   * @group Category
   */
-sealed abstract class StoreNInst(val tpe: ValType, val n: Int, opcode: OpCode) extends MemoryInst(opcode)
+sealed abstract class StoreNInst(val tpe: NumType, val n: Int, opcode: OpCode) extends MemoryInst(opcode)
 object StoreN {
-  def unapply(op: StoreNInst): Option[(ValType, Int, Int, Int)] =
+  def unapply(op: StoreNInst): Option[(NumType, Int, Int, Int)] =
     Some((op.tpe, op.n, op.align, op.offset))
 }
 
@@ -208,238 +208,238 @@ object VarInst {
     Some(op.idx)
 }
 
-/** [[ValType.I32]] related instruction.
+/** [[NumType.I32]] related instruction.
   *
   * @group Category
   */
 object i32 {
 
-  case class Const(v: Int) extends AConst(ValType.I32, OpCode.I32Const)
+  case class Const(v: Int) extends AConst(NumType.I32, OpCode.I32Const)
 
-  case object Clz extends IUnop(ValType.I32, OpCode.I32Clz)
-  case object Ctz extends IUnop(ValType.I32, OpCode.I32Ctz)
-  case object Popcnt extends IUnop(ValType.I32, OpCode.I32Popcnt)
-  case object Extend8S extends IUnop(ValType.I32, OpCode.I32Extend8S)
-  case object Extend16S extends IUnop(ValType.I32, OpCode.I32Extend16S)
+  case object Clz extends IUnop(NumType.I32, OpCode.I32Clz)
+  case object Ctz extends IUnop(NumType.I32, OpCode.I32Ctz)
+  case object Popcnt extends IUnop(NumType.I32, OpCode.I32Popcnt)
+  case object Extend8S extends IUnop(NumType.I32, OpCode.I32Extend8S)
+  case object Extend16S extends IUnop(NumType.I32, OpCode.I32Extend16S)
 
-  case object Add extends IBinop(ValType.I32, OpCode.I32Add)
-  case object Sub extends IBinop(ValType.I32, OpCode.I32Sub)
-  case object Mul extends IBinop(ValType.I32, OpCode.I32Mul)
-  case object DivS extends IBinop(ValType.I32, OpCode.I32DivS)
-  case object DivU extends IBinop(ValType.I32, OpCode.I32DivU)
-  case object RemS extends IBinop(ValType.I32, OpCode.I32RemS)
-  case object RemU extends IBinop(ValType.I32, OpCode.I32RemU)
-  case object And extends IBinop(ValType.I32, OpCode.I32And)
-  case object Or extends IBinop(ValType.I32, OpCode.I32Or)
-  case object Xor extends IBinop(ValType.I32, OpCode.I32Xor)
-  case object Shl extends IBinop(ValType.I32, OpCode.I32Shl)
-  case object ShrS extends IBinop(ValType.I32, OpCode.I32ShrS)
-  case object ShrU extends IBinop(ValType.I32, OpCode.I32ShrU)
-  case object Rotl extends IBinop(ValType.I32, OpCode.I32Rotl)
-  case object Rotr extends IBinop(ValType.I32, OpCode.I32Rotr)
+  case object Add extends IBinop(NumType.I32, OpCode.I32Add)
+  case object Sub extends IBinop(NumType.I32, OpCode.I32Sub)
+  case object Mul extends IBinop(NumType.I32, OpCode.I32Mul)
+  case object DivS extends IBinop(NumType.I32, OpCode.I32DivS)
+  case object DivU extends IBinop(NumType.I32, OpCode.I32DivU)
+  case object RemS extends IBinop(NumType.I32, OpCode.I32RemS)
+  case object RemU extends IBinop(NumType.I32, OpCode.I32RemU)
+  case object And extends IBinop(NumType.I32, OpCode.I32And)
+  case object Or extends IBinop(NumType.I32, OpCode.I32Or)
+  case object Xor extends IBinop(NumType.I32, OpCode.I32Xor)
+  case object Shl extends IBinop(NumType.I32, OpCode.I32Shl)
+  case object ShrS extends IBinop(NumType.I32, OpCode.I32ShrS)
+  case object ShrU extends IBinop(NumType.I32, OpCode.I32ShrU)
+  case object Rotl extends IBinop(NumType.I32, OpCode.I32Rotl)
+  case object Rotr extends IBinop(NumType.I32, OpCode.I32Rotr)
 
-  case object Eqz extends ITestop(ValType.I32, OpCode.I32Eqz)
+  case object Eqz extends ITestop(NumType.I32, OpCode.I32Eqz)
 
-  case object Eq extends IRelop(ValType.I32, OpCode.I32Eq)
-  case object Ne extends IRelop(ValType.I32, OpCode.I32Ne)
-  case object LtS extends IRelop(ValType.I32, OpCode.I32LtS)
-  case object LtU extends IRelop(ValType.I32, OpCode.I32LtU)
-  case object GtS extends IRelop(ValType.I32, OpCode.I32GtS)
-  case object GtU extends IRelop(ValType.I32, OpCode.I32GtU)
-  case object LeS extends IRelop(ValType.I32, OpCode.I32LeS)
-  case object LeU extends IRelop(ValType.I32, OpCode.I32LeU)
-  case object GeS extends IRelop(ValType.I32, OpCode.I32GeS)
-  case object GeU extends IRelop(ValType.I32, OpCode.I32GeU)
+  case object Eq extends IRelop(NumType.I32, OpCode.I32Eq)
+  case object Ne extends IRelop(NumType.I32, OpCode.I32Ne)
+  case object LtS extends IRelop(NumType.I32, OpCode.I32LtS)
+  case object LtU extends IRelop(NumType.I32, OpCode.I32LtU)
+  case object GtS extends IRelop(NumType.I32, OpCode.I32GtS)
+  case object GtU extends IRelop(NumType.I32, OpCode.I32GtU)
+  case object LeS extends IRelop(NumType.I32, OpCode.I32LeS)
+  case object LeU extends IRelop(NumType.I32, OpCode.I32LeU)
+  case object GeS extends IRelop(NumType.I32, OpCode.I32GeS)
+  case object GeU extends IRelop(NumType.I32, OpCode.I32GeU)
 
-  case object WrapI64 extends Convertop(ValType.I64, ValType.I32, OpCode.I32WrapI64)
+  case object WrapI64 extends Convertop(NumType.I64, NumType.I32, OpCode.I32WrapI64)
 
-  case object TruncSF32 extends Convertop(ValType.F32, ValType.I32, OpCode.I32TruncSF32)
-  case object TruncUF32 extends Convertop(ValType.F32, ValType.I32, OpCode.I32TruncUF32)
-  case object TruncSF64 extends Convertop(ValType.F64, ValType.I32, OpCode.I32TruncSF64)
-  case object TruncUF64 extends Convertop(ValType.F64, ValType.I32, OpCode.I32TruncUF64)
+  case object TruncSF32 extends Convertop(NumType.F32, NumType.I32, OpCode.I32TruncSF32)
+  case object TruncUF32 extends Convertop(NumType.F32, NumType.I32, OpCode.I32TruncUF32)
+  case object TruncSF64 extends Convertop(NumType.F64, NumType.I32, OpCode.I32TruncSF64)
+  case object TruncUF64 extends Convertop(NumType.F64, NumType.I32, OpCode.I32TruncUF64)
 
-  case object TruncSatSF32 extends SatConvertop(ValType.F32, ValType.I32, 0x00)
-  case object TruncSatUF32 extends SatConvertop(ValType.F32, ValType.I32, 0x01)
-  case object TruncSatSF64 extends SatConvertop(ValType.F64, ValType.I32, 0x02)
-  case object TruncSatUF64 extends SatConvertop(ValType.F64, ValType.I32, 0x03)
+  case object TruncSatSF32 extends SatConvertop(NumType.F32, NumType.I32, 0x00)
+  case object TruncSatUF32 extends SatConvertop(NumType.F32, NumType.I32, 0x01)
+  case object TruncSatSF64 extends SatConvertop(NumType.F64, NumType.I32, 0x02)
+  case object TruncSatUF64 extends SatConvertop(NumType.F64, NumType.I32, 0x03)
 
-  case object ReinterpretF32 extends Convertop(ValType.F32, ValType.I32, OpCode.I32ReinterpretF32)
+  case object ReinterpretF32 extends Convertop(NumType.F32, NumType.I32, OpCode.I32ReinterpretF32)
 
-  case class Load(align: Int, offset: Int) extends LoadInst(ValType.I32, OpCode.I32Load)
-  case class Store(align: Int, offset: Int) extends StoreInst(ValType.I32, OpCode.I32Store)
+  case class Load(align: Int, offset: Int) extends LoadInst(NumType.I32, OpCode.I32Load)
+  case class Store(align: Int, offset: Int) extends StoreInst(NumType.I32, OpCode.I32Store)
 
-  case class Load8S(align: Int, offset: Int) extends LoadNInst(ValType.I32, 8, OpCode.I32Load8S)
-  case class Load8U(align: Int, offset: Int) extends LoadNInst(ValType.I32, 8, OpCode.I32Load8U)
-  case class Load16S(align: Int, offset: Int) extends LoadNInst(ValType.I32, 16, OpCode.I32Load16S)
-  case class Load16U(align: Int, offset: Int) extends LoadNInst(ValType.I32, 16, OpCode.I32Load16U)
+  case class Load8S(align: Int, offset: Int) extends LoadNInst(NumType.I32, 8, OpCode.I32Load8S)
+  case class Load8U(align: Int, offset: Int) extends LoadNInst(NumType.I32, 8, OpCode.I32Load8U)
+  case class Load16S(align: Int, offset: Int) extends LoadNInst(NumType.I32, 16, OpCode.I32Load16S)
+  case class Load16U(align: Int, offset: Int) extends LoadNInst(NumType.I32, 16, OpCode.I32Load16U)
 
-  case class Store8(align: Int, offset: Int) extends StoreNInst(ValType.I32, 8, OpCode.I32Store8)
-  case class Store16(align: Int, offset: Int) extends StoreNInst(ValType.I32, 16, OpCode.I32Store16)
+  case class Store8(align: Int, offset: Int) extends StoreNInst(NumType.I32, 8, OpCode.I32Store8)
+  case class Store16(align: Int, offset: Int) extends StoreNInst(NumType.I32, 16, OpCode.I32Store16)
 
 }
 
-/** [[ValType.I64]] related instruction.
+/** [[NumType.I64]] related instruction.
   *
   * @group Category
   */
 object i64 {
 
-  case class Const(v: Long) extends AConst(ValType.I64, OpCode.I64Const)
+  case class Const(v: Long) extends AConst(NumType.I64, OpCode.I64Const)
 
-  case object Clz extends IUnop(ValType.I64, OpCode.I64Clz)
-  case object Ctz extends IUnop(ValType.I64, OpCode.I64Ctz)
-  case object Popcnt extends IUnop(ValType.I64, OpCode.I64Popcnt)
-  case object Extend8S extends IUnop(ValType.I64, OpCode.I64Extend8S)
-  case object Extend16S extends IUnop(ValType.I64, OpCode.I64Extend16S)
-  case object Extend32S extends IUnop(ValType.I64, OpCode.I64Extend32S)
+  case object Clz extends IUnop(NumType.I64, OpCode.I64Clz)
+  case object Ctz extends IUnop(NumType.I64, OpCode.I64Ctz)
+  case object Popcnt extends IUnop(NumType.I64, OpCode.I64Popcnt)
+  case object Extend8S extends IUnop(NumType.I64, OpCode.I64Extend8S)
+  case object Extend16S extends IUnop(NumType.I64, OpCode.I64Extend16S)
+  case object Extend32S extends IUnop(NumType.I64, OpCode.I64Extend32S)
 
-  case object Add extends IBinop(ValType.I64, OpCode.I64Add)
-  case object Sub extends IBinop(ValType.I64, OpCode.I64Sub)
-  case object Mul extends IBinop(ValType.I64, OpCode.I64Mul)
-  case object DivS extends IBinop(ValType.I64, OpCode.I64DivS)
-  case object DivU extends IBinop(ValType.I64, OpCode.I64DivU)
-  case object RemS extends IBinop(ValType.I64, OpCode.I64RemS)
-  case object RemU extends IBinop(ValType.I64, OpCode.I64RemU)
-  case object And extends IBinop(ValType.I64, OpCode.I64And)
-  case object Or extends IBinop(ValType.I64, OpCode.I64Or)
-  case object Xor extends IBinop(ValType.I64, OpCode.I64Xor)
-  case object Shl extends IBinop(ValType.I64, OpCode.I64Shl)
-  case object ShrS extends IBinop(ValType.I64, OpCode.I64ShrS)
-  case object ShrU extends IBinop(ValType.I64, OpCode.I64ShrU)
-  case object Rotl extends IBinop(ValType.I64, OpCode.I64Rotl)
-  case object Rotr extends IBinop(ValType.I64, OpCode.I64Rotr)
+  case object Add extends IBinop(NumType.I64, OpCode.I64Add)
+  case object Sub extends IBinop(NumType.I64, OpCode.I64Sub)
+  case object Mul extends IBinop(NumType.I64, OpCode.I64Mul)
+  case object DivS extends IBinop(NumType.I64, OpCode.I64DivS)
+  case object DivU extends IBinop(NumType.I64, OpCode.I64DivU)
+  case object RemS extends IBinop(NumType.I64, OpCode.I64RemS)
+  case object RemU extends IBinop(NumType.I64, OpCode.I64RemU)
+  case object And extends IBinop(NumType.I64, OpCode.I64And)
+  case object Or extends IBinop(NumType.I64, OpCode.I64Or)
+  case object Xor extends IBinop(NumType.I64, OpCode.I64Xor)
+  case object Shl extends IBinop(NumType.I64, OpCode.I64Shl)
+  case object ShrS extends IBinop(NumType.I64, OpCode.I64ShrS)
+  case object ShrU extends IBinop(NumType.I64, OpCode.I64ShrU)
+  case object Rotl extends IBinop(NumType.I64, OpCode.I64Rotl)
+  case object Rotr extends IBinop(NumType.I64, OpCode.I64Rotr)
 
-  case object Eqz extends ITestop(ValType.I64, OpCode.I64Eqz)
+  case object Eqz extends ITestop(NumType.I64, OpCode.I64Eqz)
 
-  case object Eq extends IRelop(ValType.I64, OpCode.I64Eq)
-  case object Ne extends IRelop(ValType.I64, OpCode.I64Ne)
-  case object LtS extends IRelop(ValType.I64, OpCode.I64LtS)
-  case object LtU extends IRelop(ValType.I64, OpCode.I64LtU)
-  case object GtS extends IRelop(ValType.I64, OpCode.I64GtS)
-  case object GtU extends IRelop(ValType.I64, OpCode.I64GtU)
-  case object LeS extends IRelop(ValType.I64, OpCode.I64LeS)
-  case object LeU extends IRelop(ValType.I64, OpCode.I64LeU)
-  case object GeS extends IRelop(ValType.I64, OpCode.I64GeS)
-  case object GeU extends IRelop(ValType.I64, OpCode.I64GeU)
+  case object Eq extends IRelop(NumType.I64, OpCode.I64Eq)
+  case object Ne extends IRelop(NumType.I64, OpCode.I64Ne)
+  case object LtS extends IRelop(NumType.I64, OpCode.I64LtS)
+  case object LtU extends IRelop(NumType.I64, OpCode.I64LtU)
+  case object GtS extends IRelop(NumType.I64, OpCode.I64GtS)
+  case object GtU extends IRelop(NumType.I64, OpCode.I64GtU)
+  case object LeS extends IRelop(NumType.I64, OpCode.I64LeS)
+  case object LeU extends IRelop(NumType.I64, OpCode.I64LeU)
+  case object GeS extends IRelop(NumType.I64, OpCode.I64GeS)
+  case object GeU extends IRelop(NumType.I64, OpCode.I64GeU)
 
-  case object ExtendSI32 extends Convertop(ValType.I32, ValType.I64, OpCode.I64ExtendSI32)
-  case object ExtendUI32 extends Convertop(ValType.I32, ValType.I64, OpCode.I64ExtendUI32)
+  case object ExtendSI32 extends Convertop(NumType.I32, NumType.I64, OpCode.I64ExtendSI32)
+  case object ExtendUI32 extends Convertop(NumType.I32, NumType.I64, OpCode.I64ExtendUI32)
 
-  case object TruncSF32 extends Convertop(ValType.F32, ValType.I64, OpCode.I64TruncSF32)
-  case object TruncUF32 extends Convertop(ValType.F32, ValType.I64, OpCode.I64TruncUF32)
-  case object TruncSF64 extends Convertop(ValType.F64, ValType.I64, OpCode.I64TruncSF64)
-  case object TruncUF64 extends Convertop(ValType.F64, ValType.I64, OpCode.I64TruncUF64)
+  case object TruncSF32 extends Convertop(NumType.F32, NumType.I64, OpCode.I64TruncSF32)
+  case object TruncUF32 extends Convertop(NumType.F32, NumType.I64, OpCode.I64TruncUF32)
+  case object TruncSF64 extends Convertop(NumType.F64, NumType.I64, OpCode.I64TruncSF64)
+  case object TruncUF64 extends Convertop(NumType.F64, NumType.I64, OpCode.I64TruncUF64)
 
-  case object TruncSatSF32 extends SatConvertop(ValType.F32, ValType.I64, 0x04)
-  case object TruncSatUF32 extends SatConvertop(ValType.F32, ValType.I64, 0x05)
-  case object TruncSatSF64 extends SatConvertop(ValType.F64, ValType.I64, 0x06)
-  case object TruncSatUF64 extends SatConvertop(ValType.F64, ValType.I64, 0x07)
+  case object TruncSatSF32 extends SatConvertop(NumType.F32, NumType.I64, 0x04)
+  case object TruncSatUF32 extends SatConvertop(NumType.F32, NumType.I64, 0x05)
+  case object TruncSatSF64 extends SatConvertop(NumType.F64, NumType.I64, 0x06)
+  case object TruncSatUF64 extends SatConvertop(NumType.F64, NumType.I64, 0x07)
 
-  case object ReinterpretF64 extends Convertop(ValType.F64, ValType.I64, OpCode.I64ReinterpretF64)
+  case object ReinterpretF64 extends Convertop(NumType.F64, NumType.I64, OpCode.I64ReinterpretF64)
 
-  case class Load(align: Int, offset: Int) extends LoadInst(ValType.I64, OpCode.I64Load)
-  case class Store(align: Int, offset: Int) extends StoreInst(ValType.I64, OpCode.I64Store)
+  case class Load(align: Int, offset: Int) extends LoadInst(NumType.I64, OpCode.I64Load)
+  case class Store(align: Int, offset: Int) extends StoreInst(NumType.I64, OpCode.I64Store)
 
-  case class Load8S(align: Int, offset: Int) extends LoadNInst(ValType.I64, 8, OpCode.I64Load8S)
-  case class Load8U(align: Int, offset: Int) extends LoadNInst(ValType.I64, 8, OpCode.I64Load8U)
-  case class Load16S(align: Int, offset: Int) extends LoadNInst(ValType.I64, 16, OpCode.I64Load16S)
-  case class Load16U(align: Int, offset: Int) extends LoadNInst(ValType.I64, 16, OpCode.I64Load16U)
-  case class Load32S(align: Int, offset: Int) extends LoadNInst(ValType.I64, 32, OpCode.I64Load32S)
-  case class Load32U(align: Int, offset: Int) extends LoadNInst(ValType.I64, 32, OpCode.I64Load32U)
+  case class Load8S(align: Int, offset: Int) extends LoadNInst(NumType.I64, 8, OpCode.I64Load8S)
+  case class Load8U(align: Int, offset: Int) extends LoadNInst(NumType.I64, 8, OpCode.I64Load8U)
+  case class Load16S(align: Int, offset: Int) extends LoadNInst(NumType.I64, 16, OpCode.I64Load16S)
+  case class Load16U(align: Int, offset: Int) extends LoadNInst(NumType.I64, 16, OpCode.I64Load16U)
+  case class Load32S(align: Int, offset: Int) extends LoadNInst(NumType.I64, 32, OpCode.I64Load32S)
+  case class Load32U(align: Int, offset: Int) extends LoadNInst(NumType.I64, 32, OpCode.I64Load32U)
 
-  case class Store8(align: Int, offset: Int) extends StoreNInst(ValType.I64, 8, OpCode.I64Store8)
-  case class Store16(align: Int, offset: Int) extends StoreNInst(ValType.I64, 16, OpCode.I64Store16)
-  case class Store32(align: Int, offset: Int) extends StoreNInst(ValType.I64, 32, OpCode.I64Store32)
+  case class Store8(align: Int, offset: Int) extends StoreNInst(NumType.I64, 8, OpCode.I64Store8)
+  case class Store16(align: Int, offset: Int) extends StoreNInst(NumType.I64, 16, OpCode.I64Store16)
+  case class Store32(align: Int, offset: Int) extends StoreNInst(NumType.I64, 32, OpCode.I64Store32)
 
 }
 
-/** [[ValType.F32]] related instruction.
+/** [[NumType.F32]] related instruction.
   *
   * @group Category
   */
 object f32 {
 
-  case class Const(v: Float) extends AConst(ValType.F32, OpCode.F32Const)
+  case class Const(v: Float) extends AConst(NumType.F32, OpCode.F32Const)
 
-  case object Abs extends FUnop(ValType.F32, OpCode.F32Abs)
-  case object Neg extends FUnop(ValType.F32, OpCode.F32Neg)
-  case object Sqrt extends FUnop(ValType.F32, OpCode.F32Sqrt)
-  case object Ceil extends FUnop(ValType.F32, OpCode.F32Ceil)
-  case object Floor extends FUnop(ValType.F32, OpCode.F32Floor)
-  case object Trunc extends FUnop(ValType.F32, OpCode.F32Trunc)
-  case object Nearest extends FUnop(ValType.F32, OpCode.F32Nearest)
+  case object Abs extends FUnop(NumType.F32, OpCode.F32Abs)
+  case object Neg extends FUnop(NumType.F32, OpCode.F32Neg)
+  case object Sqrt extends FUnop(NumType.F32, OpCode.F32Sqrt)
+  case object Ceil extends FUnop(NumType.F32, OpCode.F32Ceil)
+  case object Floor extends FUnop(NumType.F32, OpCode.F32Floor)
+  case object Trunc extends FUnop(NumType.F32, OpCode.F32Trunc)
+  case object Nearest extends FUnop(NumType.F32, OpCode.F32Nearest)
 
-  case object Add extends FBinop(ValType.F32, OpCode.F32Add)
-  case object Sub extends FBinop(ValType.F32, OpCode.F32Sub)
-  case object Mul extends FBinop(ValType.F32, OpCode.F32Mul)
-  case object Div extends FBinop(ValType.F32, OpCode.F32Div)
-  case object Min extends FBinop(ValType.F32, OpCode.F32Min)
-  case object Max extends FBinop(ValType.F32, OpCode.F32Max)
-  case object Copysign extends FBinop(ValType.F32, OpCode.F32Copysign)
+  case object Add extends FBinop(NumType.F32, OpCode.F32Add)
+  case object Sub extends FBinop(NumType.F32, OpCode.F32Sub)
+  case object Mul extends FBinop(NumType.F32, OpCode.F32Mul)
+  case object Div extends FBinop(NumType.F32, OpCode.F32Div)
+  case object Min extends FBinop(NumType.F32, OpCode.F32Min)
+  case object Max extends FBinop(NumType.F32, OpCode.F32Max)
+  case object Copysign extends FBinop(NumType.F32, OpCode.F32Copysign)
 
-  case object Eq extends FRelop(ValType.F32, OpCode.F32Eq)
-  case object Ne extends FRelop(ValType.F32, OpCode.F32Ne)
-  case object Lt extends FRelop(ValType.F32, OpCode.F32Lt)
-  case object Gt extends FRelop(ValType.F32, OpCode.F32Gt)
-  case object Le extends FRelop(ValType.F32, OpCode.F32Le)
-  case object Ge extends FRelop(ValType.F32, OpCode.F32Ge)
+  case object Eq extends FRelop(NumType.F32, OpCode.F32Eq)
+  case object Ne extends FRelop(NumType.F32, OpCode.F32Ne)
+  case object Lt extends FRelop(NumType.F32, OpCode.F32Lt)
+  case object Gt extends FRelop(NumType.F32, OpCode.F32Gt)
+  case object Le extends FRelop(NumType.F32, OpCode.F32Le)
+  case object Ge extends FRelop(NumType.F32, OpCode.F32Ge)
 
-  case object DemoteF64 extends Convertop(ValType.F64, ValType.F32, OpCode.F32DemoteF64)
+  case object DemoteF64 extends Convertop(NumType.F64, NumType.F32, OpCode.F32DemoteF64)
 
-  case object ConvertSI32 extends Convertop(ValType.I32, ValType.F32, OpCode.F32ConvertSI32)
-  case object ConvertUI32 extends Convertop(ValType.I32, ValType.F32, OpCode.F32ConvertUI32)
-  case object ConvertSI64 extends Convertop(ValType.I64, ValType.F32, OpCode.F32ConvertSI64)
-  case object ConvertUI64 extends Convertop(ValType.I64, ValType.F32, OpCode.F32ConvertUI64)
+  case object ConvertSI32 extends Convertop(NumType.I32, NumType.F32, OpCode.F32ConvertSI32)
+  case object ConvertUI32 extends Convertop(NumType.I32, NumType.F32, OpCode.F32ConvertUI32)
+  case object ConvertSI64 extends Convertop(NumType.I64, NumType.F32, OpCode.F32ConvertSI64)
+  case object ConvertUI64 extends Convertop(NumType.I64, NumType.F32, OpCode.F32ConvertUI64)
 
-  case object ReinterpretI32 extends Convertop(ValType.I32, ValType.F32, OpCode.F32ReinterpretI32)
+  case object ReinterpretI32 extends Convertop(NumType.I32, NumType.F32, OpCode.F32ReinterpretI32)
 
-  case class Load(align: Int, offset: Int) extends LoadInst(ValType.F32, OpCode.F32Load)
-  case class Store(align: Int, offset: Int) extends StoreInst(ValType.F32, OpCode.F32Store)
+  case class Load(align: Int, offset: Int) extends LoadInst(NumType.F32, OpCode.F32Load)
+  case class Store(align: Int, offset: Int) extends StoreInst(NumType.F32, OpCode.F32Store)
 
 }
 
-/** [[ValType.F64]] related instruction.
+/** [[NumType.F64]] related instruction.
   *
   * @group Category
   */
 object f64 {
 
-  case class Const(v: Double) extends AConst(ValType.F64, OpCode.F64Const)
+  case class Const(v: Double) extends AConst(NumType.F64, OpCode.F64Const)
 
-  case object Abs extends FUnop(ValType.F64, OpCode.F64Abs)
-  case object Neg extends FUnop(ValType.F64, OpCode.F64Neg)
-  case object Sqrt extends FUnop(ValType.F64, OpCode.F64Sqrt)
-  case object Ceil extends FUnop(ValType.F64, OpCode.F64Ceil)
-  case object Floor extends FUnop(ValType.F64, OpCode.F64Floor)
-  case object Trunc extends FUnop(ValType.F64, OpCode.F64Trunc)
-  case object Nearest extends FUnop(ValType.F64, OpCode.F64Nearest)
+  case object Abs extends FUnop(NumType.F64, OpCode.F64Abs)
+  case object Neg extends FUnop(NumType.F64, OpCode.F64Neg)
+  case object Sqrt extends FUnop(NumType.F64, OpCode.F64Sqrt)
+  case object Ceil extends FUnop(NumType.F64, OpCode.F64Ceil)
+  case object Floor extends FUnop(NumType.F64, OpCode.F64Floor)
+  case object Trunc extends FUnop(NumType.F64, OpCode.F64Trunc)
+  case object Nearest extends FUnop(NumType.F64, OpCode.F64Nearest)
 
-  case object Add extends FBinop(ValType.F64, OpCode.F64Add)
-  case object Sub extends FBinop(ValType.F64, OpCode.F64Sub)
-  case object Mul extends FBinop(ValType.F64, OpCode.F64Mul)
-  case object Div extends FBinop(ValType.F64, OpCode.F64Div)
-  case object Min extends FBinop(ValType.F64, OpCode.F64Min)
-  case object Max extends FBinop(ValType.F64, OpCode.F64Max)
-  case object Copysign extends FBinop(ValType.F64, OpCode.F64Copysign)
+  case object Add extends FBinop(NumType.F64, OpCode.F64Add)
+  case object Sub extends FBinop(NumType.F64, OpCode.F64Sub)
+  case object Mul extends FBinop(NumType.F64, OpCode.F64Mul)
+  case object Div extends FBinop(NumType.F64, OpCode.F64Div)
+  case object Min extends FBinop(NumType.F64, OpCode.F64Min)
+  case object Max extends FBinop(NumType.F64, OpCode.F64Max)
+  case object Copysign extends FBinop(NumType.F64, OpCode.F64Copysign)
 
-  case object Eq extends FRelop(ValType.F64, OpCode.F64Eq)
-  case object Ne extends FRelop(ValType.F64, OpCode.F64Ne)
-  case object Lt extends FRelop(ValType.F64, OpCode.F64Lt)
-  case object Gt extends FRelop(ValType.F64, OpCode.F64Gt)
-  case object Le extends FRelop(ValType.F64, OpCode.F64Le)
-  case object Ge extends FRelop(ValType.F64, OpCode.F64Ge)
+  case object Eq extends FRelop(NumType.F64, OpCode.F64Eq)
+  case object Ne extends FRelop(NumType.F64, OpCode.F64Ne)
+  case object Lt extends FRelop(NumType.F64, OpCode.F64Lt)
+  case object Gt extends FRelop(NumType.F64, OpCode.F64Gt)
+  case object Le extends FRelop(NumType.F64, OpCode.F64Le)
+  case object Ge extends FRelop(NumType.F64, OpCode.F64Ge)
 
-  case object PromoteF32 extends Convertop(ValType.F32, ValType.F64, OpCode.F64PromoteF32)
+  case object PromoteF32 extends Convertop(NumType.F32, NumType.F64, OpCode.F64PromoteF32)
 
-  case object ConvertSI32 extends Convertop(ValType.I32, ValType.F64, OpCode.F64ConvertSI32)
-  case object ConvertUI32 extends Convertop(ValType.I32, ValType.F64, OpCode.F64ConvertUI32)
-  case object ConvertSI64 extends Convertop(ValType.I64, ValType.F64, OpCode.F64ConvertSI64)
-  case object ConvertUI64 extends Convertop(ValType.I64, ValType.F64, OpCode.F64ConvertUI64)
+  case object ConvertSI32 extends Convertop(NumType.I32, NumType.F64, OpCode.F64ConvertSI32)
+  case object ConvertUI32 extends Convertop(NumType.I32, NumType.F64, OpCode.F64ConvertUI32)
+  case object ConvertSI64 extends Convertop(NumType.I64, NumType.F64, OpCode.F64ConvertSI64)
+  case object ConvertUI64 extends Convertop(NumType.I64, NumType.F64, OpCode.F64ConvertUI64)
 
-  case object ReinterpretI64 extends Convertop(ValType.I64, ValType.F64, OpCode.F64ReinterpretI64)
+  case object ReinterpretI64 extends Convertop(NumType.I64, NumType.F64, OpCode.F64ReinterpretI64)
 
-  case class Load(align: Int, offset: Int) extends LoadInst(ValType.F64, OpCode.F64Load)
-  case class Store(align: Int, offset: Int) extends StoreInst(ValType.F64, OpCode.F64Store)
+  case class Load(align: Int, offset: Int) extends LoadInst(NumType.F64, OpCode.F64Load)
+  case class Store(align: Int, offset: Int) extends StoreInst(NumType.F64, OpCode.F64Store)
 
 }
 
@@ -467,4 +467,20 @@ case object Return extends Inst(OpCode.Return)
 case class Call(funcidx: FuncIdx) extends Inst(OpCode.Call)
 case class CallIndirect(typeidx: TypeIdx) extends Inst(OpCode.CallIndirect)
 
-case class TableGet(idx: TableIdx) extends VarInst(OpCode.TableGet)
+sealed abstract class TableInst(opcode: OpCode) extends Inst(opcode) {
+  val idx: Int
+}
+
+object TableInst {
+  def unapply(op: TableInst): Option[Int] =
+    Some(op.idx)
+}
+
+case class TableGet(idx: TableIdx) extends TableInst(OpCode.TableGet)
+case class TableSet(idx: TableIdx) extends TableInst(OpCode.TableSet)
+case class TableSize(idx: TableIdx) extends TableInst(OpCode.MiscOp)
+case class TableGrow(idx: TableIdx) extends TableInst(OpCode.MiscOp)
+case class TableFill(idx: TableIdx) extends TableInst(OpCode.MiscOp)
+//case class TableCopy(idx1: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
+//case class TableInit(idx1: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
+case class ElemDrop(idx: TableIdx) extends TableInst(OpCode.MiscOp)

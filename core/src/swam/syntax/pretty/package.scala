@@ -40,10 +40,10 @@ package object pretty {
   implicit object TypePretty extends Pretty[Type] {
     def pretty(tpe: Type): Doc =
       tpe match {
-        case ValType.I32      => str("i32")
-        case ValType.I64      => str("i64")
-        case ValType.F32      => str("f32")
-        case ValType.F64      => str("f64")
+        case NumType.I32      => str("i32")
+        case NumType.I64      => str("i64")
+        case NumType.F32      => str("f32")
+        case NumType.F64      => str("f64")
         case ResultType(tpes) => str("[") ++ seq(str(", "), tpes) ++ str("]")
         case FuncType(params, result) =>
           str("[") ++ seq(str(", "), params) ++ str("] → [") ++ seq(str(", "), result) ++ str("]")

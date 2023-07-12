@@ -24,22 +24,33 @@ sealed trait Type {
 
 sealed abstract class ValType(val width: Int) extends Type
 
-object ValType {
-  case object I32 extends ValType(32) {
+sealed abstract class NumType(override val width: Int) extends ValType(width=0)
+
+object NumType {
+  case object I32 extends NumType(32) {
     def <:<(that: Type): Boolean =
       that == I32
   }
-  case object I64 extends ValType(64) {
+  case object I64 extends NumType(64) {
     def <:<(that: Type): Boolean =
       that == I64
   }
-  case object F32 extends ValType(32) {
+  case object F32 extends NumType(32) {
     def <:<(that: Type): Boolean =
       that == F32
   }
-  case object F64 extends ValType(64) {
+  case object F64 extends NumType(64) {
     def <:<(that: Type): Boolean =
       that == F64
+  }
+}
+
+sealed abstract class ReferenceType(override val width: Int) extends ValType(width=0)
+
+object ReferenceType {
+  case object FuncRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == FuncRef
   }
 }
 

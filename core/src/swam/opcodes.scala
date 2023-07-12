@@ -42,6 +42,8 @@ object OpCode {
   final val GlobalGet = 0x23
   final val GlobalSet = 0x24
   // reserved 0x25-0x27
+  final val TableGet = 0x25
+  final val TableSet = 0x26
   final val I32Load = 0x28
   final val I64Load = 0x29
   final val F32Load = 0x2a

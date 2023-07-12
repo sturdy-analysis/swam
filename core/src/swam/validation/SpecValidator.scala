@@ -91,7 +91,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case (ctx, Testop(t)) =>
         for {
           ctx <- ctx.pop(t)
-        } yield ctx.push(ValType.I32)
+        } yield ctx.push(NumType.I32)
     }
 
     override val relopTraverse = {
@@ -99,7 +99,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         for {
           ctx <- ctx.pop(t)
           ctx <- ctx.pop(t)
-        } yield ctx.push(ValType.I32)
+        } yield ctx.push(NumType.I32)
     }
 
     override val convertopTraverse = {
@@ -126,7 +126,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val selectTraverse = {
       case (ctx, Select) =>
         for {
-          ctx <- ctx.pop(ValType.I32)
+          ctx <- ctx.pop(NumType.I32)
           ctx <- ctx.pop
           (t, ctxb) = ctx
           ctx <- ctxb.pop(t)
@@ -186,7 +186,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.mems.lift(0) match {
           case Some(_) =>
             if ((1 << align) <= t.width / 8)
-              for (ctx <- ctx.pop(ValType.I32)) yield ctx.push(t)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(t)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${t.width}."))
           case None =>
@@ -199,7 +199,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.mems.lift(0) match {
           case Some(_) =>
             if ((1 << align) <= n / 8)
-              for (ctx <- ctx.pop(ValType.I32)) yield ctx.push(t)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(t)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than $n."))
           case None =>
@@ -214,7 +214,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             if ((1 << align) <= t.width / 8)
               for {
                 ctx <- ctx.pop(t)
-                ctx <- ctx.pop(ValType.I32)
+                ctx <- ctx.pop(NumType.I32)
               } yield ctx
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${t.width}."))
@@ -230,7 +230,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             if ((1 << align) <= n / 8)
               for {
                 ctx <- ctx.pop(t)
-                ctx <- ctx.pop(ValType.I32)
+                ctx <- ctx.pop(NumType.I32)
               } yield ctx
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than $n."))
@@ -242,7 +242,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val memorySizeTraverse = {
       case (ctx, MemorySize) =>
         ctx.mems.lift(0) match {
-          case Some(_) => F.pure(ctx.push(ValType.I32))
+          case Some(_) => F.pure(ctx.push(NumType.I32))
           case None =>
             F.raiseError(new ValidationException("unknown memory 0."))
         }
@@ -251,7 +251,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val memoryGrowTraverse = {
       case (ctx, MemoryGrow) =>
         ctx.mems.lift(0) match {
-          case Some(_) => for (ctx <- ctx.pop(ValType.I32)) yield ctx.push(ValType.I32)
+          case Some(_) => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(NumType.I32)
           case None =>
             F.raiseError(new ValidationException("unknown memory 0."))
         }
@@ -325,7 +325,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val thenPrepare = {
       case (ctx, If(bt, _, _)) =>
         for {
-          ctx <- ctx.pop(ValType.I32)
+          ctx <- ctx.pop(NumType.I32)
           params <- bt.params(ctx.types).liftTo[F](new ValidationException(s"unknown if type $bt"))
           _ <- ctx.pop(params)
           ctx <- ctx.enterContext(bt, false)
@@ -397,7 +397,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.labels.lift(l) match {
           case Some(ResultType(tpes)) =>
             for {
-              ctx <- ctx.pop(ValType.I32)
+              ctx <- ctx.pop(NumType.I32)
               ctx <- ctx.pop(tpes)
             } yield ctx.push(tpes)
           case None =>
@@ -411,7 +411,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case rt @ Some(ResultType(tpes)) =>
             if (table.forall(ctx.labels.lift(_) == rt))
               for {
-                ctx <- ctx.pop(ValType.I32)
+                ctx <- ctx.pop(NumType.I32)
                 ctx <- ctx.pop(tpes)
               } yield ctx.markUnreachable
             else
@@ -450,7 +450,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             ctx.types.lift(x) match {
               case Some(FuncType(ins, outs)) =>
                 for {
-                  ctx <- ctx.pop(ValType.I32)
+                  ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(ins)
                 } yield ctx.push(outs)
               case None =>
@@ -476,7 +476,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           for {
             _ <- validateConst(offset, ctx)
             ctx1 <- validateExpr(ctx, offset)
-            ctx1 <- ctx1.pop(ValType.I32)
+            ctx1 <- ctx1.pop(NumType.I32)
             _ <- ctx1.emptyOperands
           } yield ()
         case None =>
@@ -613,7 +613,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               for {
                 _ <- validateConst(offset, ctx)
                 ctx1 <- validateExpr(ctx, offset)
-                ctx1 <- ctx1.pop(ValType.I32)
+                ctx1 <- ctx1.pop(NumType.I32)
                 _ <- ctx1.emptyOperands
               } yield ()
           }
