@@ -324,7 +324,7 @@ package object pretty {
 
         case Nop()         => str("nop")
         case Unreachable() => str("unreachable")
-
+        
         case Block(lbl, tpe, instr, endlbl) =>
           group(
             nest(2, str("block") ++ lbl.pretty ++ tpe.pretty ++ line ++ instr.pretty) ++ line ++ str("end") ++ endlbl.pretty)

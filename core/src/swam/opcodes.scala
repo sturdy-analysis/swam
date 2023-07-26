@@ -202,6 +202,9 @@ object OpCode {
   final val I64Extend16S = 0xc3
   final val I64Extend32S = 0xc4
   final val MiscOp = 0xfc
+  final val RefNull = 0xD0
+  final val RefIsNull = 0xD1
+  final val RefFunc = 0xD2
 
   def withValueOpt(i: Int): Option[OpCode] =
     if (all.contains(i))

@@ -34,6 +34,7 @@ object Types {
         | word("f32").map(_ => NumType.F32)
         | word("f64").map(_ => NumType.F64)
         | word("funcref").map(_ => ReferenceType.FuncRef)
+        | word("externref").map(_ => ReferenceType.ExternRef)
     )
 
   def resulttype[_: P]: P[ResultType] =
@@ -75,8 +76,9 @@ object Types {
   def tabletype[_: P]: P[TableType] =
     P((limits ~ elemtype).map { case (l, t) => TableType(t, l) })
 
-  def elemtype[_: P]: P[ElemType] =
-    P(word("funcref").map(_ => ElemType.FuncRef))
+  def elemtype[_: P]: P[ElemType] = {
+    P(word("funcref").map(_ => ElemType.FuncRef) | word("externref").map(_ => ElemType.ExternRef))
+  }
 
   def globaltype[_: P]: P[GlobalType] =
     P(

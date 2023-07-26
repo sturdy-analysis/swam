@@ -465,7 +465,7 @@ case class BrIf(lbl: LabelIdx) extends Inst(OpCode.BrIf)
 case class BrTable(table: Vector[LabelIdx], lbl: LabelIdx) extends Inst(OpCode.BrTable)
 case object Return extends Inst(OpCode.Return)
 case class Call(funcidx: FuncIdx) extends Inst(OpCode.Call)
-case class CallIndirect(typeidx: TypeIdx) extends Inst(OpCode.CallIndirect)
+case class CallIndirect(tableIdx: TableIdx, typeIdx: TypeIdx) extends Inst(OpCode.CallIndirect)
 
 sealed abstract class TableInst(opcode: OpCode) extends Inst(opcode) {
   val idx: Int
@@ -481,6 +481,19 @@ case class TableSet(idx: TableIdx) extends TableInst(OpCode.TableSet)
 case class TableSize(idx: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableGrow(idx: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableFill(idx: TableIdx) extends TableInst(OpCode.MiscOp)
-//case class TableCopy(idx1: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
-//case class TableInit(idx1: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
+case class TableCopy(idx: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
+case class TableInit(idx: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
 case class ElemDrop(idx: TableIdx) extends TableInst(OpCode.MiscOp)
+
+sealed abstract class ReferenceInst(opcode: OpCode) extends Inst(opcode) {
+ // val idx: Int
+}
+
+object ReferenceInst {
+  def unapply(op: ReferenceInst): Option[Int] =
+    Some(op.opcode)
+}
+
+case class RefNull(t: ReferenceType) extends ReferenceInst(OpCode.RefNull)
+case class RefIsNull() extends ReferenceInst(OpCode.RefIsNull)
+case class RefFunc(x: FuncIdx) extends ReferenceInst(OpCode.RefFunc)

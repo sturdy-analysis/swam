@@ -47,8 +47,10 @@ trait TypeCodec {
       case t                           => Right(t)
     })
 
-  val elemType: Codec[ElemType] =
+  val elemType: Codec[ElemType] = {
     mappedEnum(byte, Map[ElemType, Byte](ElemType.FuncRef -> 0x70))
+    mappedEnum(byte, Map[ElemType, Byte](ElemType.ExternRef -> 0x6F))
+  }
 
   val funcType: Codec[FuncType] =
     mappedEnum(byte, Map[Unit, Byte](() -> 0x60)) ~>

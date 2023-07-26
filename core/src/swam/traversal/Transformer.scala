@@ -468,7 +468,7 @@ class Transformer[F[_], Ctx](implicit F: Monad[F]) {
     case inst @ BrTable(_, _)      => brTableTransform(ctx, inst)
     case inst: Return.type         => returnTransform(ctx, inst)
     case inst @ Call(_)            => callTransform(ctx, inst)
-    case inst @ CallIndirect(_)    => callIndirectTransform(ctx, inst)
+    case inst @ CallIndirect(_,_)    => callIndirectTransform(ctx, inst)
   }
 
   final def run(ctx: Ctx, inst: Inst): F[(Ctx, Inst)] =

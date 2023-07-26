@@ -339,7 +339,7 @@ object Instructions {
     "i32.reinterpret_f32" -> i32.ReinterpretF32() _,
     "i64.reinterpret_f64" -> i64.ReinterpretF64() _,
     "f32.reinterpret_i32" -> f32.ReinterpretI32() _,
-    "f64.reinterpret_i64" -> f64.ReinterpretI64() _
+    "f64.reinterpret_i64" -> f64.ReinterpretI64() _,
   )
 
   private def plaininstr[_: P]: P[Int => Inst] = {
@@ -362,6 +362,9 @@ object Instructions {
         | word("table.fill") ~/ index.map(TableFill(_) _)
        // | word("table.copy") ~/ index.map(TableCopy(_) _)
        // | word("table.init") ~/ index.map(TableInit(_) _)
+        | word("ref.null") ~/ index.map(RefNull(_) _)
+       // | word("ref.is_null") ~/ index.map(RefIsNull() _)
+       // | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("elem.drop") ~/ index.map(ElemDrop(_) _)
         | word("i32.load") ~/ memarg4.map((i32.Load.apply _).tupled)
         | word("i64.load") ~/ memarg8.map((i64.Load.apply _).tupled)

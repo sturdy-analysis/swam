@@ -229,8 +229,12 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case TableSize(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableSize(idx), ctx))
       case TableGrow(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableGrow(idx), ctx))
       case TableFill(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableFill(idx), ctx))
-      //case TableCopy(idx1, idx2)      => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableGet(idx), ctx))
-      //case TableInit(idx1, idx2)      => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableGet(idx), ctx))
+      case TableCopy(idx1, idx2)      => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
+        Vector(tableIdx, typeIdx) => (r.TableCopy(tableIdx, typeIdx), ctx)
+      }
+      case TableInit(idx1, idx2) => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
+        Vector(tableIdx, typeIdx) => (r.TableInit(tableIdx, typeIdx), ctx)
+      }
       case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
       case MemoryGrow()               => F.pure((r.MemoryGrow, ctx))
@@ -366,7 +370,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
     resolveTypeUse(tpe, params, results, ctx, pos).flatMap {
       case (idx, ctx1) =>
         if (ctx1.locals.forall(_.id == NoId))
-          F.pure((r.CallIndirect(idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+          F.pure((r.CallIndirect(0,idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
         else
           F.raiseError(
             new ResolutionException(f"Parameters are not allowed to be named in call indirect: ${ctx1.locals}",

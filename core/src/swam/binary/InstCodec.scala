@@ -45,8 +45,8 @@ trait InstCodec extends TypeCodec {
   private val brtable: Codec[Vector[LabelIdx] ~ LabelIdx] =
     vectorOfN(varuint32, varuint32) ~ varuint32
 
-  private val callindirect: Codec[TypeIdx] =
-    varuint32 <~ hex"00"
+  private val callindirect: Codec[(TableIdx, TypeIdx)] =
+    (varuint32 ~ varuint32) <~ hex"00"
 
   private val memarg: Codec[(Int, Int)] =
     varuint32 ~ varuint32
@@ -434,7 +434,7 @@ trait InstCodec extends TypeCodec {
           }
       }
 
-    def encode(inst: Inst): Attempt[BitVector] =
+    def encode(inst: Inst): Attempt[BitVector] = {
       inst match {
         case Unreachable =>
           Attempt.successful(BitVector.fromByte(OpCode.Unreachable.toByte))
@@ -463,9 +463,9 @@ trait InstCodec extends TypeCodec {
           Attempt.successful(BitVector.fromByte(OpCode.Return.toByte))
         case Call(idx) =>
           varuint32.encode(idx).map(BitVector.fromByte(OpCode.Call.toByte) ++ _)
-        case CallIndirect(idx) =>
+        case CallIndirect(tableIdx, typeIdx) =>
           callindirect
-            .encode(idx)
+            .encode((tableIdx, typeIdx))
             .map(BitVector.fromByte(OpCode.CallIndirect.toByte) ++ _)
         case Drop => Attempt.successful(BitVector.fromByte(OpCode.Drop.toByte))
         case Select =>
@@ -752,6 +752,7 @@ trait InstCodec extends TypeCodec {
           Attempt.successful(BitVector.fromByte(OpCode.F64ReinterpretI64.toByte))
         case _ => throw new RuntimeException(s"This is a bug: $inst")
       }
+    }
 
     def sizeBound: SizeBound =
       SizeBound.atLeast(8L)

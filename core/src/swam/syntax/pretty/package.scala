@@ -51,6 +51,7 @@ package object pretty {
         case MemType(limits)        => limits.pretty
         case GlobalType(tpe, mut)   => mut.pretty ++ space ++ tpe.pretty
         case ElemType.FuncRef       => str("funcref")
+        case ElemType.ExternRef     => str("externref")
       }
   }
 
@@ -266,7 +267,7 @@ package object pretty {
         case BrTable(table, lbl) => str(s"br_table ${table.mkString(", ")} $lbl")
         case Return              => str("return")
         case Call(idx)           => str(s"call $idx")
-        case CallIndirect(tpe)   => str(s"call_indirect $tpe")
+        case CallIndirect(tableIdx, typeIdx)   => str(s"call_indirect $tableIdx $typeIdx")
       }
 
   }

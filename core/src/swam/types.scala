@@ -45,12 +45,19 @@ object NumType {
   }
 }
 
+object RefType
+
 sealed abstract class ReferenceType(override val width: Int) extends ValType(width=0)
 
 object ReferenceType {
   case object FuncRef extends ReferenceType(32) {
     def <:<(that: Type): Boolean =
       that == FuncRef
+  }
+
+  case object ExternRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == ExternRef
   }
 }
 
@@ -109,6 +116,10 @@ sealed trait ElemType extends Type
 
 object ElemType {
   case object FuncRef extends ElemType {
+    def <:<(that: Type): Boolean = true
+  }
+
+  case object ExternRef extends ElemType {
     def <:<(that: Type): Boolean = true
   }
 }

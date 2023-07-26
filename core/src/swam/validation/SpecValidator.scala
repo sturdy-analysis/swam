@@ -19,11 +19,12 @@ package validation
 
 import syntax._
 import traversal._
-
 import cats._
 import cats.implicits._
-
 import fs2._
+import swam.ElemType.FuncRef
+import swam.NumType.I32
+import swam.ReferenceType.FuncRef
 
 private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Throwable]) extends Validator[F] {
 
@@ -179,6 +180,122 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case None =>
             F.raiseError(new ValidationException(s"unknown global $x."))
         }
+    }
+
+    override val tableGetTraverse = {
+      case (ctx, TableGet(x)) =>
+        ctx.tables.lift(x) match {
+          case Some(TableType(elemtype, limits)) => elemtype match {
+            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
+          }
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        }
+    }
+
+    override val tableSetTraverse = {
+      case (ctx, TableSet(x)) =>
+        ctx.tables.lift(x) match {
+          case Some(TableType(elemtype, limits)) => elemtype match {
+            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
+          }
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        }
+    }
+
+    override val tableSizeTraverse = {
+      case (ctx, TableSize(x)) =>
+        ctx.tables.lift(x) match {
+          case Some(TableType(elemtype, limits)) => elemtype match {
+            case ElemType.FuncRef => F.pure(ctx.push(I32))
+            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
+          }
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        }
+    }
+
+    override val tableGrowTraverse = {
+      case (ctx, TableGrow(x)) =>
+        ctx.locals.lift(x) match {
+          case Some(t) => F.pure(ctx.push(t))
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        }
+    }
+
+    override val tableFillTraverse = {
+      case (ctx, TableFill(x)) =>
+        ctx.locals.lift(x) match {
+          case Some(t) => F.pure(ctx.push(t))
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        }
+    }
+
+    override val tableCopyTraverse = {
+      case (ctx, TableCopy(idx, idx2)) =>
+        ctx.locals.lift(idx) match {
+          case Some(t) => F.pure(ctx.push(t))
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $idx."))
+        }
+    }
+
+    override val tableInitTraverse = {
+      case (ctx, TableInit(idx, idx2)) =>
+        ctx.locals.lift(idx) match {
+          case Some(t) => F.pure(ctx.push(t))
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $idx."))
+        }
+    }
+
+    override val elemDropTraverse = {
+      case (ctx, ElemDrop(x)) =>
+        ctx.locals.lift(x) match {
+          case Some(t) => F.pure(ctx.push(t))
+          case None =>
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        }
+    }
+
+    override val refNullTraverse = {
+      case (ctx, RefNull(x)) =>
+      /*  ctx.locals.lift(x) match {
+            case Some(ElemType.FuncRef) => F.pure(ctx.push(ReferenceType.FuncRef))
+            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
+          }
+          case None =>*/
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        //}
+    }
+
+    override val refIsNullTraverse = {
+      case (ctx, RefIsNull()) =>
+        /*ctx.tables.lift(x) match {
+          case Some(TableType(elemtype, limits)) => elemtype match {
+            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
+          }
+          case None =>*/
+            F.raiseError(new ValidationException(s"unknown local"))
+        //}
+    }
+
+    override val refFuncTraverse = {
+      case (ctx, RefFunc(x)) =>
+        /*ctx.tables.lift(x) match {
+          case Some(TableType(elemtype, limits)) => elemtype match {
+            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
+          }
+          case None =>*/
+            F.raiseError(new ValidationException(s"unknown local $x."))
+        //}
     }
 
     override val loadInstTraverse = {
@@ -444,17 +561,17 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val callIndirectTraverse = {
-      case (ctx, CallIndirect(x)) =>
+      case (ctx, CallIndirect(tableIdx, typeIdx)) =>
         ctx.tables.lift(0) match {
           case Some(TableType(ElemType.FuncRef, _)) =>
-            ctx.types.lift(x) match {
+            ctx.types.lift(typeIdx) match {
               case Some(FuncType(ins, outs)) =>
                 for {
                   ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(ins)
                 } yield ctx.push(outs)
               case None =>
-                F.raiseError(new ValidationException(s"unknown type $x."))
+                F.raiseError(new ValidationException(s"unknown type $typeIdx."))
             }
           case None =>
             F.raiseError(new ValidationException("unknown table 0."))
@@ -673,16 +790,16 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val tablesTraverse = {
       case ((idx, tpes, imports, codes, ctx), sec @ Section.Tables(tables)) =>
-        if (ctx.tables.size + tables.size > 1)
-          F.raiseError[Acc](new ValidationException("at most one table is allowed."))
-        else
+       // if (ctx.tables.size + tables.size > 1)
+          //F.raiseError[Acc](new ValidationException("at most one table is allowed."))
+        //else
           for (_ <- validateAll(tables, validateTableType))
             yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
-        if (ctx.tables.size + tables.size > 1)
-          F.raiseError[Acc](new ValidationException("at most one table is allowed."))
-        else
-          for (_ <- validateAll(tables, validateTableType))
-            yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
+        //if (ctx.tables.size + tables.size > 1)
+          //F.raiseError[Acc](new ValidationException("at most one table is allowed."))
+        //else
+          //for (_ <- validateAll(tables, validateTableType))
+            //yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
     }
 
     override val memoriesTraverse = {

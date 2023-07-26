@@ -234,6 +234,24 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, v @ GlobalGet(_)) => globalGetTraverse(res, v)
     case (res, v @ GlobalSet(_)) => globalSetTraverse(res, v)
   }
+
+  var tableInstTraverse: (Res, TableInst) => F[Res] = {
+    case (res, v @ TableGet(_)) => tableGetTraverse(res, v)
+    case (res, v @ TableSet(_)) => tableSetTraverse(res, v)
+    case (res, v @ TableSize(_)) => tableSizeTraverse(res, v)
+    case (res, v @ TableGrow(_)) => tableGrowTraverse(res, v)
+    case (res, v @ TableFill(_)) => tableFillTraverse(res, v)
+    case (res, v @ TableCopy(_,_)) => tableCopyTraverse(res, v)
+    case (res, v @ TableInit(_,_)) => tableInitTraverse(res, v)
+    case (res, v @ ElemDrop(_)) => elemDropTraverse(res, v)
+  }
+
+  var referenceInstTraverse: (Res, ReferenceInst) => F[Res] = {
+    case (res, v @ RefNull(_)) => refNullTraverse(res, v)
+    case (res, v @ RefIsNull()) => refIsNullTraverse(res, v)
+    case (res, v @ RefFunc(_)) => refFuncTraverse(res, v)
+
+  }
   val i32ConstTraverse: (Res, i32.Const) => F[Res] = fst
   val i32ClzTraverse: (Res, i32.Clz.type) => F[Res] = fst
   val i32CtzTraverse: (Res, i32.Ctz.type) => F[Res] = fst
@@ -404,6 +422,17 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val localTeeTraverse: (Res, LocalTee) => F[Res] = fst
   val globalGetTraverse: (Res, GlobalGet) => F[Res] = fst
   val globalSetTraverse: (Res, GlobalSet) => F[Res] = fst
+  val tableGetTraverse: (Res, TableGet) => F[Res] = fst
+  val tableSetTraverse: (Res, TableSet) => F[Res] = fst
+  val tableSizeTraverse: (Res, TableSize) => F[Res] = fst
+  val tableGrowTraverse: (Res, TableGrow) => F[Res] = fst
+  val tableFillTraverse: (Res, TableFill) => F[Res] = fst
+  val tableCopyTraverse: (Res, TableCopy) => F[Res] = fst
+  val tableInitTraverse: (Res, TableInit) => F[Res] = fst
+  val elemDropTraverse: (Res, ElemDrop) => F[Res] = fst
+  val refNullTraverse: (Res, RefNull) => F[Res] = fst
+  val refIsNullTraverse: (Res, RefIsNull) => F[Res] = fst
+  val refFuncTraverse: (Res, RefFunc) => F[Res] = fst
   val memorySizeTraverse: (Res, MemorySize.type) => F[Res] = fst
   val memoryGrowTraverse: (Res, MemoryGrow.type) => F[Res] = fst
   val nopTraverse: (Res, Nop.type) => F[Res] = fst
@@ -433,6 +462,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ Convertop(_, _)    => convertopTraverse(zero, inst)
     case inst @ SatConvertop(_, _) => satConvertopTraverse(zero, inst)
     case inst @ MemoryInst(_, _)   => memoryInstTraverse(zero, inst)
+    case inst @ TableInst(_)       => tableInstTraverse(zero, inst)
     case Drop                      => dropTraverse(zero, Drop)
     case Select                    => selectTraverse(zero, Select)
     case inst @ VarInst(_)         => varInstTraverse(zero, inst)
@@ -448,7 +478,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ BrTable(_, _)      => brTableTraverse(zero, inst)
     case Return                    => returnTraverse(zero, Return)
     case inst @ Call(_)            => callTraverse(zero, inst)
-    case inst @ CallIndirect(_)    => callIndirectTraverse(zero, inst)
+    case inst @ CallIndirect(_,_)    => callIndirectTraverse(zero, inst)
   }
 
   final def run(zero: Res, inst: Inst): F[Res] =

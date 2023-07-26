@@ -452,6 +452,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
       u.Id.fromOptionOrElse(labelNames.get((fidx, idx)), idx)
     def getFunId(idx: Int) =
       u.Id.fromOptionOrElse(functionNames.get(idx), idx)
+    print("TextDecompiler", i)
     i match {
       case i32.Const(v)       => (lblidx, u.i32.Const(v)(-1))
       case i32.Clz            => (lblidx, u.i32.Clz()(-1))
@@ -647,8 +648,8 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
         (lblidx, u.BrTable(table.map(lbl => getLabelIdOrIdx(lblidx - 1 - lbl)), getLabelIdOrIdx(lblidx - 1 - lbl))(-1))
       case Return    => (lblidx, u.Return()(-1))
       case Call(lbl) => (lblidx, u.Call(getFunId(lbl))(-1))
-      case CallIndirect(idx) =>
-        val ftpe = functypes(idx)
+      case CallIndirect(tableIdx, typeIdx) =>
+        val ftpe = functypes(typeIdx)
         val params = ftpe.params.map(u.NoId -> _)
         val tu = u.TypeUse(None, params, ftpe.t)
         (lblidx, u.CallIndirect(tu)(-1))

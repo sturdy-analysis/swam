@@ -94,7 +94,7 @@ case class Context[F[_]](types: Vector[FuncType],
           }
     }
 
-  def pop: F[(OperandType, Context[F])] =
+  def pop: F[(OperandType, Context[F])] = {
     operands match {
       case tpe :: rest => F.pure(tpe -> copy(operands = rest))
       case Nil =>
@@ -103,6 +103,7 @@ case class Context[F[_]](types: Vector[FuncType],
         else
           F.raiseError(new ValidationException("cannot pop from empty operand stack."))
     }
+  }
 
   def emptyOperands: F[Unit] =
     if (operands.isEmpty)
