@@ -265,12 +265,17 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val refNullTraverse = {
       case (ctx, RefNull(x)) =>
+        x.toInt match {
+          case 0 => F.pure(ctx.push(ReferenceType.FuncRef))
+          case 1 => F.pure(ctx.push(ReferenceType.ExternRef))
+        }
+
       /*  ctx.locals.lift(x) match {
             case Some(ElemType.FuncRef) => F.pure(ctx.push(ReferenceType.FuncRef))
             case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
           }
           case None =>*/
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            //F.raiseError(new ValidationException(s"unknown local $x."))
         //}
     }
 

@@ -25,6 +25,7 @@ package object swam {
   type GlobalIdx = Int
   type LocalIdx = Int
   type LabelIdx = Int
+  type RefIdx = Int //0 = FuncRef, 1 = ExternRef
 
   type Name = String
 

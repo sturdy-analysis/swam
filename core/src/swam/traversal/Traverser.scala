@@ -463,6 +463,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ SatConvertop(_, _) => satConvertopTraverse(zero, inst)
     case inst @ MemoryInst(_, _)   => memoryInstTraverse(zero, inst)
     case inst @ TableInst(_)       => tableInstTraverse(zero, inst)
+    case inst @ ReferenceInst(_)   => referenceInstTraverse(zero, inst)
     case Drop                      => dropTraverse(zero, Drop)
     case Select                    => selectTraverse(zero, Select)
     case inst @ VarInst(_)         => varInstTraverse(zero, inst)
