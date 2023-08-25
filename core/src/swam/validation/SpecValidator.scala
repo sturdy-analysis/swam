@@ -184,9 +184,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val tableGetTraverse = {
       case (ctx, TableGet(x)) =>
+        //print("Spec", x)
         ctx.tables.lift(x) match {
           case Some(TableType(elemtype, limits)) => elemtype match {
-            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+            case ElemType.FuncRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.FuncRef)
             case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
           }
           case None =>

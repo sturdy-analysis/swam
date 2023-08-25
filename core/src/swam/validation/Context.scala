@@ -105,11 +105,12 @@ case class Context[F[_]](types: Vector[FuncType],
     }
   }
 
-  def emptyOperands: F[Unit] =
+  def emptyOperands: F[Unit] = {
     if (operands.isEmpty)
       F.pure(())
     else
       F.raiseError(new ValidationException("expected empty operand stack."))
+  }
 
   def withFreshOperands: Context[F] =
     copy(operands = Nil, unreachable = false)
