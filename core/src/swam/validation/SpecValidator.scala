@@ -568,11 +568,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val callIndirectTraverse = {
       case (ctx, CallIndirect(tableIdx, typeIdx)) =>
-        ctx.tables.lift(0) match {
+       // print(tableIdx, typeIdx)
+        ctx.tables.lift(tableIdx) match {
           case Some(TableType(ElemType.FuncRef, _)) =>
             ctx.types.lift(typeIdx) match {
               case Some(FuncType(ins, outs)) =>
                 for {
+                  ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(ins)
                 } yield ctx.push(outs)

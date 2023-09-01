@@ -367,7 +367,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                                   params: Vector[Param],
                                   results: Vector[ValType],
                                   ctx: ResolverContext,
-                                  pos: Int): F[(r.Inst, ResolverContext)] =
+                                  pos: Int): F[(r.Inst, ResolverContext)] = {
     resolveTypeUse(tpe, params, results, ctx, pos).flatMap {
       case (idx, ctx1) =>
         if (ctx1.locals.forall(_.id == NoId))
@@ -377,6 +377,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
             new ResolutionException(f"Parameters are not allowed to be named in call indirect: ${ctx1.locals}",
                                     Seq(pos)))
     }
+  }
 
   private def resolveTypeUse(tpe: Option[Index],
                              params: Vector[Param],
@@ -384,7 +385,9 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                              ctx: ResolverContext,
                              pos: Int): F[(Int, ResolverContext)] = {
     val (nparams, tparams) = params.unzip
-    if (distinctNames(nparams))
+    //print("Resolver", tpe)
+    //print(ctx.typedefs.size)
+    if (distinctNames(nparams)) {
       tpe match {
         case Some(tpe) =>
           resolveIndex(tpe, pos, ctx.types, "type").flatMap { idx =>
@@ -409,7 +412,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
           else
             F.pure((ctx.typedefs.size, ResolverContext(locals = nparams.map(Def(_, pos)), typedefs = Vector(functype))))
       }
-    else {
+    } else {
       F.raiseError(new ResolutionException(f"Duplicate parameter names", Seq(pos)))
     }
   }
