@@ -352,7 +352,7 @@ case class ElemDrop(idx: Index)(val pos: Int) extends Inst
 //case class RefNull(t: ReferenceType)(val pos: Int) extends Inst
 case class RefNull(t: Index)(val pos: Int) extends Inst
 case class RefIsNull()(val pos: Int) extends Inst
-case class RefFunc(x: FuncIdx)(val pos: Int) extends Inst
+case class RefFunc(x: Index)(val pos: Int) extends Inst
 
 case class MemorySize()(val pos: Int) extends Inst
 case class MemoryGrow()(val pos: Int) extends Inst

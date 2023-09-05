@@ -47,9 +47,9 @@ trait TypeCodec {
       case t                           => Right(t)
     })
 
-  val elemType: Codec[ElemType] = {
-    mappedEnum(byte, Map[ElemType, Byte](ElemType.FuncRef -> 0x70))
-    mappedEnum(byte, Map[ElemType, Byte](ElemType.ExternRef -> 0x6F))
+  val referenceType: Codec[ReferenceType] = {
+    mappedEnum(byte, Map[ReferenceType, Byte](ReferenceType.FuncRef -> 0x70))
+    mappedEnum(byte, Map[ReferenceType, Byte](ReferenceType.ExternRef -> 0x6F))
   }
 
   val funcType: Codec[FuncType] =
@@ -68,7 +68,7 @@ trait TypeCodec {
       .|(0x01) { case Limits(min, Some(max)) => (min, max) }(Limits.tupled)(varuint32 ~ varuint32)
 
   val tableType: Codec[TableType] =
-    (("element_type" | elemType) ::
+    (("element_type" | referenceType) ::
       ("limits" | limits)).as[TableType]
 
   val memoryType: Codec[MemType] =

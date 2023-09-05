@@ -98,7 +98,7 @@ object ModuleParsers {
             .map(Export(_, ExportDesc.Table(Right(id1))(idx))(idx)) :+ Table(id1, tpe)(idx)
         }
     }
-      | (elemtype ~ "(" ~ word("elem") ~/ index.rep ~ ")").map {
+      | (referencetype ~ "(" ~ word("elem") ~/ index.rep ~ ")").map {
         case (tpe, fs) =>
           (idx: Int, id: Option[String], exports: Seq[String]) => {
             val id1 = idOrFresh(id, idx)

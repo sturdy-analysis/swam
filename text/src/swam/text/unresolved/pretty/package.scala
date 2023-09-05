@@ -434,16 +434,17 @@ package object pretty {
       }
   }
 
-  implicit object ElemTypePretty extends Pretty[ElemType] {
-    def pretty(et: ElemType): Doc =
+ /* implicit object ElemTypePretty extends Pretty[ReferenceType] {
+    def pretty(et: ReferenceType): Doc =
       et match {
-        case ElemType.FuncRef => str("funcref")
+        case ReferenceType.FuncRef => str("funcref")
       }
   }
-
+*/
+  
   implicit object TableTypePretty extends Pretty[TableType] {
     def pretty(tt: TableType): Doc =
-      tt.limits.pretty ++ line ++ tt.elemtype.pretty
+      tt.limits.pretty ++ line ++ tt.referencetype.pretty
   }
 
   implicit object MemTypePretty extends Pretty[MemType] {

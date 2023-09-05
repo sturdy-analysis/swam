@@ -74,10 +74,10 @@ object Types {
     P(limits.map(MemType))
 
   def tabletype[_: P]: P[TableType] =
-    P((limits ~ elemtype).map { case (l, t) => TableType(t, l) })
+    P((limits ~ referencetype).map { case (l, t) => TableType(t, l) })
 
-  def elemtype[_: P]: P[ElemType] = {
-    P(word("funcref").map(_ => ElemType.FuncRef) | word("externref").map(_ => ElemType.ExternRef))
+  def referencetype[_: P]: P[ReferenceType] = {
+    P(word("funcref").map(_ => ReferenceType.FuncRef) | word("externref").map(_ => ReferenceType.ExternRef))
   }
 
   def globaltype[_: P]: P[GlobalType] =

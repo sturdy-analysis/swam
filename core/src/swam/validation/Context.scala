@@ -19,6 +19,7 @@ package validation
 
 import cats._
 import cats.implicits._
+import swam.syntax.Export
 
 /** A validation context, used when performing module and instruction validation.
   */
@@ -70,6 +71,9 @@ case class Context[F[_]](types: Vector[FuncType],
   def pop(expected: ValType): F[Context[F]] =
     pop(Val(expected))
 
+  //def pop(expected: ElemType): F[Context[F]] =
+    //pop(Elm(expected))
+
   def pop(expected: OperandType): F[Context[F]] =
     pop.flatMap {
       case (actual, ctx) =>
@@ -79,8 +83,10 @@ case class Context[F[_]](types: Vector[FuncType],
           F.pure(ctx)
         else if (expected == actual)
           F.pure(ctx)
-        else
+        else {
+          val z = 1
           F.raiseError(new ValidationException(s"expected $expected but got $actual"))
+        }
     }
 
   def pop(expected: Vector[ValType]): F[Context[F]] =
@@ -108,8 +114,10 @@ case class Context[F[_]](types: Vector[FuncType],
   def emptyOperands: F[Unit] = {
     if (operands.isEmpty)
       F.pure(())
-    else
+    else {
+      print(operands)
       F.raiseError(new ValidationException("expected empty operand stack."))
+    }
   }
 
   def withFreshOperands: Context[F] =
@@ -167,4 +175,9 @@ sealed trait OperandType
 case class Val(tpe: ValType) extends OperandType {
   override def toString = tpe.toString
 }
+
+/*case class Elm(tpe: ElemType) extends OperandType {
+  override def toString = tpe.toString
+}
+ */
 case object Unknown extends OperandType

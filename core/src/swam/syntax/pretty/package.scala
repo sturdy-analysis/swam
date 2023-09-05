@@ -50,8 +50,8 @@ package object pretty {
         case TableType(tpe, limits) => limits.pretty ++ space ++ tpe.pretty
         case MemType(limits)        => limits.pretty
         case GlobalType(tpe, mut)   => mut.pretty ++ space ++ tpe.pretty
-        case ElemType.FuncRef       => str("funcref")
-        case ElemType.ExternRef     => str("externref")
+        case ReferenceType.FuncRef       => str("funcref")
+        case ReferenceType.ExternRef     => str("externref")
       }
   }
 

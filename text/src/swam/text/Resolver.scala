@@ -236,6 +236,8 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         Vector(tableIdx, typeIdx) => (r.TableInit(tableIdx, typeIdx), ctx)
       }
       case RefNull(idx) => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.RefNull(idx), ctx))
+      //case RefIsNull()                => F.pure((r.RefIsNull, ctx))
+      case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.RefFunc(idx), ctx))
       case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
       case MemoryGrow()               => F.pure((r.MemoryGrow, ctx))

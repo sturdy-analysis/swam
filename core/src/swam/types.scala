@@ -104,14 +104,14 @@ case class MemType(limits: Limits) extends Type {
     }
 }
 
-case class TableType(elemtype: ElemType, limits: Limits) extends Type {
+case class TableType(referencetype: ReferenceType, limits: Limits) extends Type {
   def <:<(that: Type): Boolean =
     that match {
-      case TableType(elemtype1, limits1) => elemtype <:< elemtype1 && limits <:< limits1
+      case TableType(referencetype1, limits1) => referencetype <:< referencetype1 && limits <:< limits1
       case _                             => false
     }
 }
-
+/*
 sealed trait ElemType extends Type
 
 object ElemType {
@@ -123,7 +123,7 @@ object ElemType {
     def <:<(that: Type): Boolean = true
   }
 }
-
+*/
 case class GlobalType(tpe: ValType, mut: Mut) extends Type {
   def <:<(that: Type): Boolean =
     that match {
