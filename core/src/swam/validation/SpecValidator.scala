@@ -224,8 +224,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val tableGrowTraverse = {
       case (ctx, TableGrow(x)) =>
-        ctx.locals.lift(x) match {
-          case Some(t) => F.pure(ctx.push(t))
+        ctx.tables.lift(x) match {
+          case Some(TableType(reftype, limits)) =>
+            reftype match {
+              case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx
+              case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx
+              case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+            }
           case None =>
             F.raiseError(new ValidationException(s"unknown local $x."))
         }
@@ -233,8 +238,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val tableFillTraverse = {
       case (ctx, TableFill(x)) =>
-        ctx.locals.lift(x) match {
-          case Some(t) => F.pure(ctx.push(t))
+        ctx.tables.lift(x) match {
+          case Some(TableType(reftype, limits)) =>
+            reftype match {
+              case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+            }
           case None =>
             F.raiseError(new ValidationException(s"unknown local $x."))
         }
@@ -270,8 +280,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refNullTraverse = {
       case (ctx, RefNull(x)) =>
         x match {
-          case 0 => F.pure(ctx.push(ReferenceType.FuncRef))
-          case 1 => F.pure(ctx.push(ReferenceType.ExternRef))
+          case ReferenceType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+          case ReferenceType.ExternRef => F.pure(ctx.push(ReferenceType.ExternRef))
         }
 
       /*  ctx.locals.lift(x) match {
@@ -763,6 +773,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     def validateConst(instr: Inst, ctx: Ctx): F[Unit] =
       instr match {
         case AConst(_) => F.pure(())
+        case RefFunc(_) => F.pure(())
         case GlobalGet(x) =>
           ctx.globals.lift(x) match {
             case Some(_) =>

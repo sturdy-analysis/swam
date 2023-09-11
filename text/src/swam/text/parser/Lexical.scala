@@ -163,6 +163,10 @@ object Lexical {
   def word[_: P](s: String) =
     P(s ~ !idchar).opaque(s)
 
+  @inline
+  def tag[_: P](s: String) =
+    P(s ~ !idchar).!
+
   def index[_: P] =
     P(uint32.map(Left(_)) | id.map(id => Right(SomeId(id))))
       .opaque("index or name")

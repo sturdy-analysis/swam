@@ -362,9 +362,12 @@ object Instructions {
         | word("table.size") ~/ index.map(TableSize(_) _)
         | word("table.grow") ~/ index.map(TableGrow(_) _)
         | word("table.fill") ~/ index.map(TableFill(_) _)
-       // | word("table.copy") ~/ index.map(TableCopy(_) _)
-       // | word("table.init") ~/ index.map(TableInit(_) _)
-        | word("ref.null") ~/ index.map(RefNull(_) _)
+        | word("table.copy") ~/ (index ~ index).map((TableCopy.apply _).tupled)
+        | word("table.init") ~/ (index ~ index).map((TableInit.apply _).tupled)
+        | word("ref.null") ~/ (tag("func") | tag("extern")).map {
+          case "func" => RefNull(ReferenceType.FuncRef) _
+          case "extern" => RefNull(ReferenceType.ExternRef) _
+        }
         //| word("ref.is_null") ~/ index.map(RefIsNull() _)
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("elem.drop") ~/ index.map(ElemDrop(_) _)
