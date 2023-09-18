@@ -201,8 +201,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.tables.lift(x) match {
           case Some(TableType(reftype, limits)) =>
             reftype match {
-            case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx
-            case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx
+            case ReferenceType.FuncRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+            case ReferenceType.ExternRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
             case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
           }
           case None =>
@@ -227,8 +227,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.tables.lift(x) match {
           case Some(TableType(reftype, limits)) =>
             reftype match {
-              case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx
-              case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx
+              case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
+              case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
               case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
             }
           case None =>
@@ -251,11 +251,22 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val tableCopyTraverse = {
-      case (ctx, TableCopy(idx, idx2)) =>
-        ctx.locals.lift(idx) match {
-          case Some(t) => F.pure(ctx.push(t))
+      case (ctx, TableCopy(x, y)) =>
+        ctx.tables.lift(x) match {
+          case Some(TableType(reftypeX, limitsX)) =>
+            ctx.tables.lift(y) match {
+              case Some(TableType(reftypeY, limitsY)) => {
+                reftypeX match {
+                  case reftypeY => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
+                 // case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+                 // case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+                  case _ => F.raiseError(new ValidationException(s"no FuncRef $reftypeX."))
+                }
+              }
+            }
+
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $idx."))
+            F.raiseError(new ValidationException(s"unknown local $x."))
         }
     }
 
@@ -774,6 +785,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       instr match {
         case AConst(_) => F.pure(())
         case RefFunc(_) => F.pure(())
+        case RefNull(_) => F.pure(())
         case GlobalGet(x) =>
           ctx.globals.lift(x) match {
             case Some(_) =>
