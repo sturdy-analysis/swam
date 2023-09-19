@@ -271,21 +271,21 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val tableInitTraverse = {
-      case (ctx, TableInit(idx, idx2)) =>
-        ctx.locals.lift(idx) match {
-          case Some(t) => F.pure(ctx.push(t))
+      case (ctx, TableInit(x, e)) =>
+        ctx.tables.lift(x) match {
+          case Some(TableType(reftype, limits)) =>
+            reftype match {
+              case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+            }
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $idx."))
+            F.raiseError(new ValidationException(s"unknown local $x."))
         }
     }
 
     override val elemDropTraverse = {
-      case (ctx, ElemDrop(x)) =>
-        ctx.locals.lift(x) match {
-          case Some(t) => F.pure(ctx.push(t))
-          case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
-        }
+      case (ctx, ElemDrop(x)) => F.pure(ctx.push(I32))
     }
 
     override val refNullTraverse = {
@@ -754,8 +754,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     def validateElem(elem: Elem, ctx: Ctx): F[Unit] = {
       val Elem(table, offset, init) = elem
-      ctx.tables.lift(table) match {
-        case Some(_) =>
+     // ctx.tables.lift(table) match {
+      //  case Some(_) =>
           init.find(!ctx.funcs.isDefinedAt(_)) match {
             case Some(y) =>
               F.raiseError(new ValidationException(s"unknown init functions $y."))
@@ -767,9 +767,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                 _ <- ctx1.emptyOperands
               } yield ()
           }
-        case None =>
-          F.raiseError(new ValidationException(s"unknown table $table."))
-      }
+        //case None =>
+        //  F.raiseError(new ValidationException(s"unknown table $table."))
+      //}
     }
 
     def validateConst(instr: Vector[Inst], ctx: Ctx): F[Unit] =

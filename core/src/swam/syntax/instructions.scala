@@ -482,8 +482,8 @@ case class TableSize(idx: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableGrow(idx: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableFill(idx: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableCopy(idx: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
-case class TableInit(idx: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
-case class ElemDrop(idx: TableIdx) extends TableInst(OpCode.MiscOp)
+case class TableInit(idx: TableIdx, idx2: ElemIdx) extends TableInst(OpCode.MiscOp)
+case class ElemDrop(idx: ElemIdx) extends TableInst(OpCode.MiscOp)
 
 sealed abstract class ReferenceInst(opcode: OpCode) extends Inst(opcode) {
  // val idx: Int

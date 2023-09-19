@@ -21,6 +21,7 @@ package object swam {
   type TypeIdx = Int
   type FuncIdx = Int
   type TableIdx = Int
+  type ElemIdx = Int
   type MemIdx = Int
   type GlobalIdx = Int
   type LocalIdx = Int
