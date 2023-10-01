@@ -191,8 +191,10 @@ object ModuleParsers {
 
   private def elem[_: P]: P[Seq[Elem]] =
     P(
-      (Index ~ word("elem") ~/ (index | Pass(Left(-1))) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
-        .map(Seq(_))) ~ index.rep ~ ")").map {
+      (Index ~ word("elem") ~/ (index | "(" ~ word("table") ~ index ~ ")" | Pass(Left(-1)))  ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
+        .map(Seq(_))) ~ (word("func") ~ index.rep | index.rep) ~ ")" |
+        Index ~ word("elem") ~/  Pass(Left(-1)) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
+          .map(Seq(_))) ~ (word("funcref") ~/  "(" ~ index.rep | index.rep) ~ ")" ~ ")").map {
         case (idx, x, e, y) => Seq(Elem(x, e, y)(idx))
       })
 

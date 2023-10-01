@@ -250,6 +250,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, v @ RefNull(_)) => refNullTraverse(res, v)
     case (res, v @ RefIsNull()) => refIsNullTraverse(res, v)
     case (res, v @ RefFunc(_)) => refFuncTraverse(res, v)
+    case (res, v @ RefExtern(_)) => refExternTraverse(res, v)
 
   }
   val i32ConstTraverse: (Res, i32.Const) => F[Res] = fst
@@ -433,6 +434,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val refNullTraverse: (Res, RefNull) => F[Res] = fst
   val refIsNullTraverse: (Res, RefIsNull) => F[Res] = fst
   val refFuncTraverse: (Res, RefFunc) => F[Res] = fst
+  val refExternTraverse: (Res, RefExtern) => F[Res] = fst
   val memorySizeTraverse: (Res, MemorySize.type) => F[Res] = fst
   val memoryGrowTraverse: (Res, MemoryGrow.type) => F[Res] = fst
   val nopTraverse: (Res, Nop.type) => F[Res] = fst

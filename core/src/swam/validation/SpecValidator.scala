@@ -184,7 +184,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val tableGetTraverse = {
       case (ctx, TableGet(x)) =>
-        //print("Spec", x)
         ctx.tables.lift(x) match {
           case Some(TableType(reftype, limits)) => reftype match {
             case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.FuncRef)
@@ -215,6 +214,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.tables.lift(x) match {
           case Some(TableType(reftype, limits)) => reftype match {
             case ReferenceType.FuncRef => F.pure(ctx.push(I32))
+            case ReferenceType.ExternRef => F.pure(ctx.push(I32))
             case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
           }
           case None =>
@@ -294,39 +294,26 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case ReferenceType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
           case ReferenceType.ExternRef => F.pure(ctx.push(ReferenceType.ExternRef))
         }
-
-      /*  ctx.locals.lift(x) match {
-            case Some(ElemType.FuncRef) => F.pure(ctx.push(ReferenceType.FuncRef))
-            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
-          }
-          case None =>*/
-            //F.raiseError(new ValidationException(s"unknown local $x."))
-        //}
     }
 
     override val refIsNullTraverse = {
       case (ctx, RefIsNull()) =>
-        /*ctx.tables.lift(x) match {
-          case Some(TableType(elemtype, limits)) => elemtype match {
-            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
-            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
-          }
-          case None =>*/
-            F.raiseError(new ValidationException(s"unknown local"))
-        //}
+       // for (ctx <- ctx.pop(RefType)) yield ctx.push(NumType.I32)
+        for ((op, ctx) <- ctx.pop) yield op.toString match {
+          case "FuncRef" => ctx.push(NumType.I32)
+          case "ExternRef" => ctx.push(NumType.I32)
+         // case _ => F.raiseError(new ValidationException(s"expected RefType but got $op"))
+        }
     }
 
     override val refFuncTraverse = {
       case (ctx, RefFunc(x)) =>
         F.pure(ctx.push(ReferenceType.FuncRef))
-        /*ctx.tables.lift(x) match {
-          case Some(TableType(elemtype, limits)) => elemtype match {
-            case ElemType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
-            case _ => F.raiseError(new ValidationException(s"no FuncRef $elemtype."))
-          }
-          case None =>*/
-          //  F.raiseError(new ValidationException(s"unknown local $x."))
-        //}
+    }
+
+    override val refExternTraverse = {
+      case (ctx, RefExtern(x)) =>
+        F.pure(ctx.push(ReferenceType.ExternRef))
     }
 
     override val loadInstTraverse = {
@@ -593,7 +580,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val callIndirectTraverse = {
       case (ctx, CallIndirect(tableIdx, typeIdx)) =>
-       // print(tableIdx, typeIdx)
         ctx.tables.lift(tableIdx) match {
           case Some(TableType(ReferenceType.FuncRef, _)) =>
             ctx.types.lift(typeIdx) match {
@@ -785,6 +771,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       instr match {
         case AConst(_) => F.pure(())
         case RefFunc(_) => F.pure(())
+        case RefExtern(_) => F.pure(())
         case RefNull(_) => F.pure(())
         case GlobalGet(x) =>
           ctx.globals.lift(x) match {

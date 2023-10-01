@@ -240,9 +240,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         case ReferenceType.ExternRef => F.pure((r.RefNull(t), ctx))
 
       }
-      //case RefIsNull()                => F.pure((r.RefIsNull, ctx))
-      case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.RefFunc(idx), ctx))
-      case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.ElemDrop(idx), ctx))
+      case RefIsNull()                => F.pure((r.RefIsNull(), ctx))
+      case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefFunc(idx), ctx))
+      case RefExtern(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefExtern(idx), ctx))
+      case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "elem").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
       case MemoryGrow()               => F.pure((r.MemoryGrow, ctx))
       case Nop()                      => F.pure((r.Nop, ctx))
@@ -391,8 +392,6 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                              ctx: ResolverContext,
                              pos: Int): F[(Int, ResolverContext)] = {
     val (nparams, tparams) = params.unzip
-    //print("Resolver", tpe)
-    //print(ctx.typedefs.size)
     if (distinctNames(nparams)) {
       tpe match {
         case Some(tpe) =>

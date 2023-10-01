@@ -452,7 +452,6 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
       u.Id.fromOptionOrElse(labelNames.get((fidx, idx)), idx)
     def getFunId(idx: Int) =
       u.Id.fromOptionOrElse(functionNames.get(idx), idx)
-    print("TextDecompiler", i)
     i match {
       case i32.Const(v)       => (lblidx, u.i32.Const(v)(-1))
       case i32.Clz            => (lblidx, u.i32.Clz()(-1))

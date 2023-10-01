@@ -350,9 +350,9 @@ case class TableInit(idx1: Index, idx2: Index)(val pos: Int) extends Inst
 case class ElemDrop(idx: Index)(val pos: Int) extends Inst
 
 case class RefNull(t: ReferenceType)(val pos: Int) extends Inst
-//case class RefNull(t: Index)(val pos: Int) extends Inst
 case class RefIsNull()(val pos: Int) extends Inst
 case class RefFunc(x: Index)(val pos: Int) extends Inst
+case class RefExtern(x: Index)(val pos: Int) extends Inst
 
 case class MemorySize()(val pos: Int) extends Inst
 case class MemoryGrow()(val pos: Int) extends Inst

@@ -368,8 +368,9 @@ object Instructions {
           case "func" => RefNull(ReferenceType.FuncRef) _
           case "extern" => RefNull(ReferenceType.ExternRef) _
         }
-        //| word("ref.is_null") ~/ index.map(RefIsNull() _)
+       // | word("ref.is_null") ~/ index.map(RefIsNull() _)
         | word("ref.func") ~/ index.map(RefFunc(_) _)
+        | word("ref.extern") ~/ index.map(RefExtern(_) _)
         | word("elem.drop") ~/ index.map(ElemDrop(_) _)
         | word("i32.load") ~/ memarg4.map((i32.Load.apply _).tupled)
         | word("i64.load") ~/ memarg8.map((i64.Load.apply _).tupled)

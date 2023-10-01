@@ -497,3 +497,4 @@ object ReferenceInst {
 case class RefNull(t: ReferenceType) extends ReferenceInst(OpCode.RefNull)
 case class RefIsNull() extends ReferenceInst(OpCode.RefIsNull)
 case class RefFunc(x: FuncIdx) extends ReferenceInst(OpCode.RefFunc)
+case class RefExtern(x: FuncIdx) extends ReferenceInst(OpCode.RefExtern)
