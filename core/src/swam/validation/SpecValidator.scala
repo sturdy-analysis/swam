@@ -739,20 +739,23 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     def validateElem(elem: Elem, ctx: Ctx): F[Unit] = {
-      val Elem(table, offset, init) = elem
+      //val Elem(table, offset, init) = elem
+      val Elem(reftype, init, mode) = elem
+      F.pure()
      // ctx.tables.lift(table) match {
       //  case Some(_) =>
-          init.find(!ctx.funcs.isDefinedAt(_)) match {
-            case Some(y) =>
-              F.raiseError(new ValidationException(s"unknown init functions $y."))
-            case None =>
-              for {
-                _ <- validateConst(offset, ctx)
-                ctx1 <- validateExpr(ctx, offset)
-                ctx1 <- ctx1.pop(NumType.I32)
-                _ <- ctx1.emptyOperands
-              } yield ()
-          }
+
+      //    init.find(!ctx.funcs.isDefinedAt(_)) match {
+        //    case Some(y) =>
+          //    F.raiseError(new ValidationException(s"unknown init functions $y."))
+           // case None =>
+      //        for {
+        //        _ <- validateConst(Ref.F, ctx)
+          //      ctx1 <- validateExpr(ctx, mode.offset)
+          //      ctx1 <- ctx1.pop(NumType.I32)
+          //      _ <- ctx1.emptyOperands
+          //    } yield ()
+          //}
         //case None =>
         //  F.raiseError(new ValidationException(s"unknown table $table."))
       //}
@@ -812,16 +815,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val tablesTraverse = {
       case ((idx, tpes, imports, codes, ctx), sec @ Section.Tables(tables)) =>
-       // if (ctx.tables.size + tables.size > 1)
-          //F.raiseError[Acc](new ValidationException("at most one table is allowed."))
-        //else
-          for (_ <- validateAll(tables, validateTableType))
-            yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
-        //if (ctx.tables.size + tables.size > 1)
-          //F.raiseError[Acc](new ValidationException("at most one table is allowed."))
-        //else
-          //for (_ <- validateAll(tables, validateTableType))
-            //yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
+        for (_ <- validateAll(tables, validateTableType))
+          yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
     }
 
     override val memoriesTraverse = {

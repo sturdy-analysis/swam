@@ -317,10 +317,10 @@ package object pretty {
   }
 
   implicit object ElemPretty extends Pretty[Elem] {
-    def pretty(elem: Elem): Doc =
-      str("; table") ++ newline ++ int(elem.table) ++ newline ++ str("; offset") ++ newline ++ seq(newline, elem.offset) ++ newline ++ indexedseq(
-        str("; func "),
-        elem.init)
+    def pretty(elem: Elem): Doc = ???
+    //  str("; table") ++ newline ++ int(elem.mode.table) ++ newline ++ str("; offset") ++ newline ++ seq(newline, elem.mode.offset) ++ newline ++ indexedseq(
+     //   str("; func "),
+     //   elem.init)
   }
 
   implicit object DataPretty extends Pretty[Data] {

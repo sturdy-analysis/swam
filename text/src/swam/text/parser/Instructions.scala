@@ -194,7 +194,8 @@ object Instructions {
         "i64.reinterpret_f64",
         "f32.reinterpret_i32",
         "f64.reinterpret_i64",
-        "ref.is_null"
+        "ref.is_null",
+      //  "table.get",
       ) ~~ !idchar).!.map(instrmap(_))
 
   private val instrmap = Map(
@@ -357,7 +358,7 @@ object Instructions {
         | word("local.tee") ~/ index.map(LocalTee(_) _)
         | word("global.get") ~/ index.map(GlobalGet(_) _)
         | word("global.set") ~/ index.map(GlobalSet(_) _)
-        | word("table.get") ~/ index.map(TableGet(_) _)
+        | word("table.get") ~/ index.map(TableGet(_) _) //| TableGet(Left(0)) _
         | word("table.set") ~/ index.map(TableSet(_) _)
         | word("table.size") ~/ index.map(TableSize(_) _)
         | word("table.grow") ~/ index.map(TableGrow(_) _)
@@ -368,7 +369,6 @@ object Instructions {
           case "func" => RefNull(ReferenceType.FuncRef) _
           case "extern" => RefNull(ReferenceType.ExternRef) _
         }
-       // | word("ref.is_null") ~/ index.map(RefIsNull() _)
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("ref.extern") ~/ index.map(RefExtern(_) _)
         | word("elem.drop") ~/ index.map(ElemDrop(_) _)

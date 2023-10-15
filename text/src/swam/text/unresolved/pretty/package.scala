@@ -521,11 +521,13 @@ package object pretty {
             nest(2, str("(export") ++ line ++ str("\"") ++ str(name) ++ str("\"") ++ line ++ desc.pretty) ++ str(")"))
         case StartFunc(idx) =>
           str("(start ") ++ idx.pretty ++ str(")")
-        case Elem(table, offset, init) =>
+        case Elem(reftype, init, mode) =>
           group(
             nest(2,
-                 str("(elem") ++ table.pretty ++ line ++ group(
-                   nest(2, str("(offset") ++ line ++ offset.pretty) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
+                 //str("(elem") ++ mode.table.pretty ++ line ++ group(
+              str("(elem") ++ line ++ group(
+                   nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
+              //nest(2, str("(offset") ++ line ++ mode.offset.pretty) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
               ")"))
         case Data(mem, offset, init) =>
           group(

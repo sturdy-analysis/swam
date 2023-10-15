@@ -20,17 +20,14 @@ package text
 import unresolved._
 import swam.{syntax => r}
 import binary.custom._
-
 import cats.MonadError
 import cats.implicits._
-
 import fs2.Stream
-
 import scodec._
 import scodec.bits._
+import swam.syntax.ElemMode
 
 import scala.annotation.tailrec
-
 import scala.collection.immutable.VectorBuilder
 
 /** Implements text module resolution as per the specification.
@@ -47,6 +44,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case (Seq(i, rest @ _*), ctx, acc) =>
         resolve(i, ctx, debug).map { case (i, ctx) => Left((rest, ctx, acc += i)) }
     }
+
 
   /** Resolves an instruction.
     *  The references to all declared elements are replaced by their index
@@ -610,13 +608,24 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                   for (idx <- resolveIndex(idx, fld.pos, ctx.funcs, "function"))
                     yield Left((ctx, fields, resolved.copy(start = Some(idx))))
               }
-            case Elem(tidx, offset, init) =>
-              for {
-                tidx <- resolveIndex(tidx, fld.pos, ctx.tables, "table")
-                init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
-                (offset, ctx) = isctx
-              } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(tidx, offset, init))))
+
+            case Elem(reftype, init, mode) =>
+              mode match {
+                case swam.text.unresolved.ElemMode.Active(tableIdx, offset) =>
+                  for {
+                    tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
+                    init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                    //  init <- resolveAllExpr(init, ctx.copy(inFunction = false), debug)
+                    isctx <- resolveAll(getOffsetByMode(mode), ctx.copy(inFunction = false), debug)
+                    (offset, ctx) = isctx
+                  } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Active(reftype, init, tidx, offset)))))
+                case swam.text.unresolved.ElemMode.Passive() =>
+                  for {
+                    tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
+                    init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                  } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Passive(reftype, init)))))
+              }
+
             case Data(midx, offset, data) =>
               for {
                 midx <- resolveIndex(midx, fld.pos, ctx.mems, "memory")
@@ -703,4 +712,20 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
     }
   }
 
+  def getTableIndexByMode(m: swam.text.unresolved.ElemMode): Index =
+    m match {
+      case swam.text.unresolved.ElemMode.Active(tableIdx, offset) => tableIdx
+      case _ => Left(-1)
+    }
+
+  def getOffsetByMode(m: swam.text.unresolved.ElemMode): Expr =
+    m match {
+      case swam.text.unresolved.ElemMode.Active(_, offset) => offset match {
+        case List(off) => Seq(off)
+        case _ => Seq.empty
+      }
+    //  case _ => None
+    }
+
 }
+

@@ -21,7 +21,32 @@ import scodec.bits.BitVector
 
 case class Global(tpe: GlobalType, init: Expr)
 
-case class Elem(table: TableIdx, offset: Expr, init: Vector[FuncIdx])
+//case class Elem(table: TableIdx, offset: Expr, init: Vector[FuncIdx])
+
+case class Elem(reftype: ReferenceType, init: Seq[FuncIdx], mode: ElemMode)
+
+sealed trait EMode
+
+object EMode {
+  case object Passive extends EMode
+  case object Active extends EMode
+  case object Declarative extends EMode
+}
+
+
+sealed trait ElemMode {
+  val reftype: ReferenceType
+  val init: Seq[FuncIdx]
+}
+
+object ElemMode {
+  def unapply(e: Elem): Option[(ReferenceType, Seq[FuncIdx])] =
+    Some(e.reftype, e.init)
+
+  case class Passive(reftype: ReferenceType, init: Seq[FuncIdx]) extends ElemMode
+  case class Active(reftype: ReferenceType, init: Seq[FuncIdx], table: TableIdx, offset: Expr) extends ElemMode
+  case class Declarative(reftype: ReferenceType, init: Seq[FuncIdx]) extends ElemMode
+}
 
 case class Data(data: MemIdx, offset: Expr, init: BitVector)
 
@@ -32,6 +57,7 @@ object ExternalKind {
   case object Memory extends ExternalKind
   case object Global extends ExternalKind
 }
+
 
 sealed abstract class Section(val id: Int)
 object Section {

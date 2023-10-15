@@ -486,7 +486,6 @@ case class TableInit(idx: TableIdx, idx2: ElemIdx) extends TableInst(OpCode.Misc
 case class ElemDrop(idx: ElemIdx) extends TableInst(OpCode.MiscOp)
 
 sealed abstract class ReferenceInst(opcode: OpCode) extends Inst(opcode) {
- // val idx: Int
 }
 
 object ReferenceInst {

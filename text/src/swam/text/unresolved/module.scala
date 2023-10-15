@@ -18,6 +18,8 @@ package swam
 package text
 package unresolved
 
+import javax.swing.text.PasswordView
+
 sealed trait Field {
   val pos: Int
 }
@@ -56,7 +58,19 @@ object ExportDesc {
 
 case class StartFunc(index: Index)(val pos: Int) extends Field
 
-case class Elem(table: Index, offset: Expr, init: Seq[Index])(val pos: Int) extends Field
+//case class Elem(table: Index, offset: Expr, init: Seq[Index])(val pos: Int) extends Field
+
+case class Elem(reftype: ReferenceType, init: Seq[Index], mode: ElemMode)(val pos: Int) extends Field
+
+//case class ElemMode(table: Index, offset: )
+sealed trait ElemMode
+
+object ElemMode {
+  case class Passive() extends ElemMode
+  case class Active(tableIdx: Index, offset: swam.text.unresolved.Expr) extends ElemMode
+  case class Declarative() extends ElemMode
+}
+
 
 case class Data(mem: Index, offset: Expr, data: Array[Byte])(val pos: Int) extends Field
 

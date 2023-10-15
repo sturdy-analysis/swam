@@ -111,9 +111,15 @@ case class TableType(referencetype: ReferenceType, limits: Limits) extends Type 
       case _                             => false
     }
 }
-/*
-sealed trait ElemType extends Type
 
+case class ElemType(referencetype: ReferenceType, init: Vector[ValType]) extends Type {
+  def <:<(that: Type): Boolean = true
+}
+
+case class DummyType() extends Type {
+  def <:<(that: Type): Boolean = true
+}
+/*
 object ElemType {
   case object FuncRef extends ElemType {
     def <:<(that: Type): Boolean = true

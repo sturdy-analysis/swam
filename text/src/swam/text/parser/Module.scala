@@ -105,7 +105,8 @@ object ModuleParsers {
             exports
               .map(Export(_, ExportDesc.Table(Right(id1))(idx))(idx)) ++ Seq(
               Table(id1, TableType(tpe, Limits(fs.size, Some(fs.size))))(idx),
-              Elem(Right(id1), Seq(i32.Const(0)(idx)), fs)(idx)
+           //   Elem(ReferenceType.FuncRef, Seq(i32.Const(0)(idx)), ElemMode.Active(Right(id1), Seq(i32.Const(0)(idx))))(idx)
+              Elem(tpe, fs, ElemMode.Active(Right(id1), Seq(i32.Const(0)(idx))))(idx)
             )
           }
       }
@@ -191,12 +192,12 @@ object ModuleParsers {
 
   private def elem[_: P]: P[Seq[Elem]] =
     P(
-      (Index ~ word("elem") ~/ (index | "(" ~ word("table") ~ index ~ ")" | Pass(Left(-1)))  ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
-        .map(Seq(_))) ~ (word("func") ~ index.rep | index.rep) ~ ")" |
-        Index ~ word("elem") ~/  Pass(Left(-1)) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
-          .map(Seq(_))) ~ (word("funcref") ~/  "(" ~ index.rep | index.rep) ~ ")" ~ ")").map {
-        case (idx, x, e, y) => Seq(Elem(x, e, y)(idx))
-      })
+      ((Index ~ word("elem") ~/ (index | "(" ~ word("table") ~ index ~ ")" | Pass(Left(-1))) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
+        .map(Seq(_))) ~ (word("func") ~ index.rep | index.rep) ~ ")").map {
+        case (idx, x, e, y) => Seq(Elem(ReferenceType.FuncRef,y,ElemMode.Active(x,e))(idx))})
+       | ((Index ~ word("elem") ~/ ")").map {
+        case (idx) => Seq(Elem(ReferenceType.FuncRef, Seq.empty, ElemMode.Passive())(idx))})
+    )
 
   private def data[_: P]: P[Seq[Data]] =
     P(
