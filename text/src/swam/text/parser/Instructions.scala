@@ -352,19 +352,19 @@ object Instructions {
         | word("br_if") ~/ index.map(BrIf(_) _)
         | word("br_table") ~/ index.rep(1).map(ls => BrTable(ls.init.toVector, ls.last) _)
         | word("call") ~/ index.map(Call(_) _)
-        | word("call_indirect") ~/ typeuse.map(CallIndirect(_) _)
+        | word("call_indirect") ~/ (optionalIndex ~ typeuse).map((CallIndirect.apply  _).tupled)
         | word("local.get") ~/ index.map(LocalGet(_) _)
         | word("local.set") ~/ index.map(LocalSet(_) _)
         | word("local.tee") ~/ index.map(LocalTee(_) _)
         | word("global.get") ~/ index.map(GlobalGet(_) _)
         | word("global.set") ~/ index.map(GlobalSet(_) _)
-        | word("table.get") ~/ index.map(TableGet(_) _) //| TableGet(Left(0)) _
-        | word("table.set") ~/ index.map(TableSet(_) _)
-        | word("table.size") ~/ index.map(TableSize(_) _)
-        | word("table.grow") ~/ index.map(TableGrow(_) _)
-        | word("table.fill") ~/ index.map(TableFill(_) _)
-        | word("table.copy") ~/ (index ~ index).map((TableCopy.apply _).tupled)
-        | word("table.init") ~/ (index ~ index).map((TableInit.apply _).tupled)
+        | word("table.get") ~/ optionalIndex.map(TableGet(_) _) //| TableGet(Left(0)) _
+        | word("table.set") ~/ optionalIndex.map(TableSet(_) _)
+        | word("table.size") ~/ optionalIndex.map(TableSize(_) _)
+        | word("table.grow") ~/ optionalIndex.map(TableGrow(_) _)
+        | word("table.fill") ~/ optionalIndex.map(TableFill(_) _)
+        | word("table.copy") ~/ (optionalIndex ~ optionalIndex).map((TableCopy.apply _).tupled)
+        | word("table.init") ~/ (optionalIndex ~ optionalIndex).map((TableInit.apply _).tupled)
         | word("ref.null") ~/ (tag("func") | tag("extern")).map {
           case "func" => RefNull(ReferenceType.FuncRef) _
           case "extern" => RefNull(ReferenceType.ExternRef) _

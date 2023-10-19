@@ -369,6 +369,6 @@ case class BrIf(lbl: Index)(val pos: Int) extends Inst
 case class BrTable(table: Vector[Index], lbl: Index)(val pos: Int) extends Inst
 case class Return()(val pos: Int) extends Inst
 case class Call(funcidx: Index)(val pos: Int) extends Inst
-case class CallIndirect(typeuse: TypeUse)(val pos: Int) extends Inst
+case class CallIndirect(tableIdx: Index, typeuse: TypeUse)(val pos: Int) extends Inst
 
 case class TypeUse(tpe: Option[Index], params: Vector[Param], results: Vector[ValType])

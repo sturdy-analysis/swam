@@ -349,7 +349,7 @@ package object pretty {
 
         case Call(idx) => group(nest(2, str("call") ++ idx.pretty))
 
-        case CallIndirect(tu) => group(nest(2, str("call_indirect") ++ tu.pretty))
+        case CallIndirect(tableIdx, tu) => group(nest(2, str("call_indirect") ++ tu.pretty))
 
       }
 
@@ -526,9 +526,10 @@ package object pretty {
             nest(2,
                  //str("(elem") ++ mode.table.pretty ++ line ++ group(
               str("(elem") ++ line ++ group(
-                   nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
+                nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ str(
+                  // nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
               //nest(2, str("(offset") ++ line ++ mode.offset.pretty) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
-              ")"))
+              ")")))
         case Data(mem, offset, init) =>
           group(
             nest(

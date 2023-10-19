@@ -23,7 +23,7 @@ case class Global(tpe: GlobalType, init: Expr)
 
 //case class Elem(table: TableIdx, offset: Expr, init: Vector[FuncIdx])
 
-case class Elem(reftype: ReferenceType, init: Seq[FuncIdx], mode: ElemMode)
+case class Elem(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]], mode: ElemMode)
 
 sealed trait EMode
 
@@ -36,16 +36,16 @@ object EMode {
 
 sealed trait ElemMode {
   val reftype: ReferenceType
-  val init: Seq[FuncIdx]
+  val init: Either[Seq[FuncIdx], Seq[Inst]]
 }
 
 object ElemMode {
-  def unapply(e: Elem): Option[(ReferenceType, Seq[FuncIdx])] =
-    Some(e.reftype, e.init)
+  def unapply(e: Elem): Option[(ReferenceType, Either[Seq[FuncIdx], Seq[Inst]])] =
+    Some((e.reftype, e.init))
 
-  case class Passive(reftype: ReferenceType, init: Seq[FuncIdx]) extends ElemMode
-  case class Active(reftype: ReferenceType, init: Seq[FuncIdx], table: TableIdx, offset: Expr) extends ElemMode
-  case class Declarative(reftype: ReferenceType, init: Seq[FuncIdx]) extends ElemMode
+  case class Passive(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]]) extends ElemMode
+  case class Active(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]], table: TableIdx, offset: Expr) extends ElemMode
+  case class Declarative(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]]) extends ElemMode
 }
 
 case class Data(data: MemIdx, offset: Expr, init: BitVector)

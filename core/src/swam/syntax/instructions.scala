@@ -208,6 +208,40 @@ object VarInst {
     Some(op.idx)
 }
 
+/** A table instruction.
+ *
+ * @group Category
+ */
+
+sealed abstract class TableInst(opcode: OpCode) extends Inst(opcode) {
+  val idx: Int
+}
+
+object TableInst {
+  def unapply(op: TableInst): Option[Int] =
+    Some(op.idx)
+
+  case object TableInit extends Miscop(0x12)
+  case object ElemDrop extends Miscop(0x13)
+  case object TableCopy extends Miscop(0x14)
+  case object TableGrow extends Miscop(0x15)
+  case object TableSize extends Miscop(0x16)
+  case object TableFill extends Miscop(0x17)
+
+}
+
+/** A reference instruction.
+ *
+ * @group Category
+ */
+sealed abstract class ReferenceInst(opcode: OpCode) extends Inst(opcode) {
+}
+
+object ReferenceInst {
+  def unapply(op: ReferenceInst): Option[Int] =
+    Some(op.opcode)
+}
+
 /** [[NumType.I32]] related instruction.
   *
   * @group Category
@@ -467,14 +501,8 @@ case object Return extends Inst(OpCode.Return)
 case class Call(funcidx: FuncIdx) extends Inst(OpCode.Call)
 case class CallIndirect(tableIdx: TableIdx, typeIdx: TypeIdx) extends Inst(OpCode.CallIndirect)
 
-sealed abstract class TableInst(opcode: OpCode) extends Inst(opcode) {
-  val idx: Int
-}
 
-object TableInst {
-  def unapply(op: TableInst): Option[Int] =
-    Some(op.idx)
-}
+
 
 case class TableGet(idx: TableIdx) extends TableInst(OpCode.TableGet)
 case class TableSet(idx: TableIdx) extends TableInst(OpCode.TableSet)
@@ -484,14 +512,6 @@ case class TableFill(idx: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableCopy(idx: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
 case class TableInit(idx: TableIdx, idx2: ElemIdx) extends TableInst(OpCode.MiscOp)
 case class ElemDrop(idx: ElemIdx) extends TableInst(OpCode.MiscOp)
-
-sealed abstract class ReferenceInst(opcode: OpCode) extends Inst(opcode) {
-}
-
-object ReferenceInst {
-  def unapply(op: ReferenceInst): Option[Int] =
-    Some(op.opcode)
-}
 
 case class RefNull(t: ReferenceType) extends ReferenceInst(OpCode.RefNull)
 case class RefIsNull() extends ReferenceInst(OpCode.RefIsNull)

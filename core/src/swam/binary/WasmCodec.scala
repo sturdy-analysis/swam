@@ -82,9 +82,9 @@ object WasmCodec extends InstCodec {
       case (reftype, init) =>
         discriminated[ElemMode]
           .by(elemMode)
-          .|(EMode.Passive) { case ElemMode.Passive(_,_) => }(None => ElemMode.Passive(reftype, init)) (Codec.apply)
-          .|(EMode.Active) { case ElemMode.Active(_, _, tableidx, offset) => (tableidx, offset) }(ElemMode.Active(reftype, init, _, _))(activeType)
-          .|(EMode.Declarative) { case ElemMode.Declarative(_,_) => }(None => ElemMode.Declarative(reftype, init)) (Codec.apply)
+          .|(EMode.Passive) { case ElemMode.Passive(_,_) => }(None => ElemMode.Passive(reftype, Left(init))) (Codec.apply)
+          .|(EMode.Active) { case ElemMode.Active(_, _, tableidx, offset) => (tableidx, offset) }(ElemMode.Active(reftype, Left(init), _, _))(activeType)
+          .|(EMode.Declarative) { case ElemMode.Declarative(_,_) => }(None => ElemMode.Declarative(reftype, Left(init))) (Codec.apply)
     }
 
 //  val elemSegment: Codec[Elem] =
@@ -103,8 +103,8 @@ object WasmCodec extends InstCodec {
   val elem: Codec[Vector[Elem]] =
    // variableSizeBytes(varuint32, vectorWithN(varuint32, elemSegment))
     variableSizeBytes(varuint32, vectorWithN(varuint32, elemEntry.xmap({
-      case (a, e) => Elem(a._1, a._2, e)
-    }, { case e@ElemMode(reftype, init) => ((reftype, Vector() ++ init), e.mode) })))
+      case (a, e) => Elem(a._1, Left(a._2), e)
+    }, { case e@ElemMode(reftype, Left(init)) => ((reftype, Vector() ++ init), e.mode) })))
 
   val dataSegment: Codec[Data] =
     (("index" | varuint32) ::

@@ -62,7 +62,13 @@ trait InstCodec extends TypeCodec {
         i64.TruncSatSF32 -> 0x04,
         i64.TruncSatUF32 -> 0x05,
         i64.TruncSatSF64 -> 0x06,
-        i64.TruncSatUF64 -> 0x07
+        i64.TruncSatUF64 -> 0x07,
+        TableInst.TableInit -> 0x12,
+        TableInst.ElemDrop -> 0x13,
+        TableInst.TableCopy -> 0x14,
+        TableInst.TableGrow -> 0x15,
+        TableInst.TableSize -> 0x16,
+        TableInst.TableFill -> 0x17
       )
     )
 

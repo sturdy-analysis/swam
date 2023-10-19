@@ -239,7 +239,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
 
       }
       case RefIsNull()                => F.pure((r.RefIsNull(), ctx))
-      case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefFunc(idx), ctx))
+      case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.funcs, "function").map(idx => (r.RefFunc(idx), ctx))
       case RefExtern(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefExtern(idx), ctx))
       case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "elem").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
@@ -286,7 +286,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case BrTable(table, lbl)                         => resolveBrTable(table, lbl, ctx, instr.pos)
       case Return()                                    => F.pure((r.Return, ctx))
       case Call(lbl)                                   => resolveCall(lbl, ctx, instr.pos)
-      case CallIndirect(TypeUse(tpe, params, results)) => resolveCallIndirect(tpe, params, results, ctx, instr.pos)
+      case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
     }
 
   private def resolveIndices(idx: Seq[Index], pos: Int, vars: Vector[Def], kind: String)(
@@ -306,8 +306,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         val idx = vars.indexWhere(_.id == id)
         if (idx >= 0)
           F.pure(idx)
-        else
+        else {
+          print(idx)
           F.raiseError(new ResolutionException(f"Unknown $kind with name $id", Seq(pos)))
+        }
     }
 
   private def resolveBlock(label: Id,
@@ -368,16 +370,20 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       implicit F: MonadError[F, Throwable]): F[(r.Inst, ResolverContext)] =
     resolveIndex(lbl, pos, ctx.funcs, "function").map { idx => (r.Call(idx), ctx) }
 
-  private def resolveCallIndirect(tpe: Option[Index],
+  private def resolveCallIndirect(tableIdx: Index,
+                                  tpe: Option[Index],
                                   params: Vector[Param],
                                   results: Vector[ValType],
                                   ctx: ResolverContext,
                                   pos: Int): F[(r.Inst, ResolverContext)] = {
     resolveTypeUse(tpe, params, results, ctx, pos).flatMap {
       case (idx, ctx1) =>
-        if (ctx1.locals.forall(_.id == NoId))
-          F.pure((r.CallIndirect(0,idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
-        else
+        if (ctx1.locals.forall(_.id == NoId)) {
+          tableIdx match {
+            case Left(i) => F.pure((r.CallIndirect(i,idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+            case Right(id) => F.pure((r.CallIndirect(ctx.tables.indexWhere(_.id == id),idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+          }
+        } else
           F.raiseError(
             new ResolutionException(f"Parameters are not allowed to be named in call indirect: ${ctx1.locals}",
                                     Seq(pos)))
@@ -609,21 +615,31 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                     yield Left((ctx, fields, resolved.copy(start = Some(idx))))
               }
 
-            case Elem(reftype, init, mode) =>
+            case Elem(reftype, in, mode) =>
               mode match {
                 case swam.text.unresolved.ElemMode.Active(tableIdx, offset) =>
-                  for {
-                    tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
-                    init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                    //  init <- resolveAllExpr(init, ctx.copy(inFunction = false), debug)
-                    isctx <- resolveAll(getOffsetByMode(mode), ctx.copy(inFunction = false), debug)
-                    (offset, ctx) = isctx
-                  } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Active(reftype, init, tidx, offset)))))
+                  in match {
+                    case Left(init) => for {
+                      tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
+                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                      //  init <- resolveAllExpr(init, ctx.copy(inFunction = false), debug)
+                      isctx <- resolveAll(getOffsetByMode(mode), ctx.copy(inFunction = false), debug)
+                      (offset, ctx) = isctx
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Active(reftype, Left(init), tidx, offset)))))
+                  }
+
                 case swam.text.unresolved.ElemMode.Passive() =>
-                  for {
-                    tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
-                    init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                  } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Passive(reftype, init)))))
+                  in match {
+                    case Left(init) => for {
+                      tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
+                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Passive(reftype, Left(init))))))
+                    case Right(init) => for {
+                      tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
+                     // init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Passive(reftype, Right(init))))))
+                  }
               }
 
             case Data(midx, offset, data) =>
@@ -727,5 +743,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
     //  case _ => None
     }
 
+  def getExpr(m: Seq[swam.text.unresolved.Expr]): Seq[Inst] =
+    m match {
+      case Seq(inst) => inst
+      case _ => Seq.empty
+    }
 }
 

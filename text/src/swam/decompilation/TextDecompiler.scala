@@ -373,9 +373,9 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
                              labelNames: Map[(Int, Int), String]): Seq[u.Elem] =
     elems.map {
       //case Elem(idx, offset, init) =>
-      case Elem(reftype, init, mode) =>
+      case Elem(reftype, Left(init), mode) =>
         val funs = init.map(idx => u.Id.fromOptionOrElse(functionNames.get(idx), idx))
-        u.Elem(ReferenceType.FuncRef, funs, transformElemMode(mode))(-1)
+        u.Elem(ReferenceType.FuncRef, Left(funs), transformElemMode(mode))(-1)
       //u.Elem(ReferenceType.FuncRef, init, ElemMode.Active(mode.table, decompileExpr(0, mode.offset, -1, functypes, functionNames, localNames, labelNames)._2))(-1)
     }
 
@@ -657,7 +657,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
         val ftpe = functypes(typeIdx)
         val params = ftpe.params.map(u.NoId -> _)
         val tu = u.TypeUse(None, params, ftpe.t)
-        (lblidx, u.CallIndirect(tu)(-1))
+        (lblidx, u.CallIndirect(Left(tableIdx), tu)(-1))
     }
 
   }

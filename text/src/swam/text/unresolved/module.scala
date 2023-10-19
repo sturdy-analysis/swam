@@ -60,14 +60,13 @@ case class StartFunc(index: Index)(val pos: Int) extends Field
 
 //case class Elem(table: Index, offset: Expr, init: Seq[Index])(val pos: Int) extends Field
 
-case class Elem(reftype: ReferenceType, init: Seq[Index], mode: ElemMode)(val pos: Int) extends Field
+case class Elem(reftype: ReferenceType, init: Either[Seq[Index], Seq[Expr]], mode: ElemMode)(val pos: Int) extends Field
 
-//case class ElemMode(table: Index, offset: )
 sealed trait ElemMode
 
 object ElemMode {
   case class Passive() extends ElemMode
-  case class Active(tableIdx: Index, offset: swam.text.unresolved.Expr) extends ElemMode
+  case class Active(tableIdx: Index, offset: Expr) extends ElemMode
   case class Declarative() extends ElemMode
 }
 

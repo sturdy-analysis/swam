@@ -191,7 +191,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
           }
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
@@ -205,7 +205,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
           }
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
@@ -218,7 +218,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
           }
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
@@ -232,7 +232,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
             }
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
@@ -246,7 +246,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
             }
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
@@ -266,7 +266,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             }
 
           case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+            F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
@@ -279,13 +279,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
               case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
             }
-          case None =>
-            F.raiseError(new ValidationException(s"unknown local $x."))
+          case None => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
+          //  F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
     override val elemDropTraverse = {
-      case (ctx, ElemDrop(x)) => F.pure(ctx.push(I32))
+      case (ctx, ElemDrop(x)) => F.pure(ctx)
     }
 
     override val refNullTraverse = {
@@ -585,7 +585,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             ctx.types.lift(typeIdx) match {
               case Some(FuncType(ins, outs)) =>
                 for {
-                  ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(ins)
                 } yield ctx.push(outs)
