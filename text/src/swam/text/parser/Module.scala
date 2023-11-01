@@ -86,8 +86,7 @@ object ModuleParsers {
                 Import(name1, name2, ImportDesc.Func(id1, tu)(idx))(idx))
             }
         }) ~ ")").map {
-        case (idx, id, exports, f) => f(idx, id, exports)
-      })
+        case (idx, id, exports, f) => f(idx, id, exports)})
 
   private def table[_: P]: P[Seq[Field]] =
     P((Index ~ word("table") ~/ id.? ~ inlineexport.rep ~ (tabletype.map {
@@ -190,31 +189,35 @@ object ModuleParsers {
       case (idx, f) => Seq(StartFunc(f)(idx))
     })
 
-  private def elem[_:P]: P[Seq[Elem]] =
-   elemPassive | elemActive | elemDeclarative
+  private def elem[_:P]: P[Seq[Elem]] = {
+    (elemPassive | elemDeclarative) | (elemActive | elemDeclarative)
+  }
 
-  private def elemPassive[_: P]: P[Seq[Elem]] =
+  def elemPassive[_:P]: P[Seq[Elem]] = {
     P((Index ~ word("elem") ~ word("func") ~ index.rep ~ ")").map {
         case (idx, y) => Seq(Elem(ReferenceType.FuncRef, Left(y), ElemMode.Passive())(idx))}
       | (Index ~ word("elem") ~ word("funcref") ~/ (expr.map(Seq(_)) | word("item") ~ expr.map(Seq(_))) ~ ")").map {
-      case (idx, y) => Seq(Elem(ReferenceType.FuncRef, Right(y), ElemMode.Passive())(idx))}
-    )
+      case (idx, y) => Seq(Elem(ReferenceType.FuncRef, Right(y), ElemMode.Passive())(idx))})
+    }
 
-  private def elemActive[_: P]: P[Seq[Elem]] =
+  def elemActive[_:P]: P[Seq[Elem]] = {
     P((Index ~ word("elem") ~/ (index | "(" ~ word("table") ~ index ~ ")" | Pass(Left(0))) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
-        .map(Seq(_))) ~ (word("func") ~ index.rep | index.rep) ~ ")").map {
-        case (idx, x, e, y) => Seq(Elem(ReferenceType.FuncRef, Left(y), ElemMode.Active(x, e))(idx))
-      }
-    )
+      .map(Seq(_))) ~ (word("func") ~ index.rep | index.rep) ~ ")").map {
+      case (idx, x, e, y) => Seq(Elem(ReferenceType.FuncRef, Left(y), ElemMode.Active(x, e))(idx))}
+      | (Index ~ word("elem") ~/ (index | "(" ~ word("table") ~ index ~ ")" | Pass(Left(0))) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr | instr
+      .map(Seq(_))) ~ (word("funcref") ~ (expr.map(Seq(_)) | word("item") ~ expr.map(Seq(_))) ~ ")")).map {
+      case (idx, x, e, y) => Seq(Elem(ReferenceType.FuncRef, Right(y), ElemMode.Active(x, e))(idx))})
+  }
 
-  private def elemDeclarative[_: P]: P[Seq[Elem]] =
-    P((Index ~ word("elem") ~ word("declare") ~ word("func") ~ index.rep ~ ")").map {
-      case (idx, y) => print("hello"); Seq(Elem(ReferenceType.FuncRef, Left(y), ElemMode.Declarative())(idx))
-    }
+
+  def elemDeclarative[_:P]: P[Seq[Elem]] = {
+     P((Index ~ word("elem") ~ word("declare func") ~ index.rep ~ ")").map {
+      case (idx, y) => Seq(Elem(ReferenceType.FuncRef, Left(y), ElemMode.Declarative())(idx))
+       }
       | (Index ~ word("elem") ~ word("declare") ~ word("funcref") ~/ (expr.map(Seq(_)) | word("item") ~ expr.map(Seq(_))) ~ ")").map {
-      case (idx, y) => Seq(Elem(ReferenceType.FuncRef, Right(y), ElemMode.Declarative())(idx))
-    }
+      case (idx, y) => Seq(Elem(ReferenceType.FuncRef, Right(y), ElemMode.Declarative())(idx))}
     )
+  }
 
   private def data[_: P]: P[Seq[Data]] =
     P(

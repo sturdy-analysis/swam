@@ -228,16 +228,12 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case TableGrow(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableGrow(idx), ctx))
       case TableFill(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableFill(idx), ctx))
       case TableCopy(idx1, idx2)      => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
-        Vector(tableIdx, typeIdx) => (r.TableCopy(tableIdx, typeIdx), ctx)
+        Vector(tableIdx1, tableIdx2) => (r.TableCopy(tableIdx1, tableIdx2), ctx)
       }
       case TableInit(idx1, idx2) => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
         Vector(tableIdx, typeIdx) => (r.TableInit(tableIdx, typeIdx), ctx)
       }
-      case RefNull(t) => t match {
-        case ReferenceType.FuncRef => F.pure((r.RefNull(t), ctx))
-        case ReferenceType.ExternRef => F.pure((r.RefNull(t), ctx))
-
-      }
+      case RefNull(t) => F.pure((r.RefNull(t), ctx))
       case RefIsNull()                => F.pure((r.RefIsNull(), ctx))
       case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.funcs, "function").map(idx => (r.RefFunc(idx), ctx))
       case RefExtern(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefExtern(idx), ctx))
@@ -620,25 +616,36 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                 case swam.text.unresolved.ElemMode.Active(tableIdx, offset) =>
                   in match {
                     case Left(init) => for {
-                      tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
+                      tidx <- resolveIndex(tableIdx, fld.pos, ctx.tables, "table")
                       init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                      //  init <- resolveAllExpr(init, ctx.copy(inFunction = false), debug)
-                      isctx <- resolveAll(getOffsetByMode(mode), ctx.copy(inFunction = false), debug)
+                      isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
                       (offset, ctx) = isctx
                     } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Active(reftype, Left(init), tidx, offset)))))
+                    case Right(init) => for {
+                      tidx <- resolveIndex(tableIdx, fld.pos, ctx.tables, "table")
+                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
+                      isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
+                      (offset, ctx) = isctx
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Active(reftype, Right(init), tidx, offset)))))
                   }
 
                 case swam.text.unresolved.ElemMode.Passive() =>
                   in match {
                     case Left(init) => for {
-                      tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
                       init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
                     } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Passive(reftype, Left(init))))))
                     case Right(init) => for {
-                      tidx <- resolveIndex(getTableIndexByMode(mode), fld.pos, ctx.tables, "table")
-                     // init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
                       (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
                     } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Passive(reftype, Right(init))))))
+                  }
+                case swam.text.unresolved.ElemMode.Declarative() =>
+                  in match {
+                    case Left(init) => for {
+                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Declarative(reftype, Left(init))))))
+                    case Right(init) => for {
+                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Declarative(reftype, Right(init))))))
                   }
               }
 
@@ -727,21 +734,6 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case Attempt.Failure(err)   => F.raiseError(new TextCompilerException(err.messageWithContext, Seq()))
     }
   }
-
-  def getTableIndexByMode(m: swam.text.unresolved.ElemMode): Index =
-    m match {
-      case swam.text.unresolved.ElemMode.Active(tableIdx, offset) => tableIdx
-      case _ => Left(-1)
-    }
-
-  def getOffsetByMode(m: swam.text.unresolved.ElemMode): Expr =
-    m match {
-      case swam.text.unresolved.ElemMode.Active(_, offset) => offset match {
-        case List(off) => Seq(off)
-        case _ => Seq.empty
-      }
-    //  case _ => None
-    }
 
   def getExpr(m: Seq[swam.text.unresolved.Expr]): Seq[Inst] =
     m match {

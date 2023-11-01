@@ -25,6 +25,7 @@ import fs2._
 import swam.ReferenceType.FuncRef
 import swam.NumType.I32
 import swam.ReferenceType.FuncRef
+import swam.syntax.EMode.Active
 
 private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Throwable]) extends Validator[F] {
 
@@ -293,6 +294,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         x match {
           case ReferenceType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
           case ReferenceType.ExternRef => F.pure(ctx.push(ReferenceType.ExternRef))
+          case _ =>  F.raiseError(new ValidationException(s"expected ReferenceType but got $x."))
         }
     }
 
@@ -592,7 +594,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                 F.raiseError(new ValidationException(s"unknown type $typeIdx."))
             }
           case None =>
-            F.raiseError(new ValidationException("unknown table 0."))
+            F.raiseError(new ValidationException(s"unknown table $tableIdx."))
         }
     }
   }
@@ -738,26 +740,46 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     def validateElem(elem: Elem, ctx: Ctx): F[Unit] = {
-      //val Elem(table, offset, init) = elem
       val Elem(reftype, init, mode) = elem
+      mode match {
+        case ElemMode.Active(reftype, init, table, offset) =>
+         ctx.tables.lift(table) match {
+          case Some(_) =>
+            init match {
+              case Left(funcs) =>
+                funcs.find(!ctx.funcs.isDefinedAt(_)) match {
+                case Some(y) =>
+                  F.raiseError(new ValidationException(s"unknown init functions $y."))
+                case None => F.pure()
+                }
+              case Right(expr) => validateExpr(ctx,getExpr(expr))
+            }
+          case None =>
+            F.raiseError(new ValidationException(s"unknown table $table."))
+        }
+        case ElemMode.Passive(reftype, init) =>
+          init match {
+            case Left(funcs) =>
+              funcs.find(!ctx.funcs.isDefinedAt(_)) match {
+                case Some(y) =>
+                  F.raiseError(new ValidationException(s"unknown init functions $y."))
+                case None => F.pure()
+              }
+            case Right(expr) => validateExpr(ctx, getExpr(expr))
+          }
+        case ElemMode.Declarative(reftype, init) =>
+          init match {
+            case Left(funcs) =>
+              funcs.find(!ctx.funcs.isDefinedAt(_)) match {
+                case Some(y) =>
+                  F.raiseError(new ValidationException(s"unknown init functions $y."))
+                case None => F.pure()
+              }
+            case Right(expr) => validateExpr(ctx, getExpr(expr))
+          }
+      }
       F.pure()
-     // ctx.tables.lift(table) match {
-      //  case Some(_) =>
 
-      //    init.find(!ctx.funcs.isDefinedAt(_)) match {
-        //    case Some(y) =>
-          //    F.raiseError(new ValidationException(s"unknown init functions $y."))
-           // case None =>
-      //        for {
-        //        _ <- validateConst(Ref.F, ctx)
-          //      ctx1 <- validateExpr(ctx, mode.offset)
-          //      ctx1 <- ctx1.pop(NumType.I32)
-          //      _ <- ctx1.emptyOperands
-          //    } yield ()
-          //}
-        //case None =>
-        //  F.raiseError(new ValidationException(s"unknown table $table."))
-      //}
     }
 
     def validateConst(instr: Vector[Inst], ctx: Ctx): F[Unit] =
@@ -909,6 +931,12 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       }
       .map(_._2)
       .unNoneTerminate
+
+  def getExpr(m: Seq[Inst]): Expr =
+    m match {
+      case Seq(inst) => Vector(inst)
+      case _ => Vector.empty
+    }
 
   private def nameOf(id: Int) =
     id match {

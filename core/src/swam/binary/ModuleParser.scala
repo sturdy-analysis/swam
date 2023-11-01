@@ -34,6 +34,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
     *  you must call one of the `Sync` run method on the result to start actual parsing.
     */
   def parse(stream: Stream[F, Section]): F[Module] =
+  
     stream
       .through(validator.validate)
       // compile the section stream
