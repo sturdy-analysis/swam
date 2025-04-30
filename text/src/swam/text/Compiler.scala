@@ -60,11 +60,12 @@ class Compiler[F[_]] private (validator: Validator[F])(implicit val F: Sync[F]) 
       unresolved <- parse(input)
     } yield stream(unresolved, debug))
 
-  private[swam] def parse(input: String): F[unresolved.Module] =
+  private[swam] def parse(input: String): F[unresolved.Module] = {
     F.delay(fastparse.parse(input, ModuleParsers.file(_))).flatMap {
       case Parsed.Success(m, _)          => F.pure(m)
       case f @ Parsed.Failure(_, idx, _) => F.raiseError(new ParserException(f.msg, idx))
     }
+  }
 
 }
 

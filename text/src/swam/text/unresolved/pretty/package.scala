@@ -46,10 +46,10 @@ package object pretty {
   implicit object ValTypePretty extends Pretty[ValType] {
     def pretty(tpe: ValType): Doc =
       tpe match {
-        case ValType.I32 => str("i32")
-        case ValType.I64 => str("i64")
-        case ValType.F32 => str("f32")
-        case ValType.F64 => str("f64")
+        case NumType.I32 => str("i32")
+        case NumType.I64 => str("i64")
+        case NumType.F32 => str("f32")
+        case NumType.F64 => str("f64")
       }
   }
 
@@ -324,7 +324,7 @@ package object pretty {
 
         case Nop()         => str("nop")
         case Unreachable() => str("unreachable")
-
+        
         case Block(lbl, tpe, instr, endlbl) =>
           group(
             nest(2, str("block") ++ lbl.pretty ++ tpe.pretty ++ line ++ instr.pretty) ++ line ++ str("end") ++ endlbl.pretty)
@@ -349,7 +349,7 @@ package object pretty {
 
         case Call(idx) => group(nest(2, str("call") ++ idx.pretty))
 
-        case CallIndirect(tu) => group(nest(2, str("call_indirect") ++ tu.pretty))
+        case CallIndirect(tableIdx, tu) => group(nest(2, str("call_indirect") ++ tu.pretty))
 
       }
 
@@ -434,16 +434,17 @@ package object pretty {
       }
   }
 
-  implicit object ElemTypePretty extends Pretty[ElemType] {
-    def pretty(et: ElemType): Doc =
+ /* implicit object ElemTypePretty extends Pretty[ReferenceType] {
+    def pretty(et: ReferenceType): Doc =
       et match {
-        case ElemType.FuncRef => str("funcref")
+        case ReferenceType.FuncRef => str("funcref")
       }
   }
-
+*/
+  
   implicit object TableTypePretty extends Pretty[TableType] {
     def pretty(tt: TableType): Doc =
-      tt.limits.pretty ++ line ++ tt.elemtype.pretty
+      tt.limits.pretty ++ line ++ tt.referencetype.pretty
   }
 
   implicit object MemTypePretty extends Pretty[MemType] {
@@ -520,12 +521,15 @@ package object pretty {
             nest(2, str("(export") ++ line ++ str("\"") ++ str(name) ++ str("\"") ++ line ++ desc.pretty) ++ str(")"))
         case StartFunc(idx) =>
           str("(start ") ++ idx.pretty ++ str(")")
-        case Elem(table, offset, init) =>
+        case Elem(reftype, init, mode) =>
           group(
             nest(2,
-                 str("(elem") ++ table.pretty ++ line ++ group(
-                   nest(2, str("(offset") ++ line ++ offset.pretty) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
-              ")"))
+                 //str("(elem") ++ mode.table.pretty ++ line ++ group(
+              str("(elem") ++ line ++ group(
+                nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ str(
+                  // nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
+              //nest(2, str("(offset") ++ line ++ mode.offset.pretty) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
+              ")")))
         case Data(mem, offset, init) =>
           group(
             nest(

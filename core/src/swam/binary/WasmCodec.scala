@@ -33,6 +33,12 @@ object WasmCodec extends InstCodec {
                                        ExternalKind.Memory -> 2,
                                        ExternalKind.Global -> 3))
 
+  val elemMode: Codec[EMode] =
+    mappedEnum(byte,
+      Map[EMode, Byte](EMode.Passive -> 0,
+        EMode.Active -> 1,
+        EMode.Declarative -> 2))
+
   val types: Codec[Vector[FuncType]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, funcType))
 
@@ -70,13 +76,35 @@ object WasmCodec extends InstCodec {
   val globals: Codec[Vector[Global]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, globalVariable))
 
-  val elemSegment: Codec[Elem] =
-    (("index" | varuint32) ::
-      ("offset" | expr) ::
-      ("elems" | vectorOfN(varuint32, varuint32))).as[Elem]
+  val elemEntry: Codec[ReferenceType ~ Vector[Int] ~ ElemMode] =
+    (("type" | referenceType) ~
+      ("init" | vectorOfN(varuint32, varuint32))).flatZip {
+      case (reftype, init) =>
+        discriminated[ElemMode]
+          .by(elemMode)
+          .|(EMode.Passive) { case ElemMode.Passive(_,_) => }(None => ElemMode.Passive(reftype, Left(init))) (Codec.apply)
+          .|(EMode.Active) { case ElemMode.Active(_, _, tableidx, offset) => (tableidx, offset) }(ElemMode.Active(reftype, Left(init), _, _))(activeType)
+          .|(EMode.Declarative) { case ElemMode.Declarative(_,_) => }(None => ElemMode.Declarative(reftype, Left(init))) (Codec.apply)
+    }
+
+//  val elemSegment: Codec[Elem] =
+  //  (("index" | varuint32) ::
+    //  ("offset" | expr) ::
+      //("elems" | vectorOfN(varuint32, varuint32))).as[Elem]
+   // (("type" | referenceType) ::
+   //   ("init" | vectorOfN(varuint32, expr)) ::
+   //   ("mode" | elemMode)).as[Elem]
+
+
+  val activeType: Codec[(swam.TableIdx, swam.syntax.Expr)] =
+    (("table" | varuint32) ::
+      ("offset" | expr)).as[(swam.TableIdx, swam.syntax.Expr)]
 
   val elem: Codec[Vector[Elem]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, elemSegment))
+   // variableSizeBytes(varuint32, vectorWithN(varuint32, elemSegment))
+    variableSizeBytes(varuint32, vectorWithN(varuint32, elemEntry.xmap({
+      case (a, e) => Elem(a._1, Left(a._2), e)
+    }, { case e@ElemMode(reftype, Left(init)) => ((reftype, Vector() ++ init), e.mode) })))
 
   val dataSegment: Codec[Data] =
     (("index" | varuint32) ::

@@ -28,7 +28,7 @@ object Instructions {
   import Lexical._
   import Types._
 
-  private def label[_: P]: P[Id] =
+  private def label[id: P]: P[Id] =
     P(id.?.map {
       case Some(id) => SomeId(id)
       case None     => NoId
@@ -193,7 +193,9 @@ object Instructions {
         "i32.reinterpret_f32",
         "i64.reinterpret_f64",
         "f32.reinterpret_i32",
-        "f64.reinterpret_i64"
+        "f64.reinterpret_i64",
+        "ref.is_null",
+      //  "table.get",
       ) ~~ !idchar).!.map(instrmap(_))
 
   private val instrmap = Map(
@@ -339,7 +341,8 @@ object Instructions {
     "i32.reinterpret_f32" -> i32.ReinterpretF32() _,
     "i64.reinterpret_f64" -> i64.ReinterpretF64() _,
     "f32.reinterpret_i32" -> f32.ReinterpretI32() _,
-    "f64.reinterpret_i64" -> f64.ReinterpretI64() _
+    "f64.reinterpret_i64" -> f64.ReinterpretI64() _,
+    "ref.is_null" -> RefIsNull() _,
   )
 
   private def plaininstr[_: P]: P[Int => Inst] = {
@@ -349,12 +352,26 @@ object Instructions {
         | word("br_if") ~/ index.map(BrIf(_) _)
         | word("br_table") ~/ index.rep(1).map(ls => BrTable(ls.init.toVector, ls.last) _)
         | word("call") ~/ index.map(Call(_) _)
-        | word("call_indirect") ~/ typeuse.map(CallIndirect(_) _)
+        | word("call_indirect") ~/ (optionalIndex ~ typeuse).map((CallIndirect.apply  _).tupled)
         | word("local.get") ~/ index.map(LocalGet(_) _)
         | word("local.set") ~/ index.map(LocalSet(_) _)
         | word("local.tee") ~/ index.map(LocalTee(_) _)
         | word("global.get") ~/ index.map(GlobalGet(_) _)
         | word("global.set") ~/ index.map(GlobalSet(_) _)
+        | word("table.get") ~/ optionalIndex.map(TableGet(_) _) //| TableGet(Left(0)) _
+        | word("table.set") ~/ optionalIndex.map(TableSet(_) _)
+        | word("table.size") ~/ optionalIndex.map(TableSize(_) _)
+        | word("table.grow") ~/ optionalIndex.map(TableGrow(_) _)
+        | word("table.fill") ~/ optionalIndex.map(TableFill(_) _)
+        | word("table.copy") ~/ (optionalIndex ~ optionalIndex).map((TableCopy.apply _).tupled)
+        | word("table.init") ~/ (optionalIndex ~ optionalIndex).map((TableInit.apply _).tupled)
+        | word("ref.null") ~/ (tag("func") | tag("extern")).map {
+          case "func" => RefNull(ReferenceType.FuncRef) _
+          case "extern" => RefNull(ReferenceType.ExternRef) _
+        }
+        | word("ref.func") ~/ index.map(RefFunc(_) _)
+        | word("ref.extern") ~/ index.map(RefExtern(_) _)
+        | word("elem.drop") ~/ index.map(ElemDrop(_) _)
         | word("i32.load") ~/ memarg4.map((i32.Load.apply _).tupled)
         | word("i64.load") ~/ memarg8.map((i64.Load.apply _).tupled)
         | word("f32.load") ~/ memarg4.map((f32.Load.apply _).tupled)

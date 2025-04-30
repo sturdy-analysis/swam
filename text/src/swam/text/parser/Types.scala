@@ -29,10 +29,12 @@ object Types {
 
   def valtype[_: P]: P[ValType] =
     P(
-      word("i32").map(_ => ValType.I32)
-        | word("i64").map(_ => ValType.I64)
-        | word("f32").map(_ => ValType.F32)
-        | word("f64").map(_ => ValType.F64)
+      word("i32").map(_ => NumType.I32)
+        | word("i64").map(_ => NumType.I64)
+        | word("f32").map(_ => NumType.F32)
+        | word("f64").map(_ => NumType.F64)
+        | word("funcref").map(_ => ReferenceType.FuncRef)
+        | word("externref").map(_ => ReferenceType.ExternRef)
     )
 
   def resulttype[_: P]: P[ResultType] =
@@ -72,10 +74,11 @@ object Types {
     P(limits.map(MemType))
 
   def tabletype[_: P]: P[TableType] =
-    P((limits ~ elemtype).map { case (l, t) => TableType(t, l) })
+    P((limits ~ referencetype).map { case (l, t) => TableType(t, l) })
 
-  def elemtype[_: P]: P[ElemType] =
-    P(word("funcref").map(_ => ElemType.FuncRef))
+  def referencetype[_: P]: P[ReferenceType] = {
+    P(word("funcref").map(_ => ReferenceType.FuncRef) | word("externref").map(_ => ReferenceType.ExternRef))
+  }
 
   def globaltype[_: P]: P[GlobalType] =
     P(

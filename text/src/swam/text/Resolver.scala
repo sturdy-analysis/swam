@@ -20,17 +20,14 @@ package text
 import unresolved._
 import swam.{syntax => r}
 import binary.custom._
-
 import cats.MonadError
 import cats.implicits._
-
 import fs2.Stream
-
 import scodec._
 import scodec.bits._
+import swam.syntax.ElemMode
 
 import scala.annotation.tailrec
-
 import scala.collection.immutable.VectorBuilder
 
 /** Implements text module resolution as per the specification.
@@ -47,6 +44,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case (Seq(i, rest @ _*), ctx, acc) =>
         resolve(i, ctx, debug).map { case (i, ctx) => Left((rest, ctx, acc += i)) }
     }
+
 
   /** Resolves an instruction.
     *  The references to all declared elements are replaced by their index
@@ -224,6 +222,22 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case LocalTee(idx)              => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.LocalTee(idx), ctx))
       case GlobalGet(idx)             => resolveIndex(idx, instr.pos, ctx.globals, "global").map(idx => (r.GlobalGet(idx), ctx))
       case GlobalSet(idx)             => resolveIndex(idx, instr.pos, ctx.globals, "global").map(idx => (r.GlobalSet(idx), ctx))
+      case TableGet(idx)              => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableGet(idx), ctx))
+      case TableSet(idx)              => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableSet(idx), ctx))
+      case TableSize(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableSize(idx), ctx))
+      case TableGrow(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableGrow(idx), ctx))
+      case TableFill(idx)             => resolveIndex(idx, instr.pos, ctx.tables, "table").map(idx => (r.TableFill(idx), ctx))
+      case TableCopy(idx1, idx2)      => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
+        Vector(tableIdx1, tableIdx2) => (r.TableCopy(tableIdx1, tableIdx2), ctx)
+      }
+      case TableInit(idx1, idx2) => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
+        Vector(tableIdx, typeIdx) => (r.TableInit(tableIdx, typeIdx), ctx)
+      }
+      case RefNull(t) => F.pure((r.RefNull(t), ctx))
+      case RefIsNull()                => F.pure((r.RefIsNull(), ctx))
+      case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.funcs, "function").map(idx => (r.RefFunc(idx), ctx))
+      case RefExtern(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefExtern(idx), ctx))
+      case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "elem").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
       case MemoryGrow()               => F.pure((r.MemoryGrow, ctx))
       case Nop()                      => F.pure((r.Nop, ctx))
@@ -268,7 +282,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case BrTable(table, lbl)                         => resolveBrTable(table, lbl, ctx, instr.pos)
       case Return()                                    => F.pure((r.Return, ctx))
       case Call(lbl)                                   => resolveCall(lbl, ctx, instr.pos)
-      case CallIndirect(TypeUse(tpe, params, results)) => resolveCallIndirect(tpe, params, results, ctx, instr.pos)
+      case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
     }
 
   private def resolveIndices(idx: Seq[Index], pos: Int, vars: Vector[Def], kind: String)(
@@ -288,8 +302,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         val idx = vars.indexWhere(_.id == id)
         if (idx >= 0)
           F.pure(idx)
-        else
+        else {
+          print(idx)
           F.raiseError(new ResolutionException(f"Unknown $kind with name $id", Seq(pos)))
+        }
     }
 
   private def resolveBlock(label: Id,
@@ -350,20 +366,25 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       implicit F: MonadError[F, Throwable]): F[(r.Inst, ResolverContext)] =
     resolveIndex(lbl, pos, ctx.funcs, "function").map { idx => (r.Call(idx), ctx) }
 
-  private def resolveCallIndirect(tpe: Option[Index],
+  private def resolveCallIndirect(tableIdx: Index,
+                                  tpe: Option[Index],
                                   params: Vector[Param],
                                   results: Vector[ValType],
                                   ctx: ResolverContext,
-                                  pos: Int): F[(r.Inst, ResolverContext)] =
+                                  pos: Int): F[(r.Inst, ResolverContext)] = {
     resolveTypeUse(tpe, params, results, ctx, pos).flatMap {
       case (idx, ctx1) =>
-        if (ctx1.locals.forall(_.id == NoId))
-          F.pure((r.CallIndirect(idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
-        else
+        if (ctx1.locals.forall(_.id == NoId)) {
+          tableIdx match {
+            case Left(i) => F.pure((r.CallIndirect(i,idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+            case Right(id) => F.pure((r.CallIndirect(ctx.tables.indexWhere(_.id == id),idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+          }
+        } else
           F.raiseError(
             new ResolutionException(f"Parameters are not allowed to be named in call indirect: ${ctx1.locals}",
                                     Seq(pos)))
     }
+  }
 
   private def resolveTypeUse(tpe: Option[Index],
                              params: Vector[Param],
@@ -371,7 +392,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                              ctx: ResolverContext,
                              pos: Int): F[(Int, ResolverContext)] = {
     val (nparams, tparams) = params.unzip
-    if (distinctNames(nparams))
+    if (distinctNames(nparams)) {
       tpe match {
         case Some(tpe) =>
           resolveIndex(tpe, pos, ctx.types, "type").flatMap { idx =>
@@ -396,7 +417,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
           else
             F.pure((ctx.typedefs.size, ResolverContext(locals = nparams.map(Def(_, pos)), typedefs = Vector(functype))))
       }
-    else {
+    } else {
       F.raiseError(new ResolutionException(f"Duplicate parameter names", Seq(pos)))
     }
   }
@@ -589,13 +610,45 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                   for (idx <- resolveIndex(idx, fld.pos, ctx.funcs, "function"))
                     yield Left((ctx, fields, resolved.copy(start = Some(idx))))
               }
-            case Elem(tidx, offset, init) =>
-              for {
-                tidx <- resolveIndex(tidx, fld.pos, ctx.tables, "table")
-                init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
-                (offset, ctx) = isctx
-              } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(tidx, offset, init))))
+
+            case Elem(reftype, in, mode) =>
+              mode match {
+                case swam.text.unresolved.ElemMode.Active(tableIdx, offset) =>
+                  in match {
+                    case Left(init) => for {
+                      tidx <- resolveIndex(tableIdx, fld.pos, ctx.tables, "table")
+                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                      isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
+                      (offset, ctx) = isctx
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Active(reftype, Left(init), tidx, offset)))))
+                    case Right(init) => for {
+                      tidx <- resolveIndex(tableIdx, fld.pos, ctx.tables, "table")
+                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
+                      isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
+                      (offset, ctx) = isctx
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Active(reftype, Right(init), tidx, offset)))))
+                  }
+
+                case swam.text.unresolved.ElemMode.Passive() =>
+                  in match {
+                    case Left(init) => for {
+                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Passive(reftype, Left(init))))))
+                    case Right(init) => for {
+                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Passive(reftype, Right(init))))))
+                  }
+                case swam.text.unresolved.ElemMode.Declarative() =>
+                  in match {
+                    case Left(init) => for {
+                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Declarative(reftype, Left(init))))))
+                    case Right(init) => for {
+                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Declarative(reftype, Right(init))))))
+                  }
+              }
+
             case Data(midx, offset, data) =>
               for {
                 midx <- resolveIndex(midx, fld.pos, ctx.mems, "memory")
@@ -682,4 +735,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
     }
   }
 
+  def getExpr(m: Seq[swam.text.unresolved.Expr]): Seq[Inst] =
+    m match {
+      case Seq(inst) => inst
+      case _ => Seq.empty
+    }
 }
+

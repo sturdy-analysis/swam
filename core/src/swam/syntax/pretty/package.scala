@@ -40,17 +40,18 @@ package object pretty {
   implicit object TypePretty extends Pretty[Type] {
     def pretty(tpe: Type): Doc =
       tpe match {
-        case ValType.I32      => str("i32")
-        case ValType.I64      => str("i64")
-        case ValType.F32      => str("f32")
-        case ValType.F64      => str("f64")
+        case NumType.I32      => str("i32")
+        case NumType.I64      => str("i64")
+        case NumType.F32      => str("f32")
+        case NumType.F64      => str("f64")
         case ResultType(tpes) => str("[") ++ seq(str(", "), tpes) ++ str("]")
         case FuncType(params, result) =>
           str("[") ++ seq(str(", "), params) ++ str("] → [") ++ seq(str(", "), result) ++ str("]")
         case TableType(tpe, limits) => limits.pretty ++ space ++ tpe.pretty
         case MemType(limits)        => limits.pretty
         case GlobalType(tpe, mut)   => mut.pretty ++ space ++ tpe.pretty
-        case ElemType.FuncRef       => str("funcref")
+        case ReferenceType.FuncRef       => str("funcref")
+        case ReferenceType.ExternRef     => str("externref")
       }
   }
 
@@ -266,7 +267,7 @@ package object pretty {
         case BrTable(table, lbl) => str(s"br_table ${table.mkString(", ")} $lbl")
         case Return              => str("return")
         case Call(idx)           => str(s"call $idx")
-        case CallIndirect(tpe)   => str(s"call_indirect $tpe")
+        case CallIndirect(tableIdx, typeIdx)   => str(s"call_indirect $tableIdx $typeIdx")
       }
 
   }
@@ -316,10 +317,10 @@ package object pretty {
   }
 
   implicit object ElemPretty extends Pretty[Elem] {
-    def pretty(elem: Elem): Doc =
-      str("; table") ++ newline ++ int(elem.table) ++ newline ++ str("; offset") ++ newline ++ seq(newline, elem.offset) ++ newline ++ indexedseq(
-        str("; func "),
-        elem.init)
+    def pretty(elem: Elem): Doc = ???
+    //  str("; table") ++ newline ++ int(elem.mode.table) ++ newline ++ str("; offset") ++ newline ++ seq(newline, elem.mode.offset) ++ newline ++ indexedseq(
+     //   str("; func "),
+     //   elem.init)
   }
 
   implicit object DataPretty extends Pretty[Data] {

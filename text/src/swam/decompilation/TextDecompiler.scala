@@ -22,15 +22,12 @@ import validation._
 import text.{unresolved => u}
 import text.unresolved.pretty._
 import util.pretty._
-
 import binary.custom._
-
 import cats.effect._
 import cats.implicits._
-
 import fs2._
-
 import scodec._
+
 
 import scala.annotation.tailrec
 
@@ -375,9 +372,18 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
                              localNames: Map[(Int, Int), String],
                              labelNames: Map[(Int, Int), String]): Seq[u.Elem] =
     elems.map {
-      case Elem(idx, offset, init) =>
+      //case Elem(idx, offset, init) =>
+      case Elem(reftype, Left(init), mode) =>
         val funs = init.map(idx => u.Id.fromOptionOrElse(functionNames.get(idx), idx))
-        u.Elem(Left(idx), decompileExpr(0, offset, -1, functypes, functionNames, localNames, labelNames)._2, funs)(-1)
+        u.Elem(ReferenceType.FuncRef, Left(funs), transformElemMode(mode))(-1)
+      //u.Elem(ReferenceType.FuncRef, init, ElemMode.Active(mode.table, decompileExpr(0, mode.offset, -1, functypes, functionNames, localNames, labelNames)._2))(-1)
+    }
+
+  private def transformElemMode(m: swam.syntax.ElemMode): swam.text.unresolved.ElemMode =
+    m match {
+      case swam.syntax.ElemMode.Active(reftype, init, tableidx, offset) => swam.text.unresolved.ElemMode.Active(Left(tableidx), Seq.empty)
+      case swam.syntax.ElemMode.Passive(reftype, init) => swam.text.unresolved.ElemMode.Passive()
+      case swam.syntax.ElemMode.Declarative(reftype, init) => swam.text.unresolved.ElemMode.Declarative()
     }
 
   private def decompileStart(s: Option[FuncIdx], functionNames: Map[Int, String]): Seq[u.StartFunc] =
@@ -647,11 +653,11 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
         (lblidx, u.BrTable(table.map(lbl => getLabelIdOrIdx(lblidx - 1 - lbl)), getLabelIdOrIdx(lblidx - 1 - lbl))(-1))
       case Return    => (lblidx, u.Return()(-1))
       case Call(lbl) => (lblidx, u.Call(getFunId(lbl))(-1))
-      case CallIndirect(idx) =>
-        val ftpe = functypes(idx)
+      case CallIndirect(tableIdx, typeIdx) =>
+        val ftpe = functypes(typeIdx)
         val params = ftpe.params.map(u.NoId -> _)
         val tu = u.TypeUse(None, params, ftpe.t)
-        (lblidx, u.CallIndirect(tu)(-1))
+        (lblidx, u.CallIndirect(Left(tableIdx), tu)(-1))
     }
 
   }
