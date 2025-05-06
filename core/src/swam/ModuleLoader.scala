@@ -57,7 +57,7 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
             Pull.raiseError(new BinaryException(s"unexpected header ${bv.toHex(Bases.Alphabets.HexUppercase)}"))
         case None => Pull.raiseError(new BinaryException("unexpected end of input"))
       }
-      .flatMap(go(_))
+      .flatMap(go)
       .stream
   }
 
