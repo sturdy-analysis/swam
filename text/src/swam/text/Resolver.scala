@@ -614,39 +614,24 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
             case Elem(reftype, in, mode) =>
               mode match {
                 case swam.text.unresolved.ElemMode.Active(tableIdx, offset) =>
-                  in match {
-                    case Left(init) => for {
+                    for {
                       tidx <- resolveIndex(tableIdx, fld.pos, ctx.tables, "table")
-                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
+                      (init, ctx) <- resolveAll(getExpr(in), ctx, debug = true)
                       isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
                       (offset, ctx) = isctx
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Active(reftype, Left(init), tidx, offset)))))
-                    case Right(init) => for {
-                      tidx <- resolveIndex(tableIdx, fld.pos, ctx.tables, "table")
-                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
-                      isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
-                      (offset, ctx) = isctx
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Active(reftype, Right(init), tidx, offset)))))
-                  }
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem.apply(reftype, init, ElemMode.Active(tidx, offset)))))
+
 
                 case swam.text.unresolved.ElemMode.Passive() =>
-                  in match {
-                    case Left(init) => for {
-                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Passive(reftype, Left(init))))))
-                    case Right(init) => for {
-                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Passive(reftype, Right(init))))))
-                  }
+                    for {
+                      (init, ctx) <- resolveAll(getExpr(in), ctx, debug)
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Passive()))))
+
                 case swam.text.unresolved.ElemMode.Declarative() =>
-                  in match {
-                    case Left(init) => for {
-                      init <- resolveIndices(init, fld.pos, ctx.funcs, "function")
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Left(init), ElemMode.Declarative(reftype, Left(init))))))
-                    case Right(init) => for {
-                      (init, ctx) <- resolveAll(getExpr(init), ctx, debug)
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, Right(init), ElemMode.Declarative(reftype, Right(init))))))
-                  }
+                    for {
+                      (init, ctx) <- resolveAll(getExpr(in), ctx, debug)
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Declarative()))))
+
               }
 
             case Data(midx, offset, data) =>
@@ -738,7 +723,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
   def getExpr(m: Seq[swam.text.unresolved.Expr]): Seq[Inst] =
     m match {
       case Seq(inst) => inst
-      case _ => Seq.empty
+      case _ =>  m.flatten
     }
 }
 

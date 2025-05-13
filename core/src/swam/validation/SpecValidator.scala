@@ -25,7 +25,6 @@ import fs2._
 import swam.ReferenceType.FuncRef
 import swam.NumType.I32
 import swam.ReferenceType.FuncRef
-import swam.syntax.EMode.Active
 
 private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Throwable]) extends Validator[F] {
 
@@ -742,41 +741,17 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     def validateElem(elem: Elem, ctx: Ctx): F[Unit] = {
       val Elem(reftype, init, mode) = elem
       mode match {
-        case ElemMode.Active(reftype, init, table, offset) =>
+        case ElemMode.Active(table, offset) =>
          ctx.tables.lift(table) match {
           case Some(_) =>
-            init match {
-              case Left(funcs) =>
-                funcs.find(!ctx.funcs.isDefinedAt(_)) match {
-                case Some(y) =>
-                  F.raiseError(new ValidationException(s"unknown init functions $y."))
-                case None => F.pure()
-                }
-              case Right(expr) => validateExpr(ctx,getExpr(expr))
-            }
+            validateExpr(ctx, getExpr(init))
           case None =>
             F.raiseError(new ValidationException(s"unknown table $table."))
         }
-        case ElemMode.Passive(reftype, init) =>
-          init match {
-            case Left(funcs) =>
-              funcs.find(!ctx.funcs.isDefinedAt(_)) match {
-                case Some(y) =>
-                  F.raiseError(new ValidationException(s"unknown init functions $y."))
-                case None => F.pure()
-              }
-            case Right(expr) => validateExpr(ctx, getExpr(expr))
-          }
-        case ElemMode.Declarative(reftype, init) =>
-          init match {
-            case Left(funcs) =>
-              funcs.find(!ctx.funcs.isDefinedAt(_)) match {
-                case Some(y) =>
-                  F.raiseError(new ValidationException(s"unknown init functions $y."))
-                case None => F.pure()
-              }
-            case Right(expr) => validateExpr(ctx, getExpr(expr))
-          }
+        case ElemMode.Passive() =>
+          validateExpr(ctx, getExpr(init))
+        case ElemMode.Declarative() =>
+          validateExpr(ctx, getExpr(init))
       }
       F.pure()
 

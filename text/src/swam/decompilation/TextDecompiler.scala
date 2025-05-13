@@ -27,7 +27,7 @@ import cats.effect._
 import cats.implicits._
 import fs2._
 import scodec._
-
+import swam.ReferenceType.FuncRef
 
 import scala.annotation.tailrec
 
@@ -189,7 +189,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
                              env.localNames,
                              env.labelNames)
           // closely followed by their initialization
-          val elems = decompileElems(env.elements, env.types, env.functionNames, env.localNames, env.labelNames)
+          // val elems = decompileElems(env.elements, env.types, env.functionNames, env.localNames, env.labelNames)
           // the start element
           val start = decompileStart(env.start, env.functionNames)
           // and finally, at last, the functions
@@ -222,7 +222,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
           }
           val id = u.Id.fromOption(env.moduleName)
           val functypes = types.toMap
-          (u.Module(id, imports ++ exports ++ globals ++ memories ++ data ++ tables ++ elems ++ start ++ functions)(-1),
+          (u.Module(id, imports ++ exports ++ globals ++ memories ++ data ++ tables ++ /* elems ++*/ start ++ functions)(-1),
            functypes)
         case None =>
           (u.Module(u.NoId, Seq.empty)(-1), Map.empty)
@@ -365,25 +365,24 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
         val expr = decompileExpr(0, init, -1, functypes, functionNames, localNames, labelNames)._2
         u.Global(id, tpe, expr)(-1)
     }
-
-  private def decompileElems(elems: Vector[Elem],
+  //Todo: Reimplement this
+  /*private def decompileElems(elems: Vector[Elem],
                              functypes: Vector[FuncType],
                              functionNames: Map[Int, String],
                              localNames: Map[(Int, Int), String],
                              labelNames: Map[(Int, Int), String]): Seq[u.Elem] =
     elems.map {
       //case Elem(idx, offset, init) =>
-      case Elem(reftype, Left(init), mode) =>
-        val funs = init.map(idx => u.Id.fromOptionOrElse(functionNames.get(idx), idx))
-        u.Elem(ReferenceType.FuncRef, Left(funs), transformElemMode(mode))(-1)
+      case Elem(reftype, init, mode) =>
+        u.Elem(ReferenceType.FuncRef, init, transformElemMode(mode))(-1)
       //u.Elem(ReferenceType.FuncRef, init, ElemMode.Active(mode.table, decompileExpr(0, mode.offset, -1, functypes, functionNames, localNames, labelNames)._2))(-1)
-    }
+    }*/
 
   private def transformElemMode(m: swam.syntax.ElemMode): swam.text.unresolved.ElemMode =
     m match {
-      case swam.syntax.ElemMode.Active(reftype, init, tableidx, offset) => swam.text.unresolved.ElemMode.Active(Left(tableidx), Seq.empty)
-      case swam.syntax.ElemMode.Passive(reftype, init) => swam.text.unresolved.ElemMode.Passive()
-      case swam.syntax.ElemMode.Declarative(reftype, init) => swam.text.unresolved.ElemMode.Declarative()
+      case swam.syntax.ElemMode.Active(tableidx, _) => swam.text.unresolved.ElemMode.Active(Left(tableidx), Seq.empty)
+      case swam.syntax.ElemMode.Passive() => swam.text.unresolved.ElemMode.Passive()
+      case swam.syntax.ElemMode.Declarative() => swam.text.unresolved.ElemMode.Declarative()
     }
 
   private def decompileStart(s: Option[FuncIdx], functionNames: Map[Int, String]): Seq[u.StartFunc] =

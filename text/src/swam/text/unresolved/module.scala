@@ -60,7 +60,7 @@ case class StartFunc(index: Index)(val pos: Int) extends Field
 
 //case class Elem(table: Index, offset: Expr, init: Seq[Index])(val pos: Int) extends Field
 
-case class Elem(reftype: ReferenceType, init: Either[Seq[Index], Seq[Expr]], mode: ElemMode)(val pos: Int) extends Field
+case class Elem(reftype: ReferenceType, init: Seq[Expr], mode: ElemMode)(val pos: Int) extends Field
 
 sealed trait ElemMode
 

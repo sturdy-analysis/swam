@@ -19,7 +19,6 @@ package binary
 
 import scodec._
 import scodec.codecs._
-import swam.syntax.ElemMode
 
 trait TypeCodec {
 

@@ -18,39 +18,38 @@ package swam
 package syntax
 
 import scodec.bits.BitVector
+import swam.ReferenceType.FuncRef
 
 case class Global(tpe: GlobalType, init: Expr)
 
-//case class Elem(table: TableIdx, offset: Expr, init: Vector[FuncIdx])
-
-case class Elem(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]], mode: ElemMode)
-
-sealed trait EMode
-
-object EMode {
-  case object Passive extends EMode
-  case object Active extends EMode
-  case object Declarative extends EMode
-}
-
-
-sealed trait ElemMode {
-  val reftype: ReferenceType
-  val init: Either[Seq[FuncIdx], Seq[Inst]]
-}
+sealed abstract class ElemMode
 
 object ElemMode {
-  def unapply(e: Elem): Option[(ReferenceType, Either[Seq[FuncIdx], Seq[Inst]])] =
-    Some((e.reftype, e.init))
+  case class Active(table: TableIdx, offset: Expr) extends ElemMode
 
-  case class Passive(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]]) extends ElemMode
-  case class Active(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]], table: TableIdx, offset: Expr) extends ElemMode
-  case class Declarative(reftype: ReferenceType, init: Either[Seq[FuncIdx], Seq[Inst]]) extends ElemMode
+  case class Passive() extends ElemMode
+
+  case class Declarative() extends ElemMode
 }
+
+class Elem(val reftype: ReferenceType, val init: Seq[Inst], val mode: ElemMode)
+
+
+object Elem {
+  def unapply(e: Elem): Option[(ReferenceType, Seq[Inst], ElemMode)] =
+    Some((e.reftype, e.init, e.mode))
+
+  def apply(reftype: ReferenceType, init: Seq[Inst], mode: ElemMode): Elem =
+    new Elem(reftype, init, mode)
+
+  case class Legacy(offset: Expr, initIdx: Vector[FuncIdx]) extends Elem(FuncRef, initIdx.map(RefFunc), ElemMode.Active(0, offset)) {}
+}
+
 
 case class Data(data: MemIdx, offset: Expr, init: BitVector)
 
 sealed trait ExternalKind
+
 object ExternalKind {
   case object Function extends ExternalKind
   case object Table extends ExternalKind
@@ -60,6 +59,7 @@ object ExternalKind {
 
 
 sealed abstract class Section(val id: Int)
+
 object Section {
   case class Types(types: Vector[FuncType]) extends Section(1)
   case class Imports(imports: Vector[Import]) extends Section(2)
@@ -72,6 +72,7 @@ object Section {
   case class Elements(elements: Vector[Elem]) extends Section(9)
   case class Code(bodies: Vector[FuncBody]) extends Section(10)
   case class Datas(data: Vector[Data]) extends Section(11)
+
   case class Custom(name: String, payload: BitVector) extends Section(0)
 }
 
@@ -79,6 +80,7 @@ sealed trait Import {
   val moduleName: String
   val fieldName: String
 }
+
 object Import {
 
   def unapply(e: Import): Option[(String, String)] =

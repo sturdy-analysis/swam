@@ -28,16 +28,10 @@ object WasmCodec extends InstCodec {
 
   val externalKind: Codec[ExternalKind] =
     mappedEnum(byte,
-               Map[ExternalKind, Byte](ExternalKind.Function -> 0,
-                                       ExternalKind.Table -> 1,
-                                       ExternalKind.Memory -> 2,
-                                       ExternalKind.Global -> 3))
-
-  val elemMode: Codec[EMode] =
-    mappedEnum(byte,
-      Map[EMode, Byte](EMode.Passive -> 0,
-        EMode.Active -> 1,
-        EMode.Declarative -> 2))
+      Map[ExternalKind, Byte](ExternalKind.Function -> 0,
+        ExternalKind.Table -> 1,
+        ExternalKind.Memory -> 2,
+        ExternalKind.Global -> 3))
 
   val types: Codec[Vector[FuncType]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, funcType))
@@ -58,8 +52,8 @@ object WasmCodec extends InstCodec {
 
   val imports: Codec[Vector[Import]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, importEntry.xmap({
-      case (_, e)                  => e
-    }, { case e @ Import(mod, fld) => ((mod, fld), e) })))
+      case (_, e) => e
+    }, { case e@Import(mod, fld) => ((mod, fld), e) })))
 
   val functions: Codec[Vector[Int]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, varuint32))
@@ -76,35 +70,18 @@ object WasmCodec extends InstCodec {
   val globals: Codec[Vector[Global]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, globalVariable))
 
-  val elemEntry: Codec[ReferenceType ~ Vector[Int] ~ ElemMode] =
-    (("type" | referenceType) ~
-      ("init" | vectorOfN(varuint32, varuint32))).flatZip {
-      case (reftype, init) =>
-        discriminated[ElemMode]
-          .by(elemMode)
-          .|(EMode.Passive) { case ElemMode.Passive(_,_) => }(None => ElemMode.Passive(reftype, Left(init))) (Codec.apply)
-          .|(EMode.Active) { case ElemMode.Active(_, _, tableidx, offset) => (tableidx, offset) }(ElemMode.Active(reftype, Left(init), _, _))(activeType)
-          .|(EMode.Declarative) { case ElemMode.Declarative(_,_) => }(None => ElemMode.Declarative(reftype, Left(init))) (Codec.apply)
-    }
+  val legacyElemSegment: Codec[(Expr, Vector[FuncIdx])] =
+      (("offset" | expr) ::
+        ("elems" | vectorOfN(varuint32, varuint32))).as[(Expr, Vector[FuncIdx])]
 
-//  val elemSegment: Codec[Elem] =
-  //  (("index" | varuint32) ::
-    //  ("offset" | expr) ::
-      //("elems" | vectorOfN(varuint32, varuint32))).as[Elem]
-   // (("type" | referenceType) ::
-   //   ("init" | vectorOfN(varuint32, expr)) ::
-   //   ("mode" | elemMode)).as[Elem]
-
-
-  val activeType: Codec[(swam.TableIdx, swam.syntax.Expr)] =
-    (("table" | varuint32) ::
-      ("offset" | expr)).as[(swam.TableIdx, swam.syntax.Expr)]
-
-  val elem: Codec[Vector[Elem]] =
-   // variableSizeBytes(varuint32, vectorWithN(varuint32, elemSegment))
-    variableSizeBytes(varuint32, vectorWithN(varuint32, elemEntry.xmap({
-      case (a, e) => Elem(a._1, Left(a._2), e)
-    }, { case e@ElemMode(reftype, Left(init)) => ((reftype, Vector() ++ init), e.mode) })))
+  val elemSec: Codec[Vector[Elem]] = {
+    variableSizeBytes(varuint32,
+    vectorOfN(varuint32,
+      discriminated[Elem]
+        .by(varuint32)
+        .|(0) { case l: Elem.Legacy => (l.offset, l.initIdx) }(Elem.Legacy.apply)(legacyElemSegment)
+    ))
+  }
 
   val dataSegment: Codec[Data] =
     (("index" | varuint32) ::
@@ -122,8 +99,8 @@ object WasmCodec extends InstCodec {
 
   val funcBody: Codec[FuncBody] =
     variableSizeBytes(varuint32,
-                      (("locals" | vectorOfN(varuint32, localEntry)) ::
-                        ("code" | expr)).as[FuncBody])
+      (("locals" | vectorOfN(varuint32, localEntry)) ::
+        ("code" | expr)).as[FuncBody])
 
   val code: Codec[Vector[FuncBody]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, funcBody))
@@ -138,8 +115,8 @@ object WasmCodec extends InstCodec {
 
   val custom: Codec[(String, BitVector)] =
     variableSizeBytes(varuint32,
-                      ("name" | variableSizeBytes(varuint32, utf8)) ~
-                        ("payload" | scodec.codecs.bits))
+      ("name" | variableSizeBytes(varuint32, utf8)) ~
+        ("payload" | scodec.codecs.bits))
 
   val section =
     discriminated[Section]
@@ -153,7 +130,7 @@ object WasmCodec extends InstCodec {
       .|(6) { case Section.Globals(globals) => globals }(Section.Globals)(globals)
       .|(7) { case Section.Exports(exports) => exports }(Section.Exports)(exports)
       .|(8) { case Section.Start(start) => start }(Section.Start)(start)
-      .|(9) { case Section.Elements(elem) => elem }(Section.Elements)(elem)
+      .|(9) { case Section.Elements(elem) => elem }(Section.Elements)(elemSec)
       .|(10) { case Section.Code(code) => code }(Section.Code)(code)
       .|(11) { case Section.Datas(data) => data }(Section.Datas)(data)
 
