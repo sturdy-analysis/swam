@@ -364,7 +364,12 @@ object Instructions {
         | word("table.grow") ~/ optionalIndex.map(TableGrow(_) _)
         | word("table.fill") ~/ optionalIndex.map(TableFill(_) _)
         | word("table.copy") ~/ (optionalIndex ~ optionalIndex).map((TableCopy.apply _).tupled)
-        | word("table.init") ~/ (optionalIndex ~ optionalIndex).map((TableInit.apply _).tupled)
+        | word("table.init") ~/ P(
+          (index ~ index).map { case (tbl, elem) => (tbl, elem) } |
+            index.map(elem => (Left(0): Index, elem))
+        ).map {
+          case (tableIdx, elemIdx) => TableInit(tableIdx, elemIdx) _
+        }
         | word("ref.null") ~/ (tag("func") | tag("extern")).map {
           case "func" => RefNull(ReferenceType.FuncRef) _
           case "extern" => RefNull(ReferenceType.ExternRef) _

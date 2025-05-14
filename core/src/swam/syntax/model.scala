@@ -32,17 +32,17 @@ object ElemMode {
   case class Declarative() extends ElemMode
 }
 
-class Elem(val reftype: ReferenceType, val init: Seq[Inst], val mode: ElemMode)
+class Elem(val reftype: ReferenceType, val init: Seq[Expr], val mode: ElemMode)
 
 
 object Elem {
-  def unapply(e: Elem): Option[(ReferenceType, Seq[Inst], ElemMode)] =
+  def unapply(e: Elem): Option[(ReferenceType, Seq[Expr], ElemMode)] =
     Some((e.reftype, e.init, e.mode))
 
-  def apply(reftype: ReferenceType, init: Seq[Inst], mode: ElemMode): Elem =
+  def apply(reftype: ReferenceType, init: Seq[Expr], mode: ElemMode): Elem =
     new Elem(reftype, init, mode)
 
-  case class Legacy(offset: Expr, initIdx: Vector[FuncIdx]) extends Elem(FuncRef, initIdx.map(RefFunc), ElemMode.Active(0, offset)) {}
+  case class Legacy(offset: Expr, initIdx: Vector[FuncIdx]) extends Elem(FuncRef, initIdx.map(i => Vector(RefFunc(i))), ElemMode.Active(0, offset)) {}
 }
 
 

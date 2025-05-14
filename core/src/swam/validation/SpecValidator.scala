@@ -744,14 +744,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         case ElemMode.Active(table, offset) =>
          ctx.tables.lift(table) match {
           case Some(_) =>
-            validateExpr(ctx, getExpr(init))
+            init.foreach(expr => validateExpr(ctx, expr))
           case None =>
             F.raiseError(new ValidationException(s"unknown table $table."))
         }
         case ElemMode.Passive() =>
-          validateExpr(ctx, getExpr(init))
+          init.foreach(expr => validateExpr(ctx, expr))
         case ElemMode.Declarative() =>
-          validateExpr(ctx, getExpr(init))
+          init.foreach(expr => validateExpr(ctx, expr))
       }
       F.pure()
 
