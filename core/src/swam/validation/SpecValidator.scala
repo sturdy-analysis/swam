@@ -673,8 +673,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     def validateLimits(limits: Limits): F[Unit] =
       limits match {
-        case Limits(min, Some(max)) if max < min =>
-          F.raiseError(new ValidationException(s"limits maximum must be greater or equal to minimum ($max > $min)."))
+        case Limits(min, Some(max)) =>
+          if (max < 0 && min < Int.MaxValue) {
+            // max is parsed as unsigned, however 0xffff_ffff cannot be represented as a Scala Int and wraps to -1. Todo: change ui32 representation to long?
+            F.pure(())
+          } else if (max < min)
+            F.raiseError(new ValidationException(s"limits maximum must be greater or equal to minimum ($max < $min)."))
+          else
+            F.pure(())
         case _ => F.pure(())
       }
 
