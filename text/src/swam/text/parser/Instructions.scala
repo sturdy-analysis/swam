@@ -445,4 +445,7 @@ object Instructions {
   def expr[_: P]: P[Expr] =
     P(instrs)
 
+  def elemExpr[_: P]: P[Expr] = {
+    P("(" ~ word("item").? ~ (instr.rep(1) | foldedinstr).rep(1).map(_.flatten) ~ ")")
+  }
 }

@@ -230,8 +230,13 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case TableCopy(idx1, idx2)      => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
         Vector(tableIdx1, tableIdx2) => (r.TableCopy(tableIdx1, tableIdx2), ctx)
       }
-      case TableInit(idx1, idx2) => resolveIndices(Seq(idx1, idx2), instr.pos, ctx.tables, "table").map { case
-        Vector(tableIdx, typeIdx) => (r.TableInit(tableIdx, typeIdx), ctx)
+      case TableInit(idx1, idx2) => {
+        val tabIndex = resolveIndex(idx1, instr.pos, ctx.tables, "table")
+        val elemIndex = resolveIndex(idx2, instr.pos, ctx.elems, "elem")
+        for {
+          tabIdx <- tabIndex
+          elemIdx <- elemIndex
+        } yield (r.TableInit(tabIdx, elemIdx), ctx)
       }
       case RefNull(t) => F.pure((r.RefNull(t), ctx))
       case RefIsNull()                => F.pure((r.RefIsNull(), ctx))
@@ -449,8 +454,8 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
 
   /** Resolves the entire module, stopping on the first encountered error. */
   def resolve(mod: Module, debug: Boolean = false): F[Stream[F, r.Section]] = {
-    // first we initialize the resolver context with declared identiiers
-    // a variation from the spec is that fresh identifiers are not sytactically correct
+    // first we initialize the resolver context with declared identifiers
+    // a variation from the spec is that fresh identifiers are not syntactically correct
     // (they do not start with a "$"). This ensures that they indeed are fresh
     val ctx = mod.fields.foldLeft(ResolverContext(name = mod.id)) {
       case (ctx, fld @ Type(id, _, tpe)) =>
@@ -459,6 +464,8 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         ctx.copy(funcs = ctx.funcs :+ Def(id, fld.pos))
       case (ctx, fld @ Table(id, _)) =>
         ctx.copy(tables = ctx.tables :+ Def(id, fld.pos))
+      case (ctx, fld @ Elem(id, _, _, _)) =>
+        ctx.copy(elems = ctx.elems :+ Def(id, fld.pos))
       case (ctx, fld @ Memory(id, _)) =>
         ctx.copy(mems = ctx.mems :+ Def(id, fld.pos))
       case (ctx, fld @ Global(id, _, _)) =>
@@ -611,7 +618,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                     yield Left((ctx, fields, resolved.copy(start = Some(idx))))
               }
 
-            case Elem(reftype, in, mode) =>
+            case Elem(_, reftype, in, mode) =>
               mode match {
                 case swam.text.unresolved.ElemMode.Active(tableIdx, offset) =>
                     for {

@@ -521,7 +521,7 @@ package object pretty {
             nest(2, str("(export") ++ line ++ str("\"") ++ str(name) ++ str("\"") ++ line ++ desc.pretty) ++ str(")"))
         case StartFunc(idx) =>
           str("(start ") ++ idx.pretty ++ str(")")
-        case Elem(reftype, init, mode) =>
+        case Elem(_, reftype, init, mode) =>
           group(
             nest(2,
                  //str("(elem") ++ mode.table.pretty ++ line ++ group(
