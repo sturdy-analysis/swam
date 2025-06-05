@@ -199,7 +199,7 @@ object ModuleParsers {
     })
 
   private def elem[_:P]: P[Seq[Elem]] = {
-    elemActive.log("active elem") | elemPassive.log("passive elem") | elemDeclarative.log("declarative elem")
+    elemActive | elemPassive | elemDeclarative
   }
 
   def elemPassive[_: P]: P[Seq[Elem]] = {
