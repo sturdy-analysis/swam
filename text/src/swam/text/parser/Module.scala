@@ -203,7 +203,7 @@ object ModuleParsers {
   }
 
   def elemPassive[_: P]: P[Seq[Elem]] = {
-    P((Index ~ word("elem") ~ id.? ~ ((referencetype ~ elemExpr.rep(1)).map(Left(_)) | (referencetype ~ Pass(Seq.empty[Expr])).map(Left(_)) | (word("func") ~ index.rep).map(Right(_))) ~ ")").map {
+    P((Index ~ word("elem") ~ id.? ~ ((referencetype ~ elemExpr.rep).map(Left(_)) | (referencetype ~ Pass(Seq.empty[Expr])).map(Left(_)) | (word("func") ~ index.rep).map(Right(_))) ~ ")").map {
       case (idx, id, Left((tpe, funcs))) =>
         val id1 = idOrFresh(id, idx)
         Seq(Elem(id1, tpe, funcs, ElemMode.Passive())(idx))
@@ -215,7 +215,7 @@ object ModuleParsers {
 
   def elemActive[_: P]: P[Seq[Elem]] = {
     P((Index ~ word("elem") ~ id.? ~ (("(" ~ word("table") ~ index ~ ")") | index).? ~ "(" ~ word("offset").? ~ expr ~ ")" ~/
-      ((referencetype ~ elemExpr.rep(1)).map(Left(_)) | (word("func").? ~ index.rep).map(Right(_))) ~ ")").map {
+      ((referencetype ~ elemExpr.rep).map(Left(_)) | (word("func").? ~ index.rep).map(Right(_))) ~ ")").map {
       case (idx, id, tab, offset, Left((tpe, funcs))) =>
         val id1 = idOrFresh(id, idx)
         Seq(Elem(id1, tpe, funcs, ElemMode.Active(tab.getOrElse(Left(0)), offset))(idx))
@@ -227,7 +227,7 @@ object ModuleParsers {
 
 
   def elemDeclarative[_: P]: P[Seq[Elem]] = {
-    P((Index ~ word("elem") ~ id.? ~ word("declare") ~/ ((referencetype ~ elemExpr.rep(1)).map(Left(_)) | (word("func") ~ index.rep).map(Right(_))) ~ ")").map {
+    P((Index ~ word("elem") ~ id.? ~ word("declare") ~/ ((referencetype ~ elemExpr.rep).map(Left(_)) | (word("func") ~ index.rep).map(Right(_))) ~ ")").map {
       case (idx, id, Left((tpe, funcs))) =>
         val id1 = idOrFresh(id, idx)
         Seq(Elem(id1, tpe, funcs, ElemMode.Declarative())(idx))
