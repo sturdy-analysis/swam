@@ -45,8 +45,6 @@ object NumType {
   }
 }
 
-object RefType
-
 sealed abstract class ReferenceType(override val width: Int) extends ValType(width=0)
 
 object ReferenceType {

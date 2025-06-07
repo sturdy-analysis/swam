@@ -238,6 +238,9 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   var tableInstTraverse: (Res, TableInst) => F[Res] = {
     case (res, v @ TableGet(_)) => tableGetTraverse(res, v)
     case (res, v @ TableSet(_)) => tableSetTraverse(res, v)
+  }
+
+  var tableMiscOpTraverse: (Res, TableMiscOp) => F[Res] = {
     case (res, v @ TableSize(_)) => tableSizeTraverse(res, v)
     case (res, v @ TableGrow(_)) => tableGrowTraverse(res, v)
     case (res, v @ TableFill(_)) => tableFillTraverse(res, v)
@@ -248,7 +251,6 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
 
   var referenceInstTraverse: (Res, ReferenceInst) => F[Res] = {
     case (res, v @ RefNull(_)) => refNullTraverse(res, v)
-    case (res, v @ RefIsNull()) => refIsNullTraverse(res, v)
     case (res, v @ RefFunc(_)) => refFuncTraverse(res, v)
     case (res, v @ RefExtern(_)) => refExternTraverse(res, v)
 
@@ -432,7 +434,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val tableInitTraverse: (Res, TableInit) => F[Res] = fst
   val elemDropTraverse: (Res, ElemDrop) => F[Res] = fst
   val refNullTraverse: (Res, RefNull) => F[Res] = fst
-  val refIsNullTraverse: (Res, RefIsNull) => F[Res] = fst
+  val refIsNullTraverse: (Res, RefIsNull.type) => F[Res] = fst
   val refFuncTraverse: (Res, RefFunc) => F[Res] = fst
   val refExternTraverse: (Res, RefExtern) => F[Res] = fst
   val memorySizeTraverse: (Res, MemorySize.type) => F[Res] = fst
@@ -464,7 +466,8 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ Convertop(_, _)    => convertopTraverse(zero, inst)
     case inst @ SatConvertop(_, _) => satConvertopTraverse(zero, inst)
     case inst @ MemoryInst(_, _)   => memoryInstTraverse(zero, inst)
-    case inst @ TableInst(_)       => tableInstTraverse(zero, inst)
+    case inst @ TableInst(_)    => tableInstTraverse(zero, inst)
+    case inst @ TableMiscOp(_) => tableMiscOpTraverse(zero, inst)
     case inst @ ReferenceInst(_)   => referenceInstTraverse(zero, inst)
     case Drop                      => dropTraverse(zero, Drop)
     case Select                    => selectTraverse(zero, Select)

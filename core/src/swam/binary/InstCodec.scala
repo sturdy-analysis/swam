@@ -46,31 +46,29 @@ trait InstCodec extends TypeCodec {
     vectorOfN(varuint32, varuint32) ~ varuint32
 
   private val callindirect: Codec[(TableIdx, TypeIdx)] =
-    (varuint32 ~ varuint32) <~ hex"00"
+    varuint32 ~ varuint32
 
   private val memarg: Codec[(Int, Int)] =
     varuint32 ~ varuint32
 
-  private val misc: Codec[Miscop] =
-    mappedEnum(
-      varuint32,
-      Map[Miscop, Int](
-        i32.TruncSatSF32 -> 0x00,
-        i32.TruncSatUF32 -> 0x01,
-        i32.TruncSatSF64 -> 0x02,
-        i32.TruncSatUF64 -> 0x03,
-        i64.TruncSatSF32 -> 0x04,
-        i64.TruncSatUF32 -> 0x05,
-        i64.TruncSatSF64 -> 0x06,
-        i64.TruncSatUF64 -> 0x07,
-        TableInst.TableInit -> 0x12,
-        TableInst.ElemDrop -> 0x13,
-        TableInst.TableCopy -> 0x14,
-        TableInst.TableGrow -> 0x15,
-        TableInst.TableSize -> 0x16,
-        TableInst.TableFill -> 0x17
-      )
-    )
+  private val misc: Codec[Miscop] = {
+    discriminated[Miscop]
+      .by(varuint32)
+      .typecase(0x00, provide(i32.TruncSatSF32))
+      .typecase(0x01, provide(i32.TruncSatUF32))
+      .typecase(0x02, provide(i32.TruncSatSF64))
+      .typecase(0x03, provide(i32.TruncSatUF64))
+      .typecase(0x04, provide(i64.TruncSatSF32))
+      .typecase(0x05, provide(i64.TruncSatUF32))
+      .typecase(0x06, provide(i64.TruncSatSF64))
+      .typecase(0x07, provide(i64.TruncSatUF64))
+      .typecase(0x0c, (varuint32 :: varuint32).as[TableInit])
+      .typecase(0x0d, (varuint32).as[ElemDrop])
+      .typecase(0x0e, (varuint32 :: varuint32).as[TableCopy])
+      .typecase(0x0f, (varuint32).as[TableGrow])
+      .typecase(0x10, (varuint32).as[TableSize])
+      .typecase(0x11, (varuint32).as[TableFill])
+  }
 
   val opcode: Codec[OpCode] = new Codec[OpCode] {
     def decode(bits: BitVector): Attempt[DecodeResult[OpCode]] =
@@ -105,6 +103,11 @@ trait InstCodec extends TypeCodec {
             case OpCode.Br      => varuint32.decode(remainder).map(_.map(Br))
             case OpCode.BrIf    => varuint32.decode(remainder).map(_.map(BrIf))
             case OpCode.BrTable => brtable.decode(remainder).map(_.map(BrTable))
+            case OpCode.RefNull => referenceType.decode(remainder).map(_.map(RefNull))
+            case OpCode.RefIsNull =>
+              Attempt.successful(DecodeResult(RefIsNull, remainder))
+            case OpCode.RefFunc =>
+              varuint32.decode(remainder).map(_.map(RefFunc))
             case OpCode.Return =>
               Attempt.successful(DecodeResult(Return, remainder))
             case OpCode.Call => varuint32.decode(remainder).map(_.map(Call))
@@ -124,6 +127,10 @@ trait InstCodec extends TypeCodec {
               varuint32.decode(remainder).map(_.map(GlobalGet))
             case OpCode.GlobalSet =>
               varuint32.decode(remainder).map(_.map(GlobalSet))
+            case OpCode.TableGet =>
+              varuint32.decode(remainder).map(_.map(TableGet))
+            case OpCode.TableSet =>
+              varuint32.decode(remainder).map(_.map(TableSet))
             case OpCode.I32Load => memarg.decode(remainder).map(_.map(i32.Load))
             case OpCode.I64Load => memarg.decode(remainder).map(_.map(i64.Load))
             case OpCode.F32Load => memarg.decode(remainder).map(_.map(f32.Load))
@@ -465,6 +472,14 @@ trait InstCodec extends TypeCodec {
           brtable
             .encode(lbls ~ lbl)
             .map(BitVector.fromByte(OpCode.BrTable.toByte) ++ _)
+        case RefNull(tpe) =>
+          referenceType
+            .encode(tpe)
+            .map(BitVector.fromByte(OpCode.RefNull.toByte) ++ _)
+        case RefIsNull =>
+          Attempt.successful(BitVector.fromByte(OpCode.RefIsNull.toByte))
+        case RefFunc(idx) =>
+          varuint32.encode(idx).map(BitVector.fromByte(OpCode.RefFunc.toByte) ++ _)
         case Return =>
           Attempt.successful(BitVector.fromByte(OpCode.Return.toByte))
         case Call(idx) =>
@@ -771,4 +786,24 @@ trait InstCodec extends TypeCodec {
   val expr: Codec[Expr] =
     instructions <~ end
 
+  def debugCodec[A](name: String, codec: Codec[A]): Codec[A] =
+    new Codec[A] {
+      def sizeBound = codec.sizeBound
+
+      def encode(value: A) = {
+        println(s"[$name] Encoding: $value")
+        codec.encode(value).map { bits =>
+          println(s"[$name] Encoded to: $bits")
+          bits
+        }
+      }
+
+      def decode(bits: BitVector) = {
+        println(s"[$name] Decoding from: $bits")
+        codec.decode(bits).map { result =>
+          println(s"[$name] Decoded to: ${result.value}, remainder: ${result.remainder}")
+          result
+        }
+      }
+    }
 }

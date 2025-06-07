@@ -24,7 +24,7 @@ trait TypeCodec {
 
   val valType: Codec[ValType] =
     mappedEnum(byte,
-               Map[ValType, Byte](NumType.I32 -> 0x7f, NumType.I64 -> 0x7e, NumType.F32 -> 0x7d, NumType.F64 -> 0x7c))
+               Map[ValType, Byte](ReferenceType.FuncRef -> 0x70, ReferenceType.ExternRef -> 0x6f, NumType.I32 -> 0x7f, NumType.I64 -> 0x7e, NumType.F32 -> 0x7d, NumType.F64 -> 0x7c))
 
   val blockType: Codec[BlockType] =
     fallback(
@@ -32,6 +32,8 @@ trait TypeCodec {
       mappedEnum(
         byte,
         Map[BlockType, Byte](
+          BlockType.ValueType(ReferenceType.FuncRef) -> 0x70,
+          BlockType.ValueType(ReferenceType.ExternRef) -> 0x6f,
           BlockType.ValueType(NumType.I32) -> 0x7f,
           BlockType.ValueType(NumType.I64) -> 0x7e,
           BlockType.ValueType(NumType.F32) -> 0x7d,

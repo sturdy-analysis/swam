@@ -42,7 +42,26 @@ object Elem {
   def apply(reftype: ReferenceType, init: Seq[Expr], mode: ElemMode): Elem =
     new Elem(reftype, init, mode)
 
-  case class Legacy(offset: Expr, initIdx: Vector[FuncIdx]) extends Elem(FuncRef, initIdx.map(i => Vector(RefFunc(i))), ElemMode.Active(0, offset)) {}
+  case class LegacyIndices(offset: Expr, initIdx: Vector[FuncIdx]) extends Elem(FuncRef, initIdx.map(i => Vector(RefFunc(i))), ElemMode.Active(0, offset)) {}
+  case class LegacyExprs(offset: Expr, initExprs: Vector[Expr]) extends Elem(FuncRef, initExprs, ElemMode.Active(0, offset)) {}
+  case class PassiveIndices(initIdx: Vector[FuncIdx]) extends Elem(FuncRef, initIdx.map(i => Vector(RefFunc(i))), ElemMode.Passive()) {}
+  case class ActiveIndices(table: TableIdx, offset: Expr, initIdx: Vector[FuncIdx]) extends Elem(
+    FuncRef,
+    initIdx.map(i => Vector(RefFunc(i))),
+    ElemMode.Active(table, offset)
+  )
+  case class DeclarativeIndices(initIdx: Vector[FuncIdx]) extends Elem(
+    FuncRef,
+    initIdx.map(i => Vector(RefFunc(i))),
+    ElemMode.Declarative()
+  )
+  case class ActiveExprs(table: TableIdx, offset: Expr, refType: ReferenceType, initExprs: Vector[Expr]) extends Elem(
+    refType,
+    initExprs,
+    ElemMode.Active(table, offset)
+  ) {}
+  case class PassiveExprs(refType: ReferenceType, initExprs: Vector[Expr]) extends Elem(refType, initExprs, ElemMode.Passive()) {}
+  case class DeclarativeExprs(refType: ReferenceType, initExprs: Vector[Expr]) extends Elem(refType, initExprs, ElemMode.Declarative()) {}
 }
 
 

@@ -221,13 +221,15 @@ object TableInst {
   def unapply(op: TableInst): Option[Int] =
     Some(op.idx)
 
-  case object TableInit extends Miscop(0x12)
-  case object ElemDrop extends Miscop(0x13)
-  case object TableCopy extends Miscop(0x14)
-  case object TableGrow extends Miscop(0x15)
-  case object TableSize extends Miscop(0x16)
-  case object TableFill extends Miscop(0x17)
+}
 
+sealed abstract class TableMiscOp(index: Byte) extends Miscop(index) {
+  val idx: Int
+}
+
+object TableMiscOp {
+  def unapply(op: TableMiscOp): Option[(Byte, Int)] =
+    Some((op.index, op.idx))
 }
 
 /** A reference instruction.
@@ -506,14 +508,14 @@ case class CallIndirect(tableIdx: TableIdx, typeIdx: TypeIdx) extends Inst(OpCod
 
 case class TableGet(idx: TableIdx) extends TableInst(OpCode.TableGet)
 case class TableSet(idx: TableIdx) extends TableInst(OpCode.TableSet)
-case class TableSize(idx: TableIdx) extends TableInst(OpCode.MiscOp)
-case class TableGrow(idx: TableIdx) extends TableInst(OpCode.MiscOp)
-case class TableFill(idx: TableIdx) extends TableInst(OpCode.MiscOp)
-case class TableCopy(idx: TableIdx, idx2: TableIdx) extends TableInst(OpCode.MiscOp)
-case class TableInit(idx: TableIdx, idx2: ElemIdx) extends TableInst(OpCode.MiscOp)
-case class ElemDrop(idx: ElemIdx) extends TableInst(OpCode.MiscOp)
+case class TableInit(idx: TableIdx, idx2: ElemIdx) extends TableMiscOp(0x0c)
+case class ElemDrop(idx: ElemIdx) extends TableMiscOp(0x0d)
+case class TableCopy(idx: TableIdx, idx2: TableIdx) extends TableMiscOp(0x0e)
+case class TableGrow(idx: TableIdx) extends TableMiscOp(0x0f)
+case class TableSize(idx: TableIdx) extends TableMiscOp(0x10)
+case class TableFill(idx: TableIdx) extends TableMiscOp(0x11)
 
 case class RefNull(t: ReferenceType) extends ReferenceInst(OpCode.RefNull)
-case class RefIsNull() extends ReferenceInst(OpCode.RefIsNull)
+case object RefIsNull extends ReferenceInst(OpCode.RefIsNull)
 case class RefFunc(x: FuncIdx) extends ReferenceInst(OpCode.RefFunc)
 case class RefExtern(x: FuncIdx) extends ReferenceInst(OpCode.RefExtern)

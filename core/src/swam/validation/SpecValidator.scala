@@ -298,7 +298,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val refIsNullTraverse = {
-      case (ctx, RefIsNull()) =>
+      case (ctx, RefIsNull) =>
        // for (ctx <- ctx.pop(RefType)) yield ctx.push(NumType.I32)
         for ((op, ctx) <- ctx.pop) yield op.toString match {
           case "FuncRef" => ctx.push(NumType.I32)

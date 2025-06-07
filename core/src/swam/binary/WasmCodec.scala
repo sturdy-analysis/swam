@@ -70,16 +70,52 @@ object WasmCodec extends InstCodec {
   val globals: Codec[Vector[Global]] =
     variableSizeBytes(varuint32, vectorWithN(varuint32, globalVariable))
 
-  val legacyElemSegment: Codec[(Expr, Vector[FuncIdx])] =
+  val legacyElemIdx: Codec[(Expr, Vector[FuncIdx])] =
       (("offset" | expr) ::
         ("elems" | vectorOfN(varuint32, varuint32))).as[(Expr, Vector[FuncIdx])]
+
+  val legacyElemExpr: Codec[(Expr, Vector[Expr])] =
+      (("offset" | expr) ::
+        ("elems" | vectorOfN(varuint32, expr))).as[(Expr, Vector[Expr])]
+
+  val passiveElemIdx: Codec[Vector[FuncIdx]] =
+    (constant(0x00) ~> ("elems" | vectorOfN(varuint32, varuint32))).as[Vector[FuncIdx]]
+
+  val activeElemIdx: Codec[(TableIdx, Expr, Vector[FuncIdx])] =
+    (("table" | varuint32) ::
+      ("offset" | expr) ::
+      (constant(0x00)) ~>
+      ("elems" | vectorOfN(varuint32, varuint32))).as[(TableIdx, Expr, Vector[FuncIdx])]
+
+  val declarativeElemIdx: Codec[Vector[FuncIdx]] =
+    (constant(0x00) ~> ("elems" | vectorOfN(varuint32, varuint32))).as[Vector[FuncIdx]]
+
+  val passiveElemExpr: Codec[(ReferenceType, Vector[Expr])] =
+    (referenceType :: ("elems" | vectorOfN(varuint32, expr))).as[(ReferenceType, Vector[Expr])]
+
+  val activeElemExpr: Codec[(TableIdx, Expr, ReferenceType, Vector[Expr])] =
+    (("table" | varuint32) ::
+      ("offset" | expr) ::
+      (referenceType) ::
+      ("elems" | vectorOfN(varuint32, expr))).as[(TableIdx, Expr, ReferenceType, Vector[Expr])]
+
+  val declarativeElemExpr: Codec[(ReferenceType, Vector[Expr])] =
+    (referenceType :: ("elems" | vectorOfN(varuint32, expr))).as[(ReferenceType, Vector[Expr])]
+
 
   val elemSec: Codec[Vector[Elem]] = {
     variableSizeBytes(varuint32,
     vectorOfN(varuint32,
       discriminated[Elem]
         .by(varuint32)
-        .|(0) { case l: Elem.Legacy => (l.offset, l.initIdx) }(Elem.Legacy.apply)(legacyElemSegment)
+        .|(0) { case l: Elem.LegacyIndices => (l.offset, l.initIdx) }(Elem.LegacyIndices.apply)(legacyElemIdx)
+        .|(1) { case p: Elem.PassiveIndices => p.initIdx }(Elem.PassiveIndices.apply)(passiveElemIdx)
+        .|(2) { case a: Elem.ActiveIndices => (a.table, a.offset, a.initIdx) }(Function.tupled(Elem.ActiveIndices.apply))(activeElemIdx)
+        .|(3) { case d: Elem.DeclarativeIndices => d.initIdx }(Elem.DeclarativeIndices.apply)(declarativeElemIdx)
+        .|(4) { case l: Elem.LegacyExprs => (l.offset, l.initExprs) }(Elem.LegacyExprs.apply)(legacyElemExpr)
+        .|(5) { case a: Elem.PassiveExprs => (a.reftype, a.initExprs) }(Elem.PassiveExprs.apply)(passiveElemExpr)
+        .|(6) { case a: Elem.ActiveExprs => (a.table, a.offset, a.reftype, a.initExprs) }(Function.tupled(Elem.ActiveExprs.apply))(activeElemExpr)
+        .|(7) { case d: Elem.DeclarativeExprs => (d.reftype, d.initExprs) }(Elem.DeclarativeExprs.apply)(declarativeElemExpr)
     ))
   }
 
