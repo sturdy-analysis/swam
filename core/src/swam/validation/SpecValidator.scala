@@ -17,14 +17,12 @@
 package swam
 package validation
 
-import syntax._
-import traversal._
 import cats._
 import cats.implicits._
 import fs2._
-import swam.ReferenceType.FuncRef
 import swam.NumType.I32
-import swam.ReferenceType.FuncRef
+import swam.syntax._
+import swam.traversal._
 
 private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Throwable]) extends Validator[F] {
 
@@ -744,24 +742,38 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       } yield ()
     }
 
+    def validateInitExpr(expr: Expr, ctx: Ctx, expectedType: ValType): F[Unit] =
+      for {
+        _ <- validateConst(expr, ctx)
+        ctx1 <- validateExpr(ctx, expr)
+        ctx2 <- ctx1.pop(expectedType)
+        _ <- ctx2.emptyOperands
+      } yield ()
+
     def validateElem(elem: Elem, ctx: Ctx): F[Unit] = {
       val Elem(reftype, init, mode) = elem
       mode match {
         case ElemMode.Active(table, offset) =>
-         ctx.tables.lift(table) match {
-          case Some(_) =>
-            init.foreach(expr => validateExpr(ctx, expr))
-          case None =>
-            F.raiseError(new ValidationException(s"unknown table $table."))
-        }
-        case ElemMode.Passive() =>
-          init.foreach(expr => validateExpr(ctx, expr))
-        case ElemMode.Declarative() =>
-          init.foreach(expr => validateExpr(ctx, expr))
-      }
-      F.pure()
+          for {
+            _ <- validateConst(offset, ctx)
+            ctx <- validateExpr(ctx, offset)
+            ctx <- ctx.pop(NumType.I32)
+            _ <- ctx.emptyOperands
+            _ <- validateElemType(reftype)
+            _ <- ctx.tables.lift(table) match {
+              case Some(_) => init.toList.traverse_(expr => validateInitExpr(expr = expr, ctx = ctx, expectedType = reftype))
+              case None    => F.raiseError(new ValidationException(s"unknown table $table."))
+            }
+          } yield ()
 
+        case ElemMode.Passive() =>
+          init.toList.traverse_(expr => validateInitExpr(expr = expr, ctx = ctx, expectedType = reftype))
+
+        case ElemMode.Declarative() =>
+          init.toList.traverse_(expr => validateInitExpr(expr = expr, ctx = ctx, expectedType = reftype))
+      }
     }
+
 
     def validateConst(instr: Vector[Inst], ctx: Ctx): F[Unit] =
       F.tailRecM((0, ctx)) {
