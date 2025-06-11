@@ -62,6 +62,10 @@ trait InstCodec extends TypeCodec {
       .typecase(0x05, provide(i64.TruncSatUF32))
       .typecase(0x06, provide(i64.TruncSatSF64))
       .typecase(0x07, provide(i64.TruncSatUF64))
+      .typecase(0x08, (varuint32 <~ constant(0x0)).as[MemoryInit])
+      .typecase(0x09, (varuint32).as[DataDrop])
+      .typecase(0x0a, (constant(0x00) ~> constant (0x00) ~> provide(MemoryCopy)))
+      .typecase(0x0b, (constant(0x00) ~> provide(MemoryFill)))
       .typecase(0x0c, (varuint32 :: varuint32).as[TableInit])
       .typecase(0x0d, (varuint32).as[ElemDrop])
       .typecase(0x0e, (varuint32 :: varuint32).as[TableCopy])
@@ -513,6 +517,22 @@ trait InstCodec extends TypeCodec {
           constant(hex"00")
             .encode(())
             .map(BitVector.fromByte(OpCode.MemoryGrow.toByte) ++ _)
+        case MemoryFill =>
+          constant(hex"00")
+            .encode(())
+            .map(BitVector.fromByte(inst.opcode.toByte) ++ _) // handling the opcode like this is probably wrong here!
+        case MemoryCopy =>
+          (constant(hex"00") ~ constant(hex"00"))
+            .encode((), ())
+            .map(BitVector.fromByte(inst.opcode.toByte) ++ _)
+        case MemoryInit(idx) =>
+          varuint32
+            .encode(idx)
+            .map(BitVector.fromByte(inst.opcode.toByte) ++ _)
+        case DataDrop(idx) =>
+          varuint32
+            .encode(idx)
+            .map(BitVector.fromByte(inst.opcode.toByte) ++ _)
         case i32.Const(v) =>
           varint32
             .encode(v)

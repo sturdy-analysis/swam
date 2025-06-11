@@ -397,6 +397,10 @@ class Compiler[F[_]](engine: Engine[F], asm: Asm[F])(implicit F: MonadError[F, T
           case MemorySize =>
             builder += asm.MemorySize
             loop(instIdx + 1, ctx.push(1).copy(offset = ctx.offset + 1), false)
+          case MemoryFill => ???
+          case MemoryCopy => ???
+          case MemoryInit(idx) => ???
+          case DataDrop(idx) => ???
           case Drop =>
             builder += new asm.Drop(1)
             loop(instIdx + 1, ctx.pop(1).copy(offset = ctx.offset + 1), false)

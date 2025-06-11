@@ -145,9 +145,7 @@ object ModuleParsers {
             val id1 = idOrFresh(id, idx)
             exports
               .map(Export(_, ExportDesc.Memory(Right(id1))(idx))(idx)) ++ Seq(Memory(id1, MemType(Limits(m, m)))(idx),
-                                                                              Data(Right(id1),
-                                                                                   Seq(i32.Const(0)(idx)),
-                                                                                   ds)(idx))
+                                                                              Data(FreshId(idx), ds, DataMode.Active(Right(id1), Seq(i32.Const(0)(idx))))(idx))
           }
       }
       // format: off
@@ -238,11 +236,22 @@ object ModuleParsers {
   }
 
   private def data[_: P]: P[Seq[Data]] =
-    P(
-      (Index ~ word("data") ~/ (index | Pass(Left(0))) ~ ("(" ~ word("offset") ~/ expr ~ ")" | foldedinstr) ~ bstring.rep
-        .map(_.flatten.toArray) ~ ")").map {
-        case (idx, x, e, b) => Seq(Data(x, e, b)(idx))
-      })
+    dataActive | dataPassive
+
+  private def dataPassive[_: P]: P[Seq[Data]] =
+    P((Index ~ word("data") ~ id.? ~ bstring.rep.map(_.flatten.toArray) ~ ")")).map {
+      case (idx, id, b) =>
+        val id1 = idOrFresh(id, idx)
+        Seq(Data(id1, b, DataMode.Passive())(idx))
+    }
+
+  private def dataActive[_: P]: P[Seq[Data]] =
+    P((Index ~ word("data") ~ id.? ~ (("(" ~ word("memory") ~ index ~ ")") | index).? ~ "(" ~ word("offset").? ~ expr ~ ")" ~ bstring.rep.map(_.flatten.toArray) ~ ")")).map {
+      case (idx, id, memIdx, offset, b) =>
+        val id1 = idOrFresh(id, idx)
+        Seq(Data(id1, b, DataMode.Active(memIdx.getOrElse(Left(0)), offset))(idx))
+    }
+
 
   private def field[_: P]: P[Seq[Field]] =
     P("(" ~ (`type` | `import` | function | table | memory | global | export | start | elem | data))

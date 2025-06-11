@@ -67,6 +67,13 @@ object ElemMode {
 }
 
 
-case class Data(mem: Index, offset: Expr, data: Array[Byte])(val pos: Int) extends Field
+case class Data(id: Id, init: Array[Byte], mode: DataMode)(val pos: Int) extends Field
+
+sealed trait DataMode
+
+object DataMode {
+  case class Passive() extends DataMode
+  case class Active(memIdx: Index, offset: Expr) extends DataMode
+}
 
 case class Module(id: Id, fields: Seq[Field])(val pos: Int)

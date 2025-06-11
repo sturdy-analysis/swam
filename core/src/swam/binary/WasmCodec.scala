@@ -119,13 +119,26 @@ object WasmCodec extends InstCodec {
     ))
   }
 
-  val dataSegment: Codec[Data] =
-    (("index" | varuint32) ::
-      ("offset" | expr) ::
-      ("data" | variableSizeBytes(varuint32, scodec.codecs.bits))).as[Data]
+  val dataActiveLegacy: Codec[(Expr, BitVector)] =
+    (("offset" | expr) ::
+      ("init" | scodec.codecs.bits)).as[(Expr, BitVector)]
 
-  val data: Codec[Vector[Data]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, dataSegment))
+  val dataActive: Codec[(MemIdx, Expr, BitVector)] =
+    (("memory" | varuint32) ::
+      ("offset" | expr) ::
+      ("init" | scodec.codecs.bits)).as[(MemIdx, Expr, BitVector)]
+
+  val dataPassive: Codec[BitVector] =
+    ("init" | scodec.codecs.bits).as[BitVector]
+
+  val dataSec: Codec[Vector[Data]] =
+    variableSizeBytes(varuint32, vectorOfN(varuint32,
+      discriminated[Data]
+        .by(varuint32)
+        .|(0) { case a: Data.Active => (a.memory, a.offset, a.init) }(Function.tupled(Data.Active.apply))(dataActive)
+        .|(1) { case a: Data.ActiveLegacy => (a.offset, a.init) }(Data.ActiveLegacy.apply)(dataActiveLegacy)
+        .|(2) { case p: Data.Passive => p.init }(Data.Passive.apply)(dataPassive)
+    ))
 
   val start: Codec[FuncIdx] =
     variableSizeBytes(varuint32, varuint32)
@@ -168,6 +181,6 @@ object WasmCodec extends InstCodec {
       .|(8) { case Section.Start(start) => start }(Section.Start)(start)
       .|(9) { case Section.Elements(elem) => elem }(Section.Elements)(elemSec)
       .|(10) { case Section.Code(code) => code }(Section.Code)(code)
-      .|(11) { case Section.Datas(data) => data }(Section.Datas)(data)
-
+      .|(11) { case Section.Datas(data) => data }(Section.Datas)(dataSec)
+      .|(12) { case Section.DataCount(count) => count }(Section.DataCount)(varuint32)
 }

@@ -356,6 +356,10 @@ case class RefExtern(x: Index)(val pos: Int) extends Inst
 
 case class MemorySize()(val pos: Int) extends Inst
 case class MemoryGrow()(val pos: Int) extends Inst
+case class MemoryFill()(val pos: Int) extends Inst
+case class MemoryCopy()(val pos: Int) extends Inst
+case class MemoryInit(idx: Index)(val pos: Int) extends Inst
+case class DataDrop(idx: Index)(val pos: Int) extends Inst
 
 case class Nop()(val pos: Int) extends Inst
 case class Unreachable()(val pos: Int) extends Inst

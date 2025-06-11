@@ -176,7 +176,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
           // then let's define the memories that are used
           val memories = decompileMems(env.memories, env.memoryNames, midx)
           // followed by the data
-          val data = decompileData(env.data, env.types, env.functionNames, env.localNames, env.labelNames)
+          // val data = decompileData(env.data, env.types, env.functionNames, env.localNames, env.labelNames)
           // then come the table declarations
           val tables = decompileTables(env.tables, env.tableNames, tidx)
           // then the global declarations
@@ -222,7 +222,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
           }
           val id = u.Id.fromOption(env.moduleName)
           val functypes = types.toMap
-          (u.Module(id, imports ++ exports ++ globals ++ memories ++ data ++ tables ++ /* elems ++*/ start ++ functions)(-1),
+          (u.Module(id, imports ++ exports ++ globals ++ memories ++ /*data ++*/ tables ++ /* elems ++*/ start ++ functions)(-1),
            functypes)
         case None =>
           (u.Module(u.NoId, Seq.empty)(-1), Map.empty)
@@ -333,6 +333,8 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
         u.Memory(id, mem)(-1)
     }
 
+  //TODO: Reimplement this
+  /*
   private def decompileData(data: Vector[Data],
                             functypes: Vector[FuncType],
                             functionNames: Map[Int, String],
@@ -343,7 +345,7 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
         u.Data(Left(idx),
                decompileExpr(0, offset, -1, functypes, functionNames, localNames, labelNames)._2,
                init.toByteArray)(-1)
-    }
+    }*/
 
   private def decompileTables(tables: Seq[TableType], tableNames: Map[Int, String], tidx: Int): Seq[u.Table] =
     tables.zipWithIndex.map {
@@ -630,6 +632,10 @@ class TextDecompiler[F[_]] private (validator: Validator[F])(implicit F: Sync[F]
       case GlobalSet(idx)     => (lblidx, u.GlobalSet(Left(idx))(-1))
       case MemorySize         => (lblidx, u.MemorySize()(-1))
       case MemoryGrow         => (lblidx, u.MemoryGrow()(-1))
+      case MemoryFill         => (lblidx, u.MemoryFill()(-1))
+      case MemoryCopy         => (lblidx, u.MemoryCopy()(-1))
+      case MemoryInit(idx)    => (lblidx, u.MemoryInit(Left(idx))(-1))
+      case DataDrop(idx)      => (lblidx, u.DataDrop(Left(idx))(-1))
       case Nop                => (lblidx, u.Nop()(-1))
       case Unreachable        => (lblidx, u.Unreachable()(-1))
       case Block(tpe, is) =>

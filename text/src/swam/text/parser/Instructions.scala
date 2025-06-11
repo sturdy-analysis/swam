@@ -58,6 +58,8 @@ object Instructions {
         "select",
         "memory.size",
         "memory.grow",
+        "memory.fill",
+        "memory.copy",
         "i32.clz",
         "i32.ctz",
         "i32.popcnt",
@@ -206,6 +208,8 @@ object Instructions {
     "select" -> Select() _,
     "memory.size" -> MemorySize() _,
     "memory.grow" -> MemoryGrow() _,
+    "memory.fill" -> MemoryFill() _,
+    "memory.copy" -> MemoryCopy() _,
     "i32.clz" -> i32.Clz() _,
     "i32.ctz" -> i32.Ctz() _,
     "i32.popcnt" -> i32.Popcnt() _,
@@ -377,6 +381,8 @@ object Instructions {
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("ref.extern") ~/ index.map(RefExtern(_) _)
         | word("elem.drop") ~/ index.map(ElemDrop(_) _)
+        | word("memory.init") ~/ index.map(MemoryInit(_) _)
+        | word("data.drop") ~/ index.map(DataDrop(_) _)
         | word("i32.load") ~/ memarg4.map((i32.Load.apply _).tupled)
         | word("i64.load") ~/ memarg8.map((i64.Load.apply _).tupled)
         | word("f32.load") ~/ memarg4.map((f32.Load.apply _).tupled)

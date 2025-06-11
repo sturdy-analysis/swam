@@ -34,7 +34,6 @@ object ElemMode {
 
 class Elem(val reftype: ReferenceType, val init: Seq[Expr], val mode: ElemMode)
 
-
 object Elem {
   def unapply(e: Elem): Option[(ReferenceType, Seq[Expr], ElemMode)] =
     Some((e.reftype, e.init, e.mode))
@@ -64,8 +63,24 @@ object Elem {
   case class DeclarativeExprs(refType: ReferenceType, initExprs: Vector[Expr]) extends Elem(refType, initExprs, ElemMode.Declarative()) {}
 }
 
+class Data(val init: BitVector, val mode: DataMode)
 
-case class Data(data: MemIdx, offset: Expr, init: BitVector)
+object Data {
+  def unapply(d: Data): Option[(BitVector, DataMode)] = Some((d.init, d.mode))
+
+  def apply(init: BitVector, mode: DataMode): Data = new Data(init, mode)
+
+  case class Active(memory: MemIdx, offset: Expr, initVec: BitVector) extends Data(initVec, DataMode.Active(memory, offset)) {}
+  case class ActiveLegacy(offset: Expr, initVec: BitVector) extends Data(initVec, DataMode.Active(0, offset)) {}
+  case class Passive(initVec: BitVector) extends Data(initVec, DataMode.Passive) {}
+}
+
+sealed abstract class DataMode
+
+object DataMode {
+  case class Active(memory: MemIdx, offset: Expr) extends DataMode
+  case object Passive extends DataMode
+}
 
 sealed trait ExternalKind
 
@@ -91,6 +106,7 @@ object Section {
   case class Elements(elements: Vector[Elem]) extends Section(9)
   case class Code(bodies: Vector[FuncBody]) extends Section(10)
   case class Datas(data: Vector[Data]) extends Section(11)
+  case class DataCount(count: Int) extends Section(12)
 
   case class Custom(name: String, payload: BitVector) extends Section(0)
 }

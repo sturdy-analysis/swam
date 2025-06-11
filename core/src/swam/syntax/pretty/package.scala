@@ -246,6 +246,10 @@ package object pretty {
 
         case MemorySize => str("memory.size")
         case MemoryGrow => str("memory.grow")
+        case MemoryFill => str("memory.fill")
+        case MemoryCopy => str("memory.copy")
+        case MemoryInit(idx) => str(s"memory.init $idx")
+        case DataDrop(idx) => str(s"data.drop $idx")
 
         case Nop         => str("nop")
         case Unreachable => str("unreachable")
@@ -324,9 +328,9 @@ package object pretty {
   }
 
   implicit object DataPretty extends Pretty[Data] {
-    def pretty(data: Data): Doc =
-      str("; memory") ++ newline ++ int(data.data) ++ newline ++ str("; offset") ++ newline ++ seq(newline, data.offset) ++ newline ++ str(
-        "; data") ++ str(data.init.toHex)
+    def pretty(data: Data): Doc = ???
+      /*str("; memory") ++ newline ++ int(data.) ++ newline ++ str("; offset") ++ newline ++ seq(newline, data.offset) ++ newline ++ str(
+        "; data") ++ str(data.init.toHex)*/
   }
 
   implicit object SectionPretty extends Pretty[Section] {

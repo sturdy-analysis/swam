@@ -25,6 +25,7 @@ import cats.implicits._
 import fs2.Stream
 import scodec._
 import scodec.bits._
+import swam.syntax.DataMode.{Active, Passive}
 import swam.syntax.ElemMode
 
 import scala.annotation.tailrec
@@ -245,6 +246,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "elem").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
       case MemoryGrow()               => F.pure((r.MemoryGrow, ctx))
+      case MemoryFill()               => F.pure((r.MemoryFill, ctx))
+      case MemoryCopy()               => F.pure((r.MemoryCopy, ctx))
+      case MemoryInit(idx)            => resolveIndex(idx, instr.pos, ctx.data, "data").map(idx => (r.MemoryInit(idx), ctx))
+      case DataDrop(idx)              => resolveIndex(idx, instr.pos, ctx.data, "data").map(idx => (r.DataDrop(idx), ctx))
       case Nop()                      => F.pure((r.Nop, ctx))
       case Unreachable()              => F.pure((r.Unreachable, ctx))
       case Block(label, TypeUse(tpe, params, result), is, endlabel) =>
@@ -466,6 +471,8 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         ctx.copy(tables = ctx.tables :+ Def(id, fld.pos))
       case (ctx, fld @ Elem(id, _, _, _)) =>
         ctx.copy(elems = ctx.elems :+ Def(id, fld.pos))
+      case (ctx, fld @ Data(id, _, _)) =>
+        ctx.copy(data = ctx.data :+ Def(id, fld.pos))
       case (ctx, fld @ Memory(id, _)) =>
         ctx.copy(mems = ctx.mems :+ Def(id, fld.pos))
       case (ctx, fld @ Global(id, _, _)) =>
@@ -658,16 +665,20 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
 
               }
 
-            case Data(midx, offset, data) =>
-              for {
-                midx <- resolveIndex(midx, fld.pos, ctx.mems, "memory")
-                isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
-                (offset, ctx) = isctx
-              } yield Left(
-                (ctx,
-                 fields,
-                 resolved.copy(data = resolved.data :+ r
-                   .Data(midx, offset, BitVector(data)))))
+            case Data(_, data, mode) =>
+              mode match {
+                case swam.text.unresolved.DataMode.Active(memoryIdx, offset) =>
+                  for {
+                    midx <- resolveIndex(memoryIdx, fld.pos, ctx.mems, "memory")
+                    isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
+                    (offset, ctx) = isctx
+                  } yield Left(
+                    (ctx,
+                     fields,
+                     resolved.copy(data = resolved.data :+ r.Data.apply(BitVector(data), Active(midx, offset)))))
+                case swam.text.unresolved.DataMode.Passive() =>
+                  F.pure(Left((ctx, fields, resolved.copy(data = resolved.data :+ r.Data(BitVector(data), Passive)))))
+              }
           }
       }
     }

@@ -253,6 +253,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, v @ RefNull(_)) => refNullTraverse(res, v)
     case (res, v @ RefFunc(_)) => refFuncTraverse(res, v)
     case (res, v @ RefExtern(_)) => refExternTraverse(res, v)
+    case (res, _ @ RefIsNull) => refIsNullTraverse(res, RefIsNull)
 
   }
   val i32ConstTraverse: (Res, i32.Const) => F[Res] = fst
@@ -439,6 +440,10 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val refExternTraverse: (Res, RefExtern) => F[Res] = fst
   val memorySizeTraverse: (Res, MemorySize.type) => F[Res] = fst
   val memoryGrowTraverse: (Res, MemoryGrow.type) => F[Res] = fst
+  val memoryFillTraverse: (Res, MemoryFill.type) => F[Res] = fst
+  val memoryCopyTraverse: (Res, MemoryCopy.type) => F[Res] = fst
+  val memoryInitTraverse: (Res, MemoryInit) => F[Res] = fst
+  val dataDropTraverse: (Res, DataDrop) => F[Res] = fst
   val nopTraverse: (Res, Nop.type) => F[Res] = fst
   val unreachableTraverse: (Res, Unreachable.type) => F[Res] = fst
   val blockTraverse: (Res, Block) => F[Res] = fst
@@ -474,6 +479,10 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ VarInst(_)         => varInstTraverse(zero, inst)
     case MemorySize                => memorySizeTraverse(zero, MemorySize)
     case MemoryGrow                => memoryGrowTraverse(zero, MemoryGrow)
+    case MemoryFill                => memoryFillTraverse(zero, MemoryFill)
+    case MemoryCopy                => memoryCopyTraverse(zero, MemoryCopy)
+    case inst @ MemoryInit(_)          => memoryInitTraverse(zero, inst)
+    case inst @ DataDrop(_)            => dataDropTraverse(zero, inst)
     case Nop                       => nopTraverse(zero, Nop)
     case Unreachable               => unreachableTraverse(zero, Unreachable)
     case inst @ Block(_, _)        => blockTraverse(zero, inst)

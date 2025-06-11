@@ -321,6 +321,10 @@ package object pretty {
 
         case MemorySize() => str("memory.size")
         case MemoryGrow() => str("memory.grow")
+        case MemoryFill() => str("memory.fill")
+        case MemoryCopy() => str("memory.copy")
+        case MemoryInit(idx) => group(nest(2, str("memory.init") ++ idx.pretty))
+        case DataDrop(idx) => group(nest(2, str("data.drop") ++ idx.pretty))
 
         case Nop()         => str("nop")
         case Unreachable() => str("unreachable")
@@ -521,22 +525,22 @@ package object pretty {
             nest(2, str("(export") ++ line ++ str("\"") ++ str(name) ++ str("\"") ++ line ++ desc.pretty) ++ str(")"))
         case StartFunc(idx) =>
           str("(start ") ++ idx.pretty ++ str(")")
-        case Elem(_, reftype, init, mode) =>
-          group(
+        case Elem(_, reftype, init, mode) => ???
+          /*group(
             nest(2,
                  //str("(elem") ++ mode.table.pretty ++ line ++ group(
               str("(elem") ++ line ++ group(
                 nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ str(
                   // nest(2, str("(offset") ++ line) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
               //nest(2, str("(offset") ++ line ++ mode.offset.pretty) ++ str(")")) ++ line ++ seq(line, init)) ++ str(
-              ")")))
-        case Data(mem, offset, init) =>
-          group(
+              ")")))*/
+        case Data(mem, offset, init) => ???
+          /*group(
             nest(
               2,
               str("(data") ++ mem.pretty ++ line ++ group(nest(2, str("(offset") ++ line ++ offset.pretty) ++ str(")")) ++ line ++ str(
                 "\"\\") ++ seq(str("\\"), init.toIndexedSeq.map(b => str(f"$b%02x")))
-            ) ++ str("\"") ++ str(")"))
+            ) ++ str("\"") ++ str(")"))*/
       }
   }
 

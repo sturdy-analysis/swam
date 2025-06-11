@@ -51,6 +51,7 @@ class SectionTraverser[F[_], Res](implicit F: Applicative[F]) {
     case sec @ Section.Code(_)      => codeTraverse(outer, sec)
     case sec @ Section.Datas(_)     => datasTraverse(outer, sec)
     case sec @ Section.Custom(_, _) => customTraverse(outer, sec)
+    case _ @ Section.DataCount(_) => F.pure(outer)
   }
 
 }

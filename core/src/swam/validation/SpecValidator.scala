@@ -21,6 +21,7 @@ import cats._
 import cats.implicits._
 import fs2._
 import swam.NumType.I32
+import swam.syntax.DataMode.{Active, Passive}
 import swam.syntax._
 import swam.traversal._
 
@@ -269,16 +270,16 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val tableInitTraverse = {
-      case (ctx, TableInit(x, e)) =>
-        ctx.tables.lift(x) match {
-          case Some(TableType(reftype, limits)) =>
+      case (ctx, TableInit(x, _)) =>
+        ctx.elems.lift(x) match {
+          case Some(ElemType(reftype, _)) =>
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
               case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
             }
-          case None => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
-          //  F.raiseError(new ValidationException(s"unknown table $x."))
+          case None =>
+            F.raiseError(new ValidationException(s"unknown elem $x."))
         }
     }
 
@@ -388,6 +389,55 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case Some(_) => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(NumType.I32)
           case None =>
             F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val memoryFillTraverse = {
+      case (ctx, MemoryFill) =>
+        ctx.mems.lift(0) match {
+          case Some(_) => for {
+            ctx <- ctx.pop(NumType.I32)
+            ctx <- ctx.pop(NumType.I32)
+            ctx <- ctx.pop(NumType.I32)
+          } yield ctx
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val memoryCopyTraverse = {
+      case (ctx, MemoryCopy) =>
+        ctx.mems.lift(0) match {
+          case Some(_) => for {
+            ctx <- ctx.pop(NumType.I32)
+            ctx <- ctx.pop(NumType.I32)
+            ctx <- ctx.pop(NumType.I32)
+          } yield ctx
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val memoryInitTraverse = {
+      case (ctx, MemoryInit(x)) =>
+        ctx.mems.lift(x) match {
+          case Some(_) => for {
+            ctx <- ctx.pop(NumType.I32)
+            ctx <- ctx.pop(NumType.I32)
+            ctx <- ctx.pop(NumType.I32)
+          } yield ctx
+          case None =>
+            F.raiseError(new ValidationException(s"unknown memory $x."))
+        }
+    }
+
+    override val dataDropTraverse = {
+      case (ctx, DataDrop(x)) =>
+        ctx.datas.lift(x) match {
+          case Some(DataType(_)) =>
+            F.pure(ctx)
+          case None =>
+            F.raiseError(new ValidationException(s"unknown data segment $x."))
         }
     }
 
@@ -604,17 +654,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       F.pure(())
 
     def validateData(data: Data, ctx: Ctx): F[Unit] = {
-      val Data(d, offset, init) = data
-      ctx.mems.lift(d) match {
-        case Some(_) =>
-          for {
-            _ <- validateConst(offset, ctx)
-            ctx1 <- validateExpr(ctx, offset)
-            ctx1 <- ctx1.pop(NumType.I32)
-            _ <- ctx1.emptyOperands
-          } yield ()
-        case None =>
-          F.raiseError(new ValidationException(s"unknown mem $d."))
+      val Data(_, mode) = data
+      mode match {
+        case DataMode.Active(memIdx, offset) =>
+          ctx.mems.lift(memIdx) match {
+            case Some(_) =>
+              for {
+                _ <- validateInitExpr(offset, ctx, NumType.I32)
+              } yield ()
+            case None =>
+              F.raiseError(new ValidationException(s"unknown memory $memIdx."))
+          }
+        case DataMode.Passive =>
+          F.pure(())
       }
     }
 

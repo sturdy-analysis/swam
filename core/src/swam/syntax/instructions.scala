@@ -155,6 +155,13 @@ object MemoryInst {
     Some(inst.align -> inst.offset)
 }
 
+sealed abstract class MemoryMiscOp(index: Byte) extends Miscop(index)
+
+object MemoryMiscOp {
+  def unapply(op: MemoryMiscOp): Option[Byte] =
+    Some(op.index)
+}
+
 /** A memory loading instruction.
   *
   * @group Category
@@ -490,6 +497,10 @@ case class GlobalSet(idx: LocalIdx) extends VarInst(OpCode.GlobalSet)
 
 case object MemorySize extends Inst(OpCode.MemorySize)
 case object MemoryGrow extends Inst(OpCode.MemoryGrow)
+case object MemoryFill extends MemoryMiscOp(0x0a)
+case object MemoryCopy extends MemoryMiscOp(0x0b)
+case class MemoryInit(idx: DataIdx) extends MemoryMiscOp(0x08)
+case class DataDrop(idx: DataIdx) extends MemoryMiscOp(0x09)
 
 case object Nop extends Inst(OpCode.Nop)
 case object Unreachable extends Inst(OpCode.Unreachable)
