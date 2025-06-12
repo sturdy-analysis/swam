@@ -19,16 +19,16 @@ package validation
 
 import cats._
 import cats.implicits._
-import swam.syntax.Export
+import swam.syntax.{Data, Elem, Export}
 
 /** A validation context, used when performing module and instruction validation.
   */
 case class Context[F[_]](types: Vector[FuncType],
                          funcs: Vector[FuncType],
                          tables: Vector[TableType],
-                         elems: Vector[ElemType],
+                         elems: Vector[Elem],
                          mems: Vector[MemType],
-                         datas: Vector[DataType],
+                         datas: Vector[Data],
                          globals: Vector[GlobalType],
                          locals: Vector[ValType],
                          labels: Vector[ResultType],
@@ -46,8 +46,14 @@ case class Context[F[_]](types: Vector[FuncType],
   def withTables(tps: Vector[TableType]): Context[F] =
     copy(tables = tps ++ tables)
 
+  def withElems(tps: Vector[Elem]): Context[F] =
+    copy(elems = tps ++ elems)
+
   def withMems(tps: Vector[MemType]): Context[F] =
     copy(mems = tps ++ mems)
+
+  def withDatas(tps: Vector[Data]): Context[F] =
+    copy(datas = tps ++ datas)
 
   def withGlobals(tps: Vector[GlobalType]): Context[F] =
     copy(globals = tps ++ globals)

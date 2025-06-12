@@ -33,7 +33,8 @@ package object syntax {
     Vector.empty[Data],
     Option.empty[FuncIdx],
     Vector.empty[Import],
-    Vector.empty[Export]
+    Vector.empty[Export],
+    Option.empty[Int]
   )
 
   type Expr = Vector[Inst]

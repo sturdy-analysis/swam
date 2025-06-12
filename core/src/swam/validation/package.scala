@@ -17,6 +17,7 @@
 package swam
 
 import cats._
+import swam.syntax.{Elem, Data}
 
 package object validation {
 
@@ -25,9 +26,9 @@ package object validation {
       Vector.empty[FuncType],
       Vector.empty[FuncType],
       Vector.empty[TableType],
-      Vector.empty[ElemType],
+      Vector.empty[Elem],
       Vector.empty[MemType],
-      Vector.empty[DataType],
+      Vector.empty[Data],
       Vector.empty[GlobalType],
       Vector.empty[ValType],
       Vector.empty[ResultType],

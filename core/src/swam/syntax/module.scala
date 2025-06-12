@@ -26,7 +26,8 @@ case class Module(types: Vector[FuncType],
                   data: Vector[Data],
                   start: Option[FuncIdx],
                   imports: Vector[Import],
-                  exports: Vector[Export]) {
+                  exports: Vector[Export],
+                  dataCount: Option[Int]) {
 
   object imported {
 
@@ -61,7 +62,8 @@ object Module {
            Vector.empty,
            None,
            Vector.empty,
-           Vector.empty)
+           Vector.empty,
+           None)
 }
 
 case class Func(tpe: TypeIdx, locals: Vector[ValType], body: Expr)

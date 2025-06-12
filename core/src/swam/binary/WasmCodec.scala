@@ -135,9 +135,9 @@ object WasmCodec extends InstCodec {
     variableSizeBytes(varuint32, vectorOfN(varuint32,
       discriminated[Data]
         .by(varuint32)
-        .|(0) { case a: Data.Active => (a.memory, a.offset, a.init) }(Function.tupled(Data.Active.apply))(dataActive)
-        .|(1) { case a: Data.ActiveLegacy => (a.offset, a.init) }(Data.ActiveLegacy.apply)(dataActiveLegacy)
-        .|(2) { case p: Data.Passive => p.init }(Data.Passive.apply)(dataPassive)
+        .|(0) { case a: Data.ActiveLegacy => (a.offset, a.init) }(Data.ActiveLegacy.apply)(dataActiveLegacy)
+        .|(1) { case p: Data.Passive => p.init }(Data.Passive.apply)(dataPassive)
+        .|(2) { case a: Data.Active => (a.memory, a.offset, a.init) }(Function.tupled(Data.Active.apply))(dataActive)
     ))
 
   val start: Codec[FuncIdx] =

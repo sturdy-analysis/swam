@@ -16,8 +16,6 @@
 
 package swam
 
-import scodec.bits.BitVector
-
 sealed trait Type {
 
   def <:<(that: Type): Boolean
@@ -104,28 +102,11 @@ case class MemType(limits: Limits) extends Type {
     }
 }
 
-case class DataType(init: BitVector) extends Type {
-  def <:<(that: Type): Boolean =
-    that match {
-      case DataType(init1) => init.size == init1.size && init == init1
-      case _               => false
-    }
-}
-
 case class TableType(referencetype: ReferenceType, limits: Limits) extends Type {
   def <:<(that: Type): Boolean =
     that match {
       case TableType(referencetype1, limits1) => referencetype <:< referencetype1 && limits <:< limits1
       case _                             => false
-    }
-}
-
-case class ElemType(referencetype: ReferenceType, init: Vector[ValType]) extends Type {
-  def <:<(that: Type): Boolean =
-    that match {
-      case ElemType(referencetype1, init1) =>
-        referencetype <:< referencetype1 && init.size == init1.size && init.zip(init1).forall(ts => ts._1 <:< ts._2)
-      case _ => false
     }
 }
 

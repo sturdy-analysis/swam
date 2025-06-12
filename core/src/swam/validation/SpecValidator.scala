@@ -272,7 +272,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val tableInitTraverse = {
       case (ctx, TableInit(x, _)) =>
         ctx.elems.lift(x) match {
-          case Some(ElemType(reftype, _)) =>
+          case Some(Elem(reftype, _, _)) =>
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
@@ -434,7 +434,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val dataDropTraverse = {
       case (ctx, DataDrop(x)) =>
         ctx.datas.lift(x) match {
-          case Some(DataType(_)) =>
+          case Some(Data(_, _)) =>
             F.pure(ctx)
           case None =>
             F.raiseError(new ValidationException(s"unknown data segment $x."))
@@ -814,7 +814,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             _ <- validateElemType(reftype)
             _ <- ctx.tables.lift(table) match {
               case Some(_) => init.toList.traverse_(expr => validateInitExpr(expr = expr, ctx = ctx, expectedType = reftype))
-              case None    => F.raiseError(new ValidationException(s"unknown table $table."))
+              case None    => F.raiseError(new ValidationException(s"unknown table $table"))
             }
           } yield ()
 
@@ -885,6 +885,12 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
     }
 
+    override val elementsTraverse = {
+      case ((idx, tpes, imports, codes, ctx), sec @ Section.Elements(elems)) =>
+        for (_ <- validateAll(elems, ctx, validateElem))
+          yield (sec.id, tpes, imports, codes, ctx.copy[F](elems = ctx.elems ++ elems))
+    }
+
     override val memoriesTraverse = {
       case ((idx, tpes, imports, codes, ctx), sec @ Section.Memories(mems)) =>
         if (ctx.mems.size + mems.size > 1)
@@ -892,6 +898,12 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         else
           for (_ <- validateAll(mems, validateMemType))
             yield (sec.id, tpes, imports, codes, ctx.copy[F](mems = ctx.mems ++ mems))
+    }
+
+    override val datasTraverse = {
+      case ((idx, tpes, imports, codes, ctx), sec @ Section.Datas(datas)) =>
+        for (_ <- validateAll(datas, ctx, validateData))
+          yield (sec.id, tpes, imports, codes, ctx.copy[F](datas = ctx.datas ++ datas))
     }
 
     override val globalsTraverse = {
@@ -922,12 +934,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           yield (sec.id, tpes, imports, codes, ctx)
     }
 
-    override val elementsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Elements(elem)) =>
-        for (_ <- validateAll(elem, ctx, validateElem))
-          yield (sec.id, tpes, imports, codes, ctx)
-    }
-
     override val codeTraverse = {
       case ((idx, tpes, imports, codes, ctx), sec @ Section.Code(code)) =>
         if (code.size != tpes.size)
@@ -946,12 +952,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           for (_ <- validateAll(funcs, ctx, validateFunction))
             yield (sec.id, tpes, imports, code.size, ctx)
         }
-    }
-
-    override val datasTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Datas(data)) =>
-        for (_ <- validateAll(data, ctx, validateData))
-          yield (sec.id, tpes, imports, codes, ctx)
     }
 
   }

@@ -70,6 +70,8 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
                 Func(typeIdx, locs, code)
             }
             mod.copy(funcs = funcs)
+          case Section.DataCount(count) =>
+            mod.copy(dataCount = Some(count))
           case Section.Datas(data) =>
             mod.copy(data = data)
           case Section.Custom(_, _) =>
