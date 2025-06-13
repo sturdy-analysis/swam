@@ -508,14 +508,15 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
               r.Section.Exports(resolved1.exports)
             ) ++
               Stream.emits(resolved1.start.toSeq.map(r.Section.Start(_))) ++
+              Stream(r.Section.Elements(resolved1.elem)) ++
+              Stream(r.Section.Datas(resolved1.data)) ++
               Stream(
-                r.Section.Elements(resolved1.elem),
                 r.Section.Code(resolved1.funcs.map {
                   case r.Func(_, locals, body) =>
                     r.FuncBody(locals.map(r.LocalEntry(1, _)), body)
-                }),
-                r.Section.Datas(resolved1.data)
+                })
               )
+              ++ (if (resolved1.dataCount.isDefined) Stream(r.Section.DataCount(resolved1.dataCount.get)) else Stream.empty)
               ++ (if (debug) Stream.eval(makeNames(ctx)) else Stream.empty)))
         case (ctx, Seq(fld, fields @ _*), resolved) =>
           fld match {
@@ -639,7 +640,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                       }
                       isctx <- resolveAll(offset, ctx.copy(inFunction = false), debug)
                       (offset, ctx) = isctx
-                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem.apply(reftype, init, ElemMode.Active(tidx, offset)))))
+                    } yield Left((ctx, fields, resolved.copy(elem = resolved.elem :+ r.Elem(reftype, init, ElemMode.Active(tidx, offset)))))
 
 
                 case swam.text.unresolved.ElemMode.Passive() =>
@@ -689,7 +690,9 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       _ <- checkDuplicates(ctx.types, "type")
       _ <- checkDuplicates(ctx.funcs, "function")
       _ <- checkDuplicates(ctx.tables, "table")
+      _ <- checkDuplicates(ctx.elems, "elem")
       _ <- checkDuplicates(ctx.mems, "memory")
+      _ <- checkDuplicates(ctx.data, "data")
       _ <- checkDuplicates(ctx.globals, "global")
       _ <- checkDuplicates(ctx.locals, "local")
       _ <- checkDuplicates(ctx.labels, "label")
@@ -725,7 +728,15 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case (Def(SomeId(n), _), idx) => Some(idx -> n)
       case _                        => None
     }.toMap))
+    val elemNames = Some(ElemNames(ctx.elems.zipWithIndex.flatMap {
+      case (Def(SomeId(n), _), idx) => Some(idx -> n)
+      case _                        => None
+    }.toMap))
     val memNames = Some(MemoryNames(ctx.mems.zipWithIndex.flatMap {
+      case (Def(SomeId(n), _), idx) => Some(idx -> n)
+      case _                        => None
+    }.toMap))
+    val dataNames = Some(DataNames(ctx.data.zipWithIndex.flatMap {
       case (Def(SomeId(n), _), idx) => Some(idx -> n)
       case _                        => None
     }.toMap))

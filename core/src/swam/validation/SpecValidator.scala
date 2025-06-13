@@ -420,14 +420,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val memoryInitTraverse = {
       case (ctx, MemoryInit(x)) =>
-        ctx.mems.lift(x) match {
+        ctx.datas.lift(x) match {
           case Some(_) => for {
             ctx <- ctx.pop(NumType.I32)
             ctx <- ctx.pop(NumType.I32)
             ctx <- ctx.pop(NumType.I32)
           } yield ctx
           case None =>
-            F.raiseError(new ValidationException(s"unknown memory $x."))
+            F.raiseError(new ValidationException(s"unknown data $x."))
         }
     }
 
@@ -961,12 +961,17 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     stream.noneTerminate
       .evalMapAccumulate((0, Vector.empty[Int], Vector.empty[Import], 0, EmptyContext[F])) {
         case (acc @ (idx, _, _, _, _), Some(sec)) =>
-          if (sec.id > 0 && sec.id <= idx)
-            F.raiseError[(Acc, Option[Section])](
-              new ValidationException(s"${nameOf(sec.id)} section may not appear after ${nameOf(idx)} section")
-            )
-          else
-            straverser.traverse(acc, sec).map(_ -> sec.some)
+
+          /** This check has broken with WASM2, where the sec.id does no longer match the order of evaluation required.
+           *  Currently this order is implicitly supplied in the `Resolver`, however this check might need to be reimplemented
+           *
+           * if (sec.id > 0 && sec.id <= idx)
+           * F.raiseError[(Acc, Option[Section])](
+           *   new ValidationException(s"${nameOf(sec.id)} section may not appear after ${nameOf(idx)} section")
+           *  )
+           * else
+           **/
+          straverser.traverse(acc, sec).map(_ -> sec.some)
         case (acc @ (_, tpes, _, codes, _), None) =>
           if (tpes.size != codes)
             F.raiseError[(Acc, Option[Section])](

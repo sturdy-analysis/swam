@@ -53,7 +53,7 @@ case class ResolverContext(name: Id = NoId,
       this
 
   def isEmpty: Boolean =
-    types.isEmpty && funcs.isEmpty && tables.isEmpty && mems.isEmpty && globals.isEmpty && locals.isEmpty && labels.isEmpty && typedefs.isEmpty
+    types.isEmpty && funcs.isEmpty && tables.isEmpty && elems.isEmpty && mems.isEmpty && data.isEmpty && globals.isEmpty && locals.isEmpty && labels.isEmpty && typedefs.isEmpty
 
   def pushLabel(lbl: Id, pos: Int, debug: Boolean): ResolverContext = {
     val labelNames1 =

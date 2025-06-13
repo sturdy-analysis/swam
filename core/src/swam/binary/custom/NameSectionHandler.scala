@@ -30,7 +30,9 @@ case class LocalNames(names: Map[Int, Map[Int, String]]) extends NameSubsection
 case class LabelNames(names: Map[Int, Map[Int, String]]) extends NameSubsection
 case class TypeNames(names: Map[Int, String]) extends NameSubsection
 case class TableNames(names: Map[Int, String]) extends NameSubsection
+case class ElemNames(names: Map[Int, String]) extends NameSubsection
 case class MemoryNames(names: Map[Int, String]) extends NameSubsection
+case class DataNames(names: Map[Int, String]) extends NameSubsection
 case class GlobalNames(names: Map[Int, String]) extends NameSubsection
 
 /** Handles the custom name section as defined in the specification.

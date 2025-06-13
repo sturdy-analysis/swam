@@ -60,6 +60,8 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
             mod.copy(start = Some(start))
           case Section.Elements(elem) =>
             mod.copy(elem = elem)
+          case Section.Datas(data) =>
+            mod.copy(data = data)
           case Section.Code(code) =>
             val funcs = code.zip(mod.funcs).map {
               case (FuncBody(locals, code), Func(typeIdx, _, _)) =>
@@ -72,8 +74,6 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
             mod.copy(funcs = funcs)
           case Section.DataCount(count) =>
             mod.copy(dataCount = Some(count))
-          case Section.Datas(data) =>
-            mod.copy(data = data)
           case Section.Custom(_, _) =>
             // ignore the custom sections
             mod
