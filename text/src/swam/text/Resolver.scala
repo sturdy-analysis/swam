@@ -243,7 +243,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case RefIsNull()                => F.pure((r.RefIsNull, ctx))
       case RefFunc(idx) => resolveIndex(idx, instr.pos, ctx.funcs, "function").map(idx => (r.RefFunc(idx), ctx))
       case RefExtern(idx) => resolveIndex(idx, instr.pos, ctx.tables, "ref").map(idx => (r.RefExtern(idx), ctx))
-      case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.locals, "elem").map(idx => (r.ElemDrop(idx), ctx))
+      case ElemDrop(idx) => resolveIndex(idx, instr.pos, ctx.elems, "elem").map(idx => (r.ElemDrop(idx), ctx))
       case MemorySize()               => F.pure((r.MemorySize, ctx))
       case MemoryGrow()               => F.pure((r.MemoryGrow, ctx))
       case MemoryFill()               => F.pure((r.MemoryFill, ctx))
