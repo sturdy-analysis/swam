@@ -310,11 +310,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val refIsNullTraverse = {
       case (ctx, RefIsNull) =>
-       // for (ctx <- ctx.pop(RefType)) yield ctx.push(NumType.I32)
-        for ((op, ctx) <- ctx.pop) yield op.toString match {
-          case "FuncRef" => ctx.push(NumType.I32)
-          case "ExternRef" => ctx.push(NumType.I32)
-         // case _ => F.raiseError(new ValidationException(s"expected RefType but got $op"))
+        for ((op, ctx) <- ctx.pop) yield op match {
+          case Val(ReferenceType.FuncRef) => ctx.push(NumType.I32)
+          case Val(ReferenceType.ExternRef) => ctx.push(NumType.I32)
+          case Unknown if ctx.unreachable => ctx.push(NumType.I32)
         }
     }
 
@@ -606,6 +605,11 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.labels.lift(lbl) match {
           case rt @ Some(ResultType(tpes)) =>
             if (table.forall(ctx.labels.lift(_) == rt))
+              for {
+                ctx <- ctx.pop(NumType.I32)
+                ctx <- ctx.pop(tpes)
+              } yield ctx.markUnreachable
+            else if (ctx.unreachable)
               for {
                 ctx <- ctx.pop(NumType.I32)
                 ctx <- ctx.pop(tpes)
