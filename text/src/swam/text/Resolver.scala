@@ -217,7 +217,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case f64.Load(align, offset)    => F.pure((r.f64.Load(align, offset), ctx))
       case f64.Store(align, offset)   => F.pure((r.f64.Store(align, offset), ctx))
       case Drop()                     => F.pure((r.Drop, ctx))
-      case Select()                   => F.pure((r.Select, ctx))
+      case Select(returns)            => if (returns.isEmpty) F.pure((r.Select, ctx)) else F.pure((r.SelectReturns(returns), ctx))
       case LocalGet(idx)              => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.LocalGet(idx), ctx))
       case LocalSet(idx)              => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.LocalSet(idx), ctx))
       case LocalTee(idx)              => resolveIndex(idx, instr.pos, ctx.locals, "local").map(idx => (r.LocalTee(idx), ctx))

@@ -58,7 +58,7 @@ object Types {
             .map(_.map(NoId -> _)) ~ ")")
       ).rep.map(_.flatten.toVector))
 
-  private def results[_: P]: P[Vector[ValType]] =
+  def results[_: P]: P[Vector[ValType]] =
     P(
       ("(" ~ word("result") ~/ valtype.rep ~ ")").rep
         .map(_.flatten.toVector)

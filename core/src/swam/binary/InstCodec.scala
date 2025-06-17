@@ -121,6 +121,8 @@ trait InstCodec extends TypeCodec {
               Attempt.successful(DecodeResult(Drop, remainder))
             case OpCode.Select =>
               Attempt.successful(DecodeResult(Select, remainder))
+            case OpCode.SelectReturns =>
+              vectorOfN(varuint32, valType).decode(remainder).map(_.map(SelectReturns))
             case OpCode.LocalGet =>
               varuint32.decode(remainder).map(_.map(LocalGet))
             case OpCode.LocalSet =>
@@ -495,6 +497,10 @@ trait InstCodec extends TypeCodec {
         case Drop => Attempt.successful(BitVector.fromByte(OpCode.Drop.toByte))
         case Select =>
           Attempt.successful(BitVector.fromByte(OpCode.Select.toByte))
+        case SelectReturns(tpes) =>
+          vectorOfN(varuint32, valType)
+            .encode(tpes)
+            .map(BitVector.fromByte(OpCode.SelectReturns.toByte) ++ _)
         case LocalGet(idx) =>
           varuint32.encode(idx).map(BitVector.fromByte(inst.opcode.toByte) ++ _)
         case LocalSet(idx) =>

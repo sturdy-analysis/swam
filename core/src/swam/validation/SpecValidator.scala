@@ -133,6 +133,18 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         } yield ctx.push(t)
     }
 
+    override val selectReturnsTraverse = {
+      case (ctx, SelectReturns(t)) =>
+        if (t.length != 1) {
+          F.raiseError(new ValidationException(s"select must return exactly one value, but got ${t.length}."))
+        }
+        for {
+          ctx <- ctx.pop(NumType.I32)
+          ctx <- ctx.pop(t.head)
+          ctx <- ctx.pop(t.head)
+        } yield ctx.push(t.head)
+    }
+
     override val localGetTraverse = {
       case (ctx, LocalGet(x)) =>
         ctx.locals.lift(x) match {

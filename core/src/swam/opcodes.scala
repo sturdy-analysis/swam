@@ -35,6 +35,7 @@ object OpCode {
   // reserved 0x12-0x19
   final val Drop = 0x1a
   final val Select = 0x1b
+  final val SelectReturns = 0x1c
   // reserved 0x1c-0x1f
   final val LocalGet = 0x20
   final val LocalSet = 0x21

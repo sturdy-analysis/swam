@@ -421,6 +421,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val f64StoreTraverse: (Res, f64.Store) => F[Res] = fst
   val dropTraverse: (Res, Drop.type) => F[Res] = fst
   val selectTraverse: (Res, Select.type) => F[Res] = fst
+  val selectReturnsTraverse: (Res, SelectReturns) => F[Res] = fst
   val localGetTraverse: (Res, LocalGet) => F[Res] = fst
   val localSetTraverse: (Res, LocalSet) => F[Res] = fst
   val localTeeTraverse: (Res, LocalTee) => F[Res] = fst
@@ -476,6 +477,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ ReferenceInst(_)   => referenceInstTraverse(zero, inst)
     case Drop                      => dropTraverse(zero, Drop)
     case Select                    => selectTraverse(zero, Select)
+    case inst @ SelectReturns(_)   => selectReturnsTraverse(zero, inst)
     case inst @ VarInst(_)         => varInstTraverse(zero, inst)
     case MemorySize                => memorySizeTraverse(zero, MemorySize)
     case MemoryGrow                => memoryGrowTraverse(zero, MemoryGrow)

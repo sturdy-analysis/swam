@@ -488,6 +488,7 @@ object f64 {
 
 case object Drop extends Inst(OpCode.Drop)
 case object Select extends Inst(OpCode.Select)
+case class SelectReturns(results: Vector[ValType]) extends Inst(OpCode.SelectReturns)
 
 case class LocalGet(idx: LocalIdx) extends VarInst(OpCode.LocalGet)
 case class LocalSet(idx: LocalIdx) extends VarInst(OpCode.LocalSet)

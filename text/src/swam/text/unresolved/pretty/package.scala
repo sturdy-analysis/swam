@@ -311,7 +311,7 @@ package object pretty {
         case f64.Store(align, offset) => group(nest(2, str("f64.store") ++ memarg(align, offset, 4)))
 
         case Drop()   => str("drop")
-        case Select() => str("select")
+        case Select(returns) => ???
 
         case LocalGet(idx)  => nest(2, str("local.get") ++ idx.pretty)
         case LocalSet(idx)  => nest(2, str("local.set") ++ idx.pretty)

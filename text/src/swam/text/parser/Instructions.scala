@@ -55,7 +55,6 @@ object Instructions {
         "nop",
         "return",
         "drop",
-        "select",
         "memory.size",
         "memory.grow",
         "memory.fill",
@@ -197,7 +196,6 @@ object Instructions {
         "f32.reinterpret_i32",
         "f64.reinterpret_i64",
         "ref.is_null",
-      //  "table.get",
       ) ~~ !idchar).!.map(instrmap(_))
 
   private val instrmap = Map(
@@ -205,7 +203,6 @@ object Instructions {
     "nop" -> Nop() _,
     "return" -> Return() _,
     "drop" -> Drop() _,
-    "select" -> Select() _,
     "memory.size" -> MemorySize() _,
     "memory.grow" -> MemoryGrow() _,
     "memory.fill" -> MemoryFill() _,
@@ -362,7 +359,7 @@ object Instructions {
         | word("local.tee") ~/ index.map(LocalTee(_) _)
         | word("global.get") ~/ index.map(GlobalGet(_) _)
         | word("global.set") ~/ index.map(GlobalSet(_) _)
-        | word("table.get") ~/ optionalIndex.map(TableGet(_) _) //| TableGet(Left(0)) _
+        | word("table.get") ~/ optionalIndex.map(TableGet(_) _)
         | word("table.set") ~/ optionalIndex.map(TableSet(_) _)
         | word("table.size") ~/ optionalIndex.map(TableSize(_) _)
         | word("table.grow") ~/ optionalIndex.map(TableGrow(_) _)
@@ -380,6 +377,7 @@ object Instructions {
         }
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("ref.extern") ~/ index.map(RefExtern(_) _)
+        | word ("select") ~/ results.map(Select(_) _)
         | word("elem.drop") ~/ index.map(ElemDrop(_) _)
         | word("memory.init") ~/ index.map(MemoryInit(_) _)
         | word("data.drop") ~/ index.map(DataDrop(_) _)

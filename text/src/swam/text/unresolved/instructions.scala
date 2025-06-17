@@ -332,7 +332,7 @@ object f64 {
 }
 
 case class Drop()(val pos: Int) extends Inst
-case class Select()(val pos: Int) extends Inst
+case class Select(results: Vector[ValType])(val pos: Int) extends Inst
 
 case class LocalGet(idx: Index)(val pos: Int) extends Inst
 case class LocalSet(idx: Index)(val pos: Int) extends Inst
