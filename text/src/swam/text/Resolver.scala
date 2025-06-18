@@ -512,7 +512,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
               Stream(r.Section.Datas(resolved1.data)) ++
               Stream(
                 r.Section.Code(resolved1.funcs.map {
-                  case r.Func(_, locals, body) =>
+                  case r.Func(_, _, locals, body) =>
                     r.FuncBody(locals.map(r.LocalEntry(1, _)), body)
                 })
               )
@@ -560,9 +560,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                 F.raiseError(new ResolutionException("imports are not allowed after definitions", Seq(fld.pos)))
             case Type(_, _, ft) =>
               F.pure(Left((ctx, fields, resolved.copy(types = resolved.types :+ ft))))
-            case Function(_, TypeUse(tpe, params, results), locals, insts) =>
+            case Function(id, TypeUse(tpe, params, results), locals, insts) =>
               for {
-                (idx, ctx1) <- resolveTypeUse(tpe, params, results, ctx, fld.pos)
+                (typeIdx, ctx1) <- resolveTypeUse(tpe, params, results, ctx, fld.pos)
+                idx <- resolveIndex(Right(id), fld.pos, ctx.funcs, "function")
                 ctx2 = ctx
                   .copy(
                     typedefs = ctx.typedefs ++ ctx1.typedefs,
@@ -575,8 +576,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
               } yield Left(
                 (ctx3.copy(locals = Vector.empty).noImport.withLocalNames(ctx2.locals, debug),
                  fields,
-                 resolved.copy(funcs = resolved.funcs :+ r
-                   .Func(idx, locals.map(_.tpe).toVector, insts))))
+                 resolved.copy(funcs = resolved.funcs :+ r.Func(idx, typeIdx, locals.map(_.tpe).toVector, insts))))
             case Table(_, tt) =>
               F.pure(Left((ctx.noImport, fields, resolved.copy(tables = resolved.tables :+ tt))))
             case Memory(_, mt) =>

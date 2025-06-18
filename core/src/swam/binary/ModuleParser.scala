@@ -47,7 +47,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
           case Section.Imports(imports) =>
             mod.copy(imports = imports)
           case Section.Functions(tpes) =>
-            mod.copy(funcs = tpes.map(ix => Func(ix, null, null)))
+            mod.copy(funcs = tpes.zipWithIndex.map { case (typeIdx, idx) => Func(idx, typeIdx, null, null) })
           case Section.Tables(tables) =>
             mod.copy(tables = tables)
           case Section.Memories(mems) =>
@@ -64,12 +64,12 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
             mod.copy(data = data)
           case Section.Code(code) =>
             val funcs = code.zip(mod.funcs).map {
-              case (FuncBody(locals, code), Func(typeIdx, _, _)) =>
+              case (FuncBody(locals, code), Func(idx, typeIdx, _, _)) =>
                 val locs = locals.flatMap {
                   case LocalEntry(count, tpe) =>
                     Vector.fill(count)(tpe)
                 }
-                Func(typeIdx, locs, code)
+                Func(idx, typeIdx, locs, code)
             }
             mod.copy(funcs = funcs)
           case Section.DataCount(count) =>

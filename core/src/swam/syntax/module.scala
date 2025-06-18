@@ -66,4 +66,4 @@ object Module {
            None)
 }
 
-case class Func(tpe: TypeIdx, locals: Vector[ValType], body: Expr)
+case class Func(idx: FuncIdx, tpe: TypeIdx, locals: Vector[ValType], body: Expr)

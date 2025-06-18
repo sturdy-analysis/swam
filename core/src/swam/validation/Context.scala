@@ -30,12 +30,21 @@ case class Context[F[_]](types: Vector[FuncType],
                          mems: Vector[MemType],
                          datas: Vector[Data],
                          globals: Vector[GlobalType],
+                         importedGlobals: Vector[GlobalType],
                          locals: Vector[ValType],
                          labels: Vector[ResultType],
                          ret: Option[ResultType],
                          operands: List[OperandType],
                          unreachable: Boolean,
-                         parent: Option[Context[F]])(implicit F: MonadError[F, Throwable]) {
+                         parent: Option[Context[F]],
+                         excludedFuncs: Set[FuncIdx])(implicit F: MonadError[F, Throwable]) {
+
+  def liftFuncWithExclusion(idx: FuncIdx): Option[FuncType] =
+    if (excludedFuncs.contains(idx)) {
+      None
+    } else {
+      funcs.lift(idx)
+    }
 
   def withTypes(tps: Vector[FuncType]): Context[F] =
     copy(types = tps ++ types)

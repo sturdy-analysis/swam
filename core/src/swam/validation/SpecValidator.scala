@@ -20,8 +20,8 @@ package validation
 import cats._
 import cats.implicits._
 import fs2._
+import swam.NumType
 import swam.NumType.I32
-import swam.syntax.DataMode.{Active, Passive}
 import swam.syntax._
 import swam.traversal._
 
@@ -129,6 +129,12 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           ctx <- ctx.pop(NumType.I32)
           ctx <- ctx.pop
           (t, ctxb) = ctx
+          _ <- t match {
+            case Val(_: NumType) => F.unit
+            case Unknown if ctxb.unreachable => F.unit
+            case _ =>
+              F.raiseError(new ValidationException(s"select must return a numeric type, but got $t."))
+          }
           ctx <- ctxb.pop(t)
         } yield ctx.push(t)
     }
@@ -196,10 +202,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val tableGetTraverse = {
       case (ctx, TableGet(x)) =>
         ctx.tables.lift(x) match {
-          case Some(TableType(reftype, limits)) => reftype match {
+          case Some(TableType(reftype, _)) => reftype match {
             case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.FuncRef)
             case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.ExternRef)
-            case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+            case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
           }
           case None =>
             F.raiseError(new ValidationException(s"unknown table $x."))
@@ -211,10 +217,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.tables.lift(x) match {
           case Some(TableType(reftype, limits)) =>
             reftype match {
-            case ReferenceType.FuncRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
-            case ReferenceType.ExternRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
-            case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
-          }
+              case ReferenceType.FuncRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case ReferenceType.ExternRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
+            }
           case None =>
             F.raiseError(new ValidationException(s"unknown table $x."))
         }
@@ -223,10 +229,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val tableSizeTraverse = {
       case (ctx, TableSize(x)) =>
         ctx.tables.lift(x) match {
-          case Some(TableType(reftype, limits)) => reftype match {
+          case Some(TableType(reftype, _)) => reftype match {
             case ReferenceType.FuncRef => F.pure(ctx.push(I32))
             case ReferenceType.ExternRef => F.pure(ctx.push(I32))
-            case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+            case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
           }
           case None =>
             F.raiseError(new ValidationException(s"unknown table $x."))
@@ -236,11 +242,11 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val tableGrowTraverse = {
       case (ctx, TableGrow(x)) =>
         ctx.tables.lift(x) match {
-          case Some(TableType(reftype, limits)) =>
+          case Some(TableType(reftype, _)) =>
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
-              case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+              case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
             }
           case None =>
             F.raiseError(new ValidationException(s"unknown table $x."))
@@ -254,7 +260,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
-              case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+              case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
             }
           case None =>
             F.raiseError(new ValidationException(s"unknown table $x."))
@@ -264,39 +270,49 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val tableCopyTraverse = {
       case (ctx, TableCopy(x, y)) =>
         ctx.tables.lift(x) match {
-          case Some(TableType(reftypeX, limitsX)) =>
+          case Some(TableType(reftypeX, _)) =>
             ctx.tables.lift(y) match {
-              case Some(TableType(reftypeY, limitsY)) => {
-                reftypeX match {
-                  case reftypeY => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
-                 // case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
-                 // case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
-                  case _ => F.raiseError(new ValidationException(s"no FuncRef $reftypeX."))
+              case Some(TableType(reftypeY, _)) =>
+                if (reftypeX != reftypeY)
+                  F.raiseError(new ValidationException(s"table $x has type $reftypeX, but table $y has type $reftypeY."))
+                else {
+                  for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
                 }
-              }
+              case None =>
+                F.raiseError(new ValidationException(s"unknown table $y."))
             }
-
           case None =>
             F.raiseError(new ValidationException(s"unknown table $x."))
         }
     }
 
     override val tableInitTraverse = {
-      case (ctx, TableInit(x, _)) =>
-        ctx.elems.lift(x) match {
+      case (ctx, TableInit(tabIdx, elemIdx)) =>
+        ctx.elems.lift(elemIdx) match {
           case Some(Elem(reftype, _, _)) =>
-            reftype match {
-              case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
-              case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
-              case _ => F.raiseError(new ValidationException(s"no FuncRef $reftype."))
+            ctx.tables.lift(tabIdx) match {
+              case Some(TableType(reftypeTab, _)) =>
+                if (reftypeTab != reftype) {
+                  F.raiseError(new ValidationException(s"table $tabIdx has type $reftypeTab, but elem segment $elemIdx has type $reftype."))
+                } else {
+                  for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(NumType.I32)) yield ctx
+                }
+              case None =>
+                F.raiseError(new ValidationException(s"unknown table $tabIdx."))
             }
           case None =>
-            F.raiseError(new ValidationException(s"unknown elem $x."))
+            F.raiseError(new ValidationException(s"unknown elem $elemIdx."))
         }
     }
 
     override val elemDropTraverse = {
-      case (ctx, ElemDrop(x)) => F.pure(ctx)
+      case (ctx, ElemDrop(x)) =>
+        ctx.elems.lift(x) match {
+          case Some(Elem(_, _, _)) =>
+            F.pure(ctx)
+          case None =>
+            F.raiseError(new ValidationException(s"unknown elem segment $x."))
+        }
     }
 
     override val refNullTraverse = {
@@ -304,22 +320,27 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         x match {
           case ReferenceType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
           case ReferenceType.ExternRef => F.pure(ctx.push(ReferenceType.ExternRef))
-          case _ =>  F.raiseError(new ValidationException(s"expected ReferenceType but got $x."))
+          case _ => F.raiseError(new ValidationException(s"expected ReferenceType but got $x."))
         }
     }
 
     override val refIsNullTraverse = {
       case (ctx, RefIsNull) =>
-        for ((op, ctx) <- ctx.pop) yield op match {
-          case Val(ReferenceType.FuncRef) => ctx.push(NumType.I32)
-          case Val(ReferenceType.ExternRef) => ctx.push(NumType.I32)
-          case Unknown if ctx.unreachable => ctx.push(NumType.I32)
+        ctx.pop.flatMap {
+          case (Val(ReferenceType.FuncRef), ctx1) => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.ExternRef), ctx1) => F.pure(ctx1.push(NumType.I32))
+          case (Unknown, ctx1) if ctx1.unreachable => F.pure(ctx1.push(NumType.I32))
+          case _ => F.raiseError(new ValidationException("ref.is_null must be applied to a reference type."))
         }
     }
 
     override val refFuncTraverse = {
       case (ctx, RefFunc(x)) =>
-        F.pure(ctx.push(ReferenceType.FuncRef))
+        ctx.liftFuncWithExclusion(x) match {
+          case Some(FuncType(_, _)) => F.pure(ctx.push(ReferenceType.FuncRef))
+          case _ =>
+            F.raiseError(new ValidationException(s"unknown function $x."))
+        }
     }
 
     override val refExternTraverse = {
@@ -467,18 +488,18 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val blockTraverse = {
-      case (ctx, Block(bt @ BlockType.ValueType(tpe), instr)) =>
+      case (ctx, Block(bt@BlockType.ValueType(tpe), instr)) =>
         for {
           ctx <- ctx.pop(tpe)
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, true)
         } yield ctx.push(tpe)
-      case (ctx, Block(bt @ BlockType.NoType, instr)) =>
+      case (ctx, Block(bt@BlockType.NoType, instr)) =>
         for {
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, true)
         } yield ctx
-      case (ctx, Block(bt @ BlockType.FunctionType(fidx), instr)) =>
+      case (ctx, Block(bt@BlockType.FunctionType(fidx), instr)) =>
         val tpes = ctx.types(fidx).t
         for {
           ctx <- ctx.pop(tpes)
@@ -497,18 +518,18 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val loopTraverse = {
-      case (ctx, Loop(bt @ BlockType.ValueType(tpe), instr)) =>
+      case (ctx, Loop(bt@BlockType.ValueType(tpe), instr)) =>
         for {
           ctx <- ctx.pop(tpe)
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, true)
         } yield ctx.push(tpe)
-      case (ctx, Loop(bt @ BlockType.NoType, instr)) =>
+      case (ctx, Loop(bt@BlockType.NoType, instr)) =>
         for {
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, true)
         } yield ctx
-      case (ctx, Loop(bt @ BlockType.FunctionType(fidx), instr)) =>
+      case (ctx, Loop(bt@BlockType.FunctionType(fidx), instr)) =>
         val tpes = ctx.types(fidx).t
         for {
           ctx <- ctx.pop(tpes)
@@ -529,7 +550,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     // validate and leave the then context
     override val elsePrepare = {
-      case (ctx, If(bt @ BlockType.ValueType(tpe), _, _)) =>
+      case (ctx, If(bt@BlockType.ValueType(tpe), _, _)) =>
         for {
           ctx <- ctx.pop(tpe)
           _ <- ctx.emptyOperands
@@ -537,14 +558,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           // no need to revalidate the parameter types
           ctx <- ctx.enterContext(bt, false)
         } yield ctx
-      case (ctx, If(bt @ BlockType.NoType, thenInst, elseInst)) =>
+      case (ctx, If(bt@BlockType.NoType, thenInst, elseInst)) =>
         for {
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, false)
           // no need to revalidate the parameter types
           ctx <- ctx.enterContext(bt, false)
         } yield ctx
-      case (ctx, If(bt @ BlockType.FunctionType(fidx), thenInst, elseInst)) =>
+      case (ctx, If(bt@BlockType.FunctionType(fidx), thenInst, elseInst)) =>
         val tpes = ctx.types(fidx).t
         for {
           ctx <- ctx.pop(tpes)
@@ -557,18 +578,18 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     // validate and leave the else context
     override val ifTraverse = {
-      case (ctx, If(bt @ BlockType.ValueType(tpe), thenInst, elseInst)) =>
+      case (ctx, If(bt@BlockType.ValueType(tpe), thenInst, elseInst)) =>
         for {
           ctx <- ctx.pop(tpe)
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, true)
         } yield ctx.push(tpe)
-      case (ctx, If(bt @ BlockType.NoType, thenInst, elseInst)) =>
+      case (ctx, If(bt@BlockType.NoType, thenInst, elseInst)) =>
         for {
           _ <- ctx.emptyOperands
           ctx <- ctx.leaveContext(bt, true)
         } yield ctx
-      case (ctx, If(bt @ BlockType.FunctionType(fidx), thenInst, elseInst)) =>
+      case (ctx, If(bt@BlockType.FunctionType(fidx), thenInst, elseInst)) =>
         val tpes = ctx.types(fidx).t
         for {
           ctx <- ctx.pop(tpes)
@@ -603,21 +624,28 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val brTableTraverse = {
       case (ctx, BrTable(table, lbl)) =>
         ctx.labels.lift(lbl) match {
-          case rt @ Some(ResultType(tpes)) =>
+          case rt@Some(ResultType(tpes)) =>
             if (table.forall(ctx.labels.lift(_) == rt))
               for {
                 ctx <- ctx.pop(NumType.I32)
                 ctx <- ctx.pop(tpes)
               } yield ctx.markUnreachable
-            else if (ctx.unreachable)
-              for {
-                ctx <- ctx.pop(NumType.I32)
-                ctx <- ctx.pop(tpes)
-              } yield ctx.markUnreachable
-            else
-              F.raiseError(
-                new ValidationException(
-                  s"all table labels must be of the same return types ${tpes.mkString("[", ", ", "]")}."))
+            else if (ctx.unreachable) {
+              if (table.exists { elem =>
+                ctx.labels.lift(elem) match {
+                  case Some(ResultType(tpe)) => tpe.isEmpty
+                  case _ => false
+                }
+              })
+                F.raiseError(new ValidationException("cannot bottom-meet empty label in unreachable brTable."))
+              else
+                for {
+                  ctx <- ctx.pop(NumType.I32)
+                  ctx <- ctx.pop(tpes)
+                } yield ctx.markUnreachable
+            } else
+              F.raiseError(new ValidationException(
+                s"all table labels must be of the same return types ${tpes.mkString("[", ", ", "]")}."))
           case None =>
             F.raiseError(new ValidationException(s"unknown label $lbl."))
         }
@@ -653,8 +681,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                   ctx <- ctx.pop(NumType.I32)
                   ctx <- ctx.pop(ins)
                 } yield ctx.push(outs)
-              case None =>
-                F.raiseError(new ValidationException(s"unknown type $typeIdx."))
+              case _ =>
+                F.raiseError(new ValidationException(s"unknown/unexpected type $typeIdx."))
             }
           case None =>
             F.raiseError(new ValidationException(s"unknown table $tableIdx."))
@@ -743,7 +771,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           if (max < 0 && min < Int.MaxValue) {
             // max is parsed as unsigned, however 0xffff_ffff cannot be represented as a Scala Int and wraps to -1. Todo: change ui32 representation to long?
             F.pure(())
-          } else if (max < min)
+          } else if (min < 0 && max >= 0) {
+            F.raiseError(new ValidationException(s"limits maximum must be greater or equal to minimum ($max < Int.MaxValue)."))
+          }
+          else if (max < min)
             F.raiseError(new ValidationException(s"limits maximum must be greater or equal to minimum ($max < $min)."))
           else
             F.pure(())
@@ -760,7 +791,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     def validateHardMax(i: Option[Int]): F[Unit] =
       i match {
         case Some(i) => validateHardMax(i)
-        case None    => F.pure(())
+        case None => F.pure(())
       }
 
     def validateHardMax(i: Int): F[Unit] =
@@ -778,19 +809,36 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     def validateExpr(ctx: Ctx, expr: Expr): F[Ctx] =
       expr.foldM(ctx)(ctraverser.run(_, _))
 
+    private def excludeFuncs(ctx: Ctx, idx: FuncIdx): Ctx = {
+      // functions that are declared in declarative elements are not excluded
+      if (ctx.elems.iterator
+        .filter(_.mode == ElemMode.Declarative())
+        .flatMap(_.init.flatMap(_.lastOption))
+        .exists {
+          case RefFunc(x) if x == idx => true
+          case _ => false
+        }) {
+        ctx
+      } else {
+        ctx.copy[F](excludedFuncs = ctx.excludedFuncs + idx)
+      }
+    }
+
     def validateFunction(func: Func, ctx: Ctx): F[Unit] = {
-      val Func(tpe, locals, body) = func
+      val Func(idx, tpe, locals, body) = func
       ctx.types.lift(tpe) match {
         case Some(FuncType(ins, out)) =>
+          // exclude the "inline" function from the context, so that it cannot be used in the body
+          val ctx1 = excludeFuncs(ctx, idx)
           for {
-            ctxb <- validateExpr(ctx.copy[F](locals = ins ++ locals,
-                                             labels = Vector(ResultType(out)),
-                                             ret = Some(ResultType(out)),
-                                             operands = Nil),
-                                 body)
+            ctxb <- validateExpr(ctx1.copy[F](locals = ins ++ locals,
+              labels = Vector(ResultType(out)),
+              ret = Some(ResultType(out)),
+              operands = Nil),
+              body)
             ctxb <- ctxb.pop(out)
             _ <- ctxb.emptyOperands
-          } yield ()
+          } yield (ctx1.copy(excludedFuncs = Set.empty))
         case None =>
           F.raiseError(new ValidationException(s"unknown type $tpe."))
       }
@@ -800,7 +848,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       F.pure(())
 
     def validateGlobal(global: Global, ctx: Ctx): F[Unit] = {
-      val Global(gtpe @ GlobalType(tpe, _), init) = global
+      val Global(gtpe@GlobalType(tpe, _), init) = global
       for {
         _ <- validateGlobalType(gtpe)
         _ <- validateConst(init, ctx)
@@ -829,8 +877,12 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             _ <- ctx.emptyOperands
             _ <- validateElemType(reftype)
             _ <- ctx.tables.lift(table) match {
-              case Some(_) => init.toList.traverse_(expr => validateInitExpr(expr = expr, ctx = ctx, expectedType = reftype))
-              case None    => F.raiseError(new ValidationException(s"unknown table $table"))
+              case Some(TableType(tabType, _)) =>
+                if (tabType != reftype)
+                  F.raiseError(new ValidationException(s"table $table has type $tabType, but expected $reftype."))
+                else
+                  init.toList.traverse_(expr => validateInitExpr(expr = expr, ctx = ctx, expectedType = reftype))
+              case None => F.raiseError(new ValidationException(s"unknown table $table"))
             }
           } yield ()
 
@@ -858,10 +910,15 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         case RefFunc(_) => F.pure(())
         case RefExtern(_) => F.pure(())
         case RefNull(_) => F.pure(())
+        // Only immutable, imported globals can be used in constant expressions
         case GlobalGet(x) =>
-          ctx.globals.lift(x) match {
-            case Some(_) =>
-              F.pure(())
+          ctx.importedGlobals.lift(x) match {
+            case Some(GlobalType(_, mut)) =>
+              mut match {
+                case Mut.Const => F.pure(())
+                case Mut.Var =>
+                  F.raiseError(new ValidationException(s"global variable $x is not constant."))
+              }
             case None =>
               F.raiseError(new ValidationException(s"unknown global $x."))
           }
@@ -870,25 +927,26 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       }
 
     override val typesTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Types(functypes)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Types(functypes)) =>
         for (_ <- validateAll(functypes, validateFuncType))
           yield (sec.id, tpes, imports, codes, ctx.copy[F](types = functypes))
     }
 
     override val importsTraverse = {
-      case ((idx, tpes, _, codes, ctx), sec @ Section.Imports(imports)) =>
+      case ((idx, tpes, _, codes, ctx), sec@Section.Imports(imports)) =>
         for (_ <- validateAll(imports, ctx, validateImport))
           yield {
             val ctx1 = ctx.copy[F](funcs = imported.funcs(ctx.types, imports),
-                                   tables = imported.tables(imports),
-                                   mems = imported.mems(imports),
-                                   globals = imported.globals(imports))
+              tables = imported.tables(imports),
+              mems = imported.mems(imports),
+              globals = imported.globals(imports),
+              importedGlobals = imported.globals(imports))
             (sec.id, tpes, imports, codes, ctx1)
           }
     }
 
     override val functionsTraverse = {
-      case ((idx, _, imports, codes, ctx), sec @ Section.Functions(tpes)) =>
+      case ((idx, _, imports, codes, ctx), sec@Section.Functions(tpes)) =>
         F.pure {
           val funcs = tpes.map(ctx.types(_))
           (sec.id, tpes, imports, codes, ctx.copy[F](funcs = ctx.funcs ++ funcs))
@@ -896,19 +954,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val tablesTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Tables(tables)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Tables(tables)) =>
         for (_ <- validateAll(tables, validateTableType))
           yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
     }
 
     override val elementsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Elements(elems)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Elements(elems)) =>
         for (_ <- validateAll(elems, ctx, validateElem))
           yield (sec.id, tpes, imports, codes, ctx.copy[F](elems = ctx.elems ++ elems))
     }
 
     override val memoriesTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Memories(mems)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Memories(mems)) =>
         if (ctx.mems.size + mems.size > 1)
           F.raiseError[Acc](new ValidationException("at most one memory is allowed."))
         else
@@ -917,19 +975,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val datasTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Datas(datas)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Datas(datas)) =>
         for (_ <- validateAll(datas, ctx, validateData))
           yield (sec.id, tpes, imports, codes, ctx.copy[F](datas = ctx.datas ++ datas))
     }
 
     override val globalsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Globals(globals)) =>
-        for (_ <- validateAll(globals, EmptyContext[F].copy[F](globals = imported.globals(imports)), validateGlobal))
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Globals(globals)) =>
+        for (_ <- validateAll(globals, ctx.copy[F](globals = imported.globals(imports)), validateGlobal))
           yield (sec.id, tpes, imports, codes, ctx.copy[F](globals = ctx.globals ++ globals.map(_.tpe)))
     }
 
     override val exportsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Exports(exports)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Exports(exports)) =>
         val duplicate = exports
           .groupBy(_.fieldName)
           .view
@@ -945,25 +1003,28 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val startTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Start(start)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Start(start)) =>
         for (_ <- validateStart(start, ctx))
           yield (sec.id, tpes, imports, codes, ctx)
     }
 
     override val codeTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec @ Section.Code(code)) =>
+      case ((idx, tpes, imports, codes, ctx), sec@Section.Code(code)) =>
         if (code.size != tpes.size)
           F.raiseError[Acc](
             new ValidationException("code and function sections must have the same number of elements")
           )
         else {
+          var idx = 0
           val funcs = code.zip(tpes).map {
             case (FuncBody(locals, code), typeIdx) =>
               val locs = locals.flatMap {
                 case LocalEntry(count, tpe) =>
                   Vector.fill(count)(tpe)
               }
-              Func(typeIdx, locs, code)
+              val f = Func(idx, typeIdx, locs, code)
+              idx += 1
+              f
           }
           for (_ <- validateAll(funcs, ctx, validateFunction))
             yield (sec.id, tpes, imports, code.size, ctx)
@@ -976,19 +1037,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     // emit a `None` at the end to allow us to perform last checks
     stream.noneTerminate
       .evalMapAccumulate((0, Vector.empty[Int], Vector.empty[Import], 0, EmptyContext[F])) {
-        case (acc @ (idx, _, _, _, _), Some(sec)) =>
+        case (acc@(idx, _, _, _, _), Some(sec)) =>
 
           /** This check has broken with WASM2, where the sec.id does no longer match the order of evaluation required.
-           *  Currently this order is implicitly supplied in the `Resolver`, however this check might need to be reimplemented
+           * Currently, this order is implicitly supplied in the `Resolver`, however this check might need to be reimplemented
            *
            * if (sec.id > 0 && sec.id <= idx)
            * F.raiseError[(Acc, Option[Section])](
-           *   new ValidationException(s"${nameOf(sec.id)} section may not appear after ${nameOf(idx)} section")
-           *  )
+           * new ValidationException(s"${nameOf(sec.id)} section may not appear after ${nameOf(idx)} section")
+           * )
            * else
-           **/
+           * */
           straverser.traverse(acc, sec).map(_ -> sec.some)
-        case (acc @ (_, tpes, _, codes, _), None) =>
+        case (acc@(_, tpes, _, codes, _), None) =>
           if (tpes.size != codes)
             F.raiseError[(Acc, Option[Section])](
               new ValidationException("code and function sections must have the same number of elements"))
@@ -1006,19 +1067,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
   private def nameOf(id: Int) =
     id match {
-      case 0  => "custom"
-      case 1  => "type"
-      case 2  => "import"
-      case 3  => "function"
-      case 4  => "table"
-      case 5  => "memory"
-      case 6  => "global"
-      case 7  => "export"
-      case 8  => "start"
-      case 9  => "element"
+      case 0 => "custom"
+      case 1 => "type"
+      case 2 => "import"
+      case 3 => "function"
+      case 4 => "table"
+      case 5 => "memory"
+      case 6 => "global"
+      case 7 => "export"
+      case 8 => "start"
+      case 9 => "element"
       case 10 => "code"
       case 11 => "data"
-      case _  => "unknown"
+      case _ => "unknown"
     }
 
 }

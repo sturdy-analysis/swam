@@ -30,12 +30,14 @@ package object validation {
       Vector.empty[MemType],
       Vector.empty[Data],
       Vector.empty[GlobalType],
+      Vector.empty[GlobalType],
       Vector.empty[ValType],
       Vector.empty[ResultType],
       None,
       Nil,
       false,
-      None
+      None,
+      Set.empty[FuncIdx]
     )
 
 }
