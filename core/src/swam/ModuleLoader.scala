@@ -16,20 +16,34 @@
 
 package swam
 
-import binary._
-import syntax._
-
 import cats.effect._
-
-import scodec.bits._
-
 import fs2._
+import scodec.bits._
+import swam.binary._
+import swam.syntax.Section._
+import swam.syntax._
 
 import java.nio.file.Path
 
 /** Base class for anything that requires reading a module from stream or file.
   */
 class ModuleLoader[F[_]](implicit F: Sync[F]) {
+
+  def sectionOrderKey(section: Section): Int = section match {
+    case _: Types    => 0
+    case _: Imports  => 1
+    case _: Functions => 2
+    case _: Tables   => 3
+    case _: Memories  => 4
+    case _: Globals  => 5
+    case _: Exports  => 6
+    case _: Start   => 7
+    case _: Elements => 8
+    case _: Datas     => 9
+    case _: Code    => 10
+    case _: DataCount => 11
+    case _                 => Int.MaxValue
+  }
 
   /** Reads a binary module from the given path. */
   def sections(path: Path, blocker: Blocker, chunkSize: Int = 1024)(implicit cs: ContextShift[F]): Stream[F, Section] =
@@ -46,7 +60,7 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
         case None    => Pull.done
       }
 
-    bytes.pull
+    val parsed = bytes.pull
       .unconsN(8, allowFewer = false)
       .flatMap {
         case Some((headerBytes, tl)) =>
@@ -59,6 +73,13 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
       }
       .flatMap(go)
       .stream
+
+    Stream.eval(parsed.compile.toList).flatMap { list =>
+      if (list.isEmpty)
+        Stream.raiseError[F](new BinaryException("no sections found"))
+      else
+        Stream.emits(list.sortBy(sectionOrderKey))
+    }
   }
 
 }

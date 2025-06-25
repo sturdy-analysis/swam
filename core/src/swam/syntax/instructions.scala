@@ -520,7 +520,7 @@ case class CallIndirect(tableIdx: TableIdx, typeIdx: TypeIdx) extends Inst(OpCod
 
 case class TableGet(idx: TableIdx) extends TableInst(OpCode.TableGet)
 case class TableSet(idx: TableIdx) extends TableInst(OpCode.TableSet)
-case class TableInit(idx: TableIdx, idx2: ElemIdx) extends TableMiscOp(0x0c)
+case class TableInit(idx: ElemIdx, idx2: TableIdx) extends TableMiscOp(0x0c)
 case class ElemDrop(idx: ElemIdx) extends TableMiscOp(0x0d)
 case class TableCopy(idx: TableIdx, idx2: TableIdx) extends TableMiscOp(0x0e)
 case class TableGrow(idx: TableIdx) extends TableMiscOp(0x0f)

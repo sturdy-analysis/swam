@@ -237,7 +237,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         for {
           tabIdx <- tabIndex
           elemIdx <- elemIndex
-        } yield (r.TableInit(tabIdx, elemIdx), ctx)
+        } yield (r.TableInit(elemIdx, tabIdx), ctx)
       }
       case RefNull(t) => F.pure((r.RefNull(t), ctx))
       case RefIsNull()                => F.pure((r.RefIsNull, ctx))

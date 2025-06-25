@@ -45,7 +45,7 @@ trait InstCodec extends TypeCodec {
   private val brtable: Codec[Vector[LabelIdx] ~ LabelIdx] =
     vectorOfN(varuint32, varuint32) ~ varuint32
 
-  private val callindirect: Codec[(TableIdx, TypeIdx)] =
+  private val callindirect: Codec[(TypeIdx, TableIdx)] =
     varuint32 ~ varuint32
 
   private val memarg: Codec[(Int, Int)] =
@@ -116,7 +116,7 @@ trait InstCodec extends TypeCodec {
               Attempt.successful(DecodeResult(Return, remainder))
             case OpCode.Call => varuint32.decode(remainder).map(_.map(Call))
             case OpCode.CallIndirect =>
-              callindirect.decode(remainder).map(_.map(CallIndirect))
+              callindirect.decode(remainder).map(_.map { case (typeIdx, tableIdx) => CallIndirect(tableIdx, typeIdx) })
             case OpCode.Drop =>
               Attempt.successful(DecodeResult(Drop, remainder))
             case OpCode.Select =>

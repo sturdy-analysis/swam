@@ -287,7 +287,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val tableInitTraverse = {
-      case (ctx, TableInit(tabIdx, elemIdx)) =>
+      case (ctx, TableInit(elemIdx, tabIdx)) =>
         ctx.elems.lift(elemIdx) match {
           case Some(Elem(reftype, _, _)) =>
             ctx.tables.lift(tabIdx) match {
@@ -684,7 +684,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               case _ =>
                 F.raiseError(new ValidationException(s"unknown/unexpected type $typeIdx."))
             }
-          case None =>
+          case _ =>
             F.raiseError(new ValidationException(s"unknown table $tableIdx."))
         }
     }
