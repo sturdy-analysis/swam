@@ -26,6 +26,24 @@ import scodec.codecs._
 
 object WasmCodec extends InstCodec {
 
+  def strictVariableSizeBytes[A](sizeCodec: Codec[Int], valueCodec: Codec[A]): Codec[A] = {
+    variableSizeBytes(sizeCodec, bytes).exmap(
+      { bv =>
+        valueCodec.decode(bv.bits) match {
+          case Attempt.Successful(DecodeResult(vec, rest)) if rest.isEmpty =>
+            Attempt.successful(vec)
+          case Attempt.Successful(_) =>
+            Attempt.failure(Err("variableSizeBytes has trailing bytes"))
+          case Attempt.Failure(err) =>
+            Attempt.failure(err)
+        }
+      },
+      { vec =>
+        valueCodec.encode(vec).map(_.bytes)
+      }
+    )
+  }
+
   val externalKind: Codec[ExternalKind] =
     mappedEnum(byte,
       Map[ExternalKind, Byte](ExternalKind.Function -> 0,
@@ -34,11 +52,11 @@ object WasmCodec extends InstCodec {
         ExternalKind.Global -> 3))
 
   val types: Codec[Vector[FuncType]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, funcType))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, funcType))
 
   val importEntry: Codec[String ~ String ~ Import] =
-    (("module" | variableSizeBytes(varuint32, utf8)) ~
-      ("field" | variableSizeBytes(varuint32, utf8))).flatZip {
+    (("module" | strictVariableSizeBytes(varuint32, utf8)) ~
+      ("field" | strictVariableSizeBytes(varuint32, utf8))).flatZip {
       case (module, field) =>
         discriminated[Import]
           .by(externalKind)
@@ -51,32 +69,32 @@ object WasmCodec extends InstCodec {
     }
 
   val imports: Codec[Vector[Import]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, importEntry.xmap({
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, importEntry.xmap({
       case (_, e) => e
     }, { case e@Import(mod, fld) => ((mod, fld), e) })))
 
   val functions: Codec[Vector[Int]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, varuint32))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, varuint32))
 
   val tables: Codec[Vector[TableType]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, tableType))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, tableType))
 
   val mems: Codec[Vector[MemType]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, memoryType))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, memoryType))
 
   val globalVariable: Codec[Global] =
     (globalType :: expr).as[Global]
 
   val globals: Codec[Vector[Global]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, globalVariable))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, globalVariable))
 
   val legacyElemIdx: Codec[(Expr, Vector[FuncIdx])] =
-      (("offset" | expr) ::
-        ("elems" | vectorOfN(varuint32, varuint32))).as[(Expr, Vector[FuncIdx])]
+    (("offset" | expr) ::
+      ("elems" | vectorOfN(varuint32, varuint32))).as[(Expr, Vector[FuncIdx])]
 
   val legacyElemExpr: Codec[(Expr, Vector[Expr])] =
-      (("offset" | expr) ::
-        ("elems" | vectorOfN(varuint32, expr))).as[(Expr, Vector[Expr])]
+    (("offset" | expr) ::
+      ("elems" | vectorOfN(varuint32, expr))).as[(Expr, Vector[Expr])]
 
   val passiveElemIdx: Codec[Vector[FuncIdx]] =
     (constant(0x00) ~> ("elems" | vectorOfN(varuint32, varuint32))).as[Vector[FuncIdx]]
@@ -85,7 +103,7 @@ object WasmCodec extends InstCodec {
     (("table" | varuint32) ::
       ("offset" | expr) ::
       (constant(0x00)) ~>
-      ("elems" | vectorOfN(varuint32, varuint32))).as[(TableIdx, Expr, Vector[FuncIdx])]
+        ("elems" | vectorOfN(varuint32, varuint32))).as[(TableIdx, Expr, Vector[FuncIdx])]
 
   val declarativeElemIdx: Codec[Vector[FuncIdx]] =
     (constant(0x00) ~> ("elems" | vectorOfN(varuint32, varuint32))).as[Vector[FuncIdx]]
@@ -103,8 +121,7 @@ object WasmCodec extends InstCodec {
     (referenceType :: ("elems" | vectorOfN(varuint32, expr))).as[(ReferenceType, Vector[Expr])]
 
 
-  val elemSec: Codec[Vector[Elem]] = {
-    variableSizeBytes(varuint32,
+  val elemVector: Codec[Vector[Elem]] =
     vectorOfN(varuint32,
       discriminated[Elem]
         .by(varuint32)
@@ -116,23 +133,25 @@ object WasmCodec extends InstCodec {
         .|(5) { case a: Elem.PassiveExprs => (a.reftype, a.initExprs) }(Elem.PassiveExprs.apply)(passiveElemExpr)
         .|(6) { case a: Elem.ActiveExprs => (a.table, a.offset, a.reftype, a.initExprs) }(Function.tupled(Elem.ActiveExprs.apply))(activeElemExpr)
         .|(7) { case d: Elem.DeclarativeExprs => (d.reftype, d.initExprs) }(Elem.DeclarativeExprs.apply)(declarativeElemExpr)
-    ))
-  }
+    )
+
+  val elemSec: Codec[Vector[Elem]] =
+    strictVariableSizeBytes(varuint32, elemVector)
 
   val dataActiveLegacy: Codec[(Expr, BitVector)] =
     (("offset" | expr) ::
-      ("data" | variableSizeBytes(varuint32, scodec.codecs.bits))).as[(Expr, BitVector)]
+      ("data" | strictVariableSizeBytes(varuint32, scodec.codecs.bits))).as[(Expr, BitVector)]
 
   val dataActive: Codec[(MemIdx, Expr, BitVector)] =
     (("memory" | varuint32) ::
       ("offset" | expr) ::
-      ("data" | variableSizeBytes(varuint32, scodec.codecs.bits))).as[(MemIdx, Expr, BitVector)]
+      ("data" | strictVariableSizeBytes(varuint32, scodec.codecs.bits))).as[(MemIdx, Expr, BitVector)]
 
   val dataPassive: Codec[BitVector] =
-    ("data" | variableSizeBytes(varuint32, scodec.codecs.bits)).as[BitVector]
+    ("data" | strictVariableSizeBytes(varuint32, scodec.codecs.bits)).as[BitVector]
 
   val dataSec: Codec[Vector[Data]] =
-    variableSizeBytes(varuint32, vectorOfN(varuint32,
+    strictVariableSizeBytes(varuint32, vectorOfN(varuint32,
       discriminated[Data]
         .by(varuint32)
         .|(0) { case a: Data.ActiveLegacy => (a.offset, a.init) }(Data.ActiveLegacy.apply)(dataActiveLegacy)
@@ -141,33 +160,33 @@ object WasmCodec extends InstCodec {
     ))
 
   val dataCount: Codec[Int] =
-    variableSizeBytes(varuint32, varuint32)
+    strictVariableSizeBytes(varuint32, varuint32)
 
   val start: Codec[FuncIdx] =
-    variableSizeBytes(varuint32, varuint32)
+    strictVariableSizeBytes(varuint32, varuint32)
 
   val localEntry: Codec[LocalEntry] =
     (varuint32 :: valType).as[LocalEntry]
 
   val funcBody: Codec[FuncBody] =
-    variableSizeBytes(varuint32,
+    strictVariableSizeBytes(varuint32,
       (("locals" | vectorOfN(varuint32, localEntry)) ::
         ("code" | expr)).as[FuncBody])
 
   val code: Codec[Vector[FuncBody]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, funcBody))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, funcBody))
 
   val exportEntry: Codec[Export] =
-    (("field" | variableSizeBytes(varuint32, utf8)) ::
+    (("field" | strictVariableSizeBytes(varuint32, utf8)) ::
       ("kind" | externalKind) ::
       ("index" | varuint32)).as[Export]
 
   val exports: Codec[Vector[Export]] =
-    variableSizeBytes(varuint32, vectorWithN(varuint32, exportEntry))
+    strictVariableSizeBytes(varuint32, vectorWithN(varuint32, exportEntry))
 
   val custom: Codec[(String, BitVector)] =
-    variableSizeBytes(varuint32,
-      ("name" | variableSizeBytes(varuint32, utf8)) ~
+    strictVariableSizeBytes(varuint32,
+      ("name" | strictVariableSizeBytes(varuint32, utf8)) ~
         ("payload" | scodec.codecs.bits))
 
   val section =

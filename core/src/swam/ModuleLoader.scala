@@ -74,7 +74,14 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
       .flatMap(go)
       .stream
 
-    Stream.eval(parsed.compile.toList).flatMap { list => Stream.emits(list.sortBy(sectionOrderKey)) }
+    Stream.eval(parsed.compile.toList).flatMap { list =>
+      val duplicates = list.groupBy(identity).collect { case (s, l) if l.size > 1 => s }
+      if (duplicates.nonEmpty)
+        Stream.raiseError(new BinaryException(s"duplicate sections found: ${duplicates.map(_.getClass.getSimpleName).mkString(", ")}"))
+      else
+        Stream.emits(list.sortBy(sectionOrderKey))
+    }
+
   }
 
 }
