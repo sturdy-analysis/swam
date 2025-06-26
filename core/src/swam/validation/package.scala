@@ -29,6 +29,7 @@ package object validation {
       Vector.empty[Elem],
       Vector.empty[MemType],
       Vector.empty[Data],
+      None,
       Vector.empty[GlobalType],
       Vector.empty[GlobalType],
       Vector.empty[ValType],

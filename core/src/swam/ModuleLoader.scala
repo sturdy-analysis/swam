@@ -40,8 +40,8 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
     case _: Start   => 7
     case _: Elements => 8
     case _: Datas     => 9
-    case _: Code    => 10
-    case _: DataCount => 11
+    case _: DataCount => 10
+    case _: Code    => 11
     case _                 => Int.MaxValue
   }
 

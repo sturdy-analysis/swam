@@ -509,14 +509,14 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
             ) ++
               Stream.emits(resolved1.start.toSeq.map(r.Section.Start(_))) ++
               Stream(r.Section.Elements(resolved1.elem)) ++
-              Stream(r.Section.Datas(resolved1.data)) ++
-              Stream(
+              Stream(r.Section.Datas(resolved1.data))
+              ++ (if (resolved1.dataCount.isDefined) Stream(r.Section.DataCount(resolved1.dataCount.get)) else Stream.empty)
+              ++ Stream(
                 r.Section.Code(resolved1.funcs.map {
                   case r.Func(_, _, locals, body) =>
                     r.FuncBody(locals.map(r.LocalEntry(1, _)), body)
                 })
               )
-              ++ (if (resolved1.dataCount.isDefined) Stream(r.Section.DataCount(resolved1.dataCount.get)) else Stream.empty)
               ++ (if (debug) Stream.eval(makeNames(ctx)) else Stream.empty)))
         case (ctx, Seq(fld, fields @ _*), resolved) =>
           fld match {

@@ -809,15 +809,15 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     def validateExpr(ctx: Ctx, expr: Expr): F[Ctx] =
       expr.foldM(ctx)(ctraverser.run(_, _))
 
-    private def excludeFuncs(ctx: Ctx, idx: FuncIdx): Ctx = {
+    private def excludeFunc(ctx: Ctx, idx: FuncIdx): Ctx = {
       // functions that are declared in declarative elements are not excluded
       if (ctx.elems.iterator
         .filter(_.mode == ElemMode.Declarative())
-        .flatMap(_.init.flatMap(_.lastOption))
-        .exists {
+        .flatMap(_.init).exists(expr => expr.exists(i => i match {
           case RefFunc(x) if x == idx => true
           case _ => false
-        }) {
+        }))
+      ){
         ctx
       } else {
         ctx.copy[F](excludedFuncs = ctx.excludedFuncs + idx)
@@ -826,10 +826,16 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     def validateFunction(func: Func, ctx: Ctx): F[Unit] = {
       val Func(idx, tpe, locals, body) = func
+      if (body.exists(i => i match {
+        case MemoryInit(_) | DataDrop(_) => true
+        case _ => false
+      }) && ctx.dataCount.isEmpty) {
+        return F.raiseError(new ValidationException("memory.init or data.drop instructions require a DataCount section."))
+      }
       ctx.types.lift(tpe) match {
         case Some(FuncType(ins, out)) =>
-          // exclude the "inline" function from the context, so that it cannot be used in the body
-          val ctx1 = excludeFuncs(ctx, idx)
+          // exclude the "inline" function from the context, so that it cannot use itself in its body
+          val ctx1 = excludeFunc(ctx, idx)
           for {
             ctxb <- validateExpr(ctx1.copy[F](locals = ins ++ locals,
               labels = Vector(ResultType(out)),
@@ -1031,6 +1037,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         }
     }
 
+    override val dataCountTraverse = {
+      case ((idx, tpes, imports, codes, ctx), sec@Section.DataCount(count)) =>
+        if (ctx.datas.size != count)
+          F.raiseError[Acc](new ValidationException(s"data count mismatch: expected $count, found ${ctx.datas.size}."))
+        else
+          F.pure((sec.id, tpes, imports, codes, ctx.copy[F](dataCount = Some(count))))
+    }
+
   }
 
   def validate(stream: Stream[F, Section]): Stream[F, Section] =
@@ -1040,7 +1054,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         case (acc@(idx, _, _, _, _), Some(sec)) =>
 
           /** This check has broken with WASM2, where the sec.id does no longer match the order of evaluation required.
-           * Currently, this order is implicitly supplied in the `Resolver`, however this check might need to be reimplemented
+           * Currently, this order is implicitly supplied in the `Resolver` for text parsing, end explicitly in the ModuleLoader for binary parsing.
+           * However, this check might need to be reimplemented if the order of sections is not guaranteed.
            *
            * if (sec.id > 0 && sec.id <= idx)
            * F.raiseError[(Acc, Option[Section])](
