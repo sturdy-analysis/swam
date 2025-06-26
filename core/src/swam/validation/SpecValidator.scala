@@ -452,24 +452,32 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val memoryInitTraverse = {
       case (ctx, MemoryInit(x)) =>
-        ctx.datas.lift(x) match {
-          case Some(_) => for {
-            ctx <- ctx.pop(NumType.I32)
-            ctx <- ctx.pop(NumType.I32)
-            ctx <- ctx.pop(NumType.I32)
-          } yield ctx
-          case None =>
-            F.raiseError(new ValidationException(s"unknown data $x."))
+        if(ctx.dataCount.isEmpty) {
+          F.raiseError(new ValidationException("data count must be defined when using memory.init."))
+        } else {
+          ctx.datas.lift(x) match {
+            case Some(_) => for {
+              ctx <- ctx.pop(NumType.I32)
+              ctx <- ctx.pop(NumType.I32)
+              ctx <- ctx.pop(NumType.I32)
+            } yield ctx
+            case None =>
+              F.raiseError(new ValidationException(s"unknown data $x."))
+          }
         }
     }
 
     override val dataDropTraverse = {
       case (ctx, DataDrop(x)) =>
-        ctx.datas.lift(x) match {
-          case Some(Data(_, _)) =>
-            F.pure(ctx)
-          case None =>
-            F.raiseError(new ValidationException(s"unknown data segment $x."))
+        if (ctx.dataCount.isEmpty) {
+          F.raiseError(new ValidationException("data count must be defined when using data.drop."))
+        } else {
+          ctx.datas.lift(x) match {
+            case Some(Data(_, _)) =>
+              F.pure(ctx)
+            case None =>
+              F.raiseError(new ValidationException(s"unknown data segment $x."))
+          }
         }
     }
 
@@ -826,12 +834,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     def validateFunction(func: Func, ctx: Ctx): F[Unit] = {
       val Func(idx, tpe, locals, body) = func
-      if (body.exists(i => i match {
-        case MemoryInit(_) | DataDrop(_) => true
-        case _ => false
-      }) && ctx.dataCount.isEmpty) {
-        return F.raiseError(new ValidationException("memory.init or data.drop instructions require a DataCount section."))
-      }
       ctx.types.lift(tpe) match {
         case Some(FuncType(ins, out)) =>
           // exclude the "inline" function from the context, so that it cannot use itself in its body

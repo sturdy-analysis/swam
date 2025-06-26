@@ -510,7 +510,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
               Stream.emits(resolved1.start.toSeq.map(r.Section.Start(_))) ++
               Stream(r.Section.Elements(resolved1.elem)) ++
               Stream(r.Section.Datas(resolved1.data))
-              ++ (if (resolved1.dataCount.isDefined) Stream(r.Section.DataCount(resolved1.dataCount.get)) else Stream.empty)
+              ++ Stream(r.Section.DataCount(resolved1.data.size))
               ++ Stream(
                 r.Section.Code(resolved1.funcs.map {
                   case r.Func(_, _, locals, body) =>
