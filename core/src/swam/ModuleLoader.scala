@@ -45,6 +45,22 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
     case _                 => Int.MaxValue
   }
 
+  def specOrderKey(section: Section): Int = section match {
+    case _: Types    => 0
+    case _: Imports  => 1
+    case _: Functions => 2
+    case _: Tables   => 3
+    case _: Memories  => 4
+    case _: Globals  => 5
+    case _: Exports  => 6
+    case _: Start   => 7
+    case _: Elements => 8
+    case _: DataCount => 9
+    case _: Code    => 10
+    case _: Datas     => 11
+    case _                 => Int.MaxValue
+  }
+
   /** Reads a binary module from the given path. */
   def sections(path: Path, blocker: Blocker, chunkSize: Int = 1024)(implicit cs: ContextShift[F]): Stream[F, Section] =
     sections(io.file.readAll(path, blocker, chunkSize = chunkSize))
@@ -75,11 +91,20 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
       .stream
 
     Stream.eval(parsed.compile.toList).flatMap { list =>
-      val duplicates = list.groupBy(identity).collect { case (s, l) if l.size > 1 => s }
+      val filtered = list.filter(sec => sec match {
+        case Custom(_, _) => false
+        case _ => true
+      })
+      val duplicates = filtered.groupBy(identity).collect { case (s, l) if l.size > 1 => s }
       if (duplicates.nonEmpty)
         Stream.raiseError(new BinaryException(s"duplicate sections found: ${duplicates.map(_.getClass.getSimpleName).mkString(", ")}"))
-      else
-        Stream.emits(list.sortBy(sectionOrderKey))
+      else {
+        val ids = filtered.map(specOrderKey)
+        if (ids.nonEmpty && ids.zip(ids.tail).exists { case (a, b) => b < a })
+          Stream.raiseError(new BinaryException("sections are not in the correct order"))
+        else
+          Stream.emits(list.sortBy(sectionOrderKey))
+      }
     }
 
   }

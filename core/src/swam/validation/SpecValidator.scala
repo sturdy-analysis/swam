@@ -352,7 +352,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case (ctx, Load(t, align, offset)) =>
         ctx.mems.lift(0) match {
           case Some(_) =>
-            if ((1 << align) <= t.width / 8)
+            if ((BigInt(1) << align) <= (t.width / 8))
               for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(t)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${t.width}."))
