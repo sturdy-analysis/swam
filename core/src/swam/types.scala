@@ -45,6 +45,8 @@ object NumType {
   }
 }
 
+sealed abstract class VectorType(override val width: Int) extends ValType(width=128)
+
 sealed abstract class ReferenceType(override val width: Int) extends ValType(width=0)
 
 object ReferenceType {

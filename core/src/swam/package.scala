@@ -23,6 +23,7 @@ package object swam {
   type TableIdx = Int
   type ElemIdx = Int
   type MemIdx = Int
+  type LaneIdx = Byte
   type DataIdx = Int
   type GlobalIdx = Int
   type LocalIdx = Int
