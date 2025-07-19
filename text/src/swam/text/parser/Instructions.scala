@@ -206,6 +206,64 @@ object Instructions {
         "i64x2.splat",
         "f32x4.splat",
         "f64x2.splat",
+
+        "i8x16.eq",
+        "i8x16.ne",
+        "i8x16.lt_s",
+        "i8x16.lt_u",
+        "i8x16.gt_s",
+        "i8x16.gt_u",
+        "i8x16.le_s",
+        "i8x16.le_u",
+        "i8x16.ge_s",
+        "i8x16.ge_u",
+
+        "i16x8.eq",
+        "i16x8.ne",
+        "i16x8.lt_s",
+        "i16x8.lt_u",
+        "i16x8.gt_s",
+        "i16x8.gt_u",
+        "i16x8.le_s",
+        "i16x8.le_u",
+        "i16x8.ge_s",
+        "i16x8.ge_u",
+
+        "i32x4.eq",
+        "i32x4.ne",
+        "i32x4.lt_s",
+        "i32x4.lt_u",
+        "i32x4.gt_s",
+        "i32x4.gt_u",
+        "i32x4.le_s",
+        "i32x4.le_u",
+        "i32x4.ge_s",
+        "i32x4.ge_u",
+
+        "i64x2.eq",
+        "i64x2.ne",
+        "i64x2.lt_s",
+        "i64x2.lt_u",
+        "i64x2.gt_s",
+        "i64x2.gt_u",
+        "i64x2.le_s",
+        "i64x2.le_u",
+        "i64x2.ge_s",
+        "i64x2.ge_u",
+
+        "f32x4.eq",
+        "f32x4.ne",
+        "f32x4.lt",
+        "f32x4.gt",
+        "f32x4.le",
+        "f32x4.ge",
+
+        "f64x2.eq",
+        "f64x2.ne",
+        "f64x2.lt",
+        "f64x2.gt",
+        "f64x2.le",
+        "f64x2.ge",
         // ...
         "i8x16.abs",
         "i8x16.neg",
@@ -392,7 +450,63 @@ object Instructions {
     "f32x4.splat" -> v128.Splat(VectorShape.f32x4) _,
     "f64x2.splat" -> v128.Splat(VectorShape.f64x2) _,
 
-    // ...
+    "i8x16.eq" -> v128.IEq(VectorShape.i8x16) _,
+    "i8x16.ne" -> v128.INe(VectorShape.i8x16) _,
+    "i8x16.lt_s" -> v128.ILtS(VectorShape.i8x16) _,
+    "i8x16.lt_u" -> v128.ILtU(VectorShape.i8x16) _,
+    "i8x16.gt_s" -> v128.IGtS(VectorShape.i8x16) _,
+    "i8x16.gt_u" -> v128.IGtU(VectorShape.i8x16) _,
+    "i8x16.le_s" -> v128.ILeS(VectorShape.i8x16) _,
+    "i8x16.le_u" -> v128.ILeU(VectorShape.i8x16) _,
+    "i8x16.ge_s" -> v128.IGeS(VectorShape.i8x16) _,
+    "i8x16.ge_u" -> v128.IGeU(VectorShape.i8x16) _,
+
+    "i16x8.eq" -> v128.IEq(VectorShape.i16x8) _,
+    "i16x8.ne" -> v128.INe(VectorShape.i16x8) _,
+    "i16x8.lt_s" -> v128.ILtS(VectorShape.i16x8) _,
+    "i16x8.lt_u" -> v128.ILtU(VectorShape.i16x8) _,
+    "i16x8.gt_s" -> v128.IGtS(VectorShape.i16x8) _,
+    "i16x8.gt_u" -> v128.IGtU(VectorShape.i16x8) _,
+    "i16x8.le_s" -> v128.ILeS(VectorShape.i16x8) _,
+    "i16x8.le_u" -> v128.ILeU(VectorShape.i16x8) _,
+    "i16x8.ge_s" -> v128.IGeS(VectorShape.i16x8) _,
+    "i16x8.ge_u" -> v128.IGeU(VectorShape.i16x8) _,
+
+    "i32x4.eq" -> v128.IEq(VectorShape.i32x4) _,
+    "i32x4.ne" -> v128.INe(VectorShape.i32x4) _,
+    "i32x4.lt_s" -> v128.ILtS(VectorShape.i32x4) _,
+    "i32x4.lt_u" -> v128.ILtU(VectorShape.i32x4) _,
+    "i32x4.gt_s" -> v128.IGtS(VectorShape.i32x4) _,
+    "i32x4.gt_u" -> v128.IGtU(VectorShape.i32x4) _,
+    "i32x4.le_s" -> v128.ILeS(VectorShape.i32x4) _,
+    "i32x4.le_u" -> v128.ILeU(VectorShape.i32x4) _,
+    "i32x4.ge_s" -> v128.IGeS(VectorShape.i32x4) _,
+    "i32x4.ge_u" -> v128.IGeU(VectorShape.i32x4) _,
+
+    "i64x2.eq" -> v128.IEq(VectorShape.i64x2) _,
+    "i64x2.ne" -> v128.INe(VectorShape.i64x2) _,
+    "i64x2.lt_s" -> v128.ILtS(VectorShape.i64x2) _,
+    "i64x2.lt_u" -> v128.ILtU(VectorShape.i64x2) _,
+    "i64x2.gt_s" -> v128.IGtS(VectorShape.i64x2) _,
+    "i64x2.gt_u" -> v128.IGtU(VectorShape.i64x2) _,
+    "i64x2.le_s" -> v128.ILeS(VectorShape.i64x2) _,
+    "i64x2.le_u" -> v128.ILeU(VectorShape.i64x2) _,
+    "i64x2.ge_s" -> v128.IGeS(VectorShape.i64x2) _,
+    "i64x2.ge_u" -> v128.IGeU(VectorShape.i64x2) _,
+
+    "f32x4.eq" -> v128.FEq(VectorShape.f32x4) _,
+    "f32x4.ne" -> v128.FNe(VectorShape.f32x4) _,
+    "f32x4.lt" -> v128.FLt(VectorShape.f32x4) _,
+    "f32x4.gt" -> v128.FGt(VectorShape.f32x4) _,
+    "f32x4.le" -> v128.FLe(VectorShape.f32x4) _,
+    "f32x4.ge" -> v128.FGe(VectorShape.f32x4) _,
+
+    "f64x2.eq" -> v128.FEq(VectorShape.f64x2) _,
+    "f64x2.ne" -> v128.FNe(VectorShape.f64x2) _,
+    "f64x2.lt" -> v128.FLt(VectorShape.f64x2) _,
+    "f64x2.gt" -> v128.FGt(VectorShape.f64x2) _,
+    "f64x2.le" -> v128.FLe(VectorShape.f64x2) _,
+    "f64x2.ge" -> v128.FGe(VectorShape.f64x2) _,
 
     "i8x16.abs" -> v128.Abs(VectorShape.i8x16) _,
     "i8x16.neg" -> v128.Neg(VectorShape.i8x16) _,
@@ -492,7 +606,23 @@ object Instructions {
         | word("i64.const") ~/ int64.map(i64.Const(_) _)
         | word("f32.const") ~/ float32.map(f32.Const(_) _)
         | word("f64.const") ~/ float64.map(f64.Const(_) _)
+        // ...
         | word("v128.const") ~/ v128Const
+        // ...
+        | word("i8x16.extract_lane_s") ~/ uint8.map(v128.ExtractLaneS(_, VectorShape.i8x16) _)
+        | word("i8x16.extract_lane_u") ~/ uint8.map(v128.ExtractLaneU(_, VectorShape.i8x16) _)
+        | word("i8x16.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i8x16) _)
+        | word("i16x8.extract_lane_s") ~/ uint8.map(v128.ExtractLaneS(_, VectorShape.i16x8) _)
+        | word("i16x8.extract_lane_u") ~/ uint8.map(v128.ExtractLaneU(_, VectorShape.i16x8) _)
+        | word("i16x8.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i16x8) _)
+        | word("i32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.i32x4) _)
+        | word("i32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i32x4) _)
+        | word("i64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.i64x2) _)
+        | word("i64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i64x2) _)
+        | word("f32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.f32x4) _)
+        | word("f32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.f32x4) _)
+        | word("f64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.f64x2) _)
+        | word("f64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.f64x2) _)
     )
   }
 

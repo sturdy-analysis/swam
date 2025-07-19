@@ -21,6 +21,8 @@ package object unresolved {
 
   type Index = Either[Int, Id]
 
+  type LaneIdx = Byte
+
   type Param = (Id, ValType)
 
   type Expr = Seq[Inst]

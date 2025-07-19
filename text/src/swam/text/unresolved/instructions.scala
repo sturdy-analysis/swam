@@ -110,13 +110,15 @@ sealed abstract class IVectorRelop(shape: VectorShape) extends VectorRelop(shape
 
 sealed abstract class FUnop(tpe: ValType) extends Unop(tpe)
 
+sealed abstract class FVectorUnop(shape: VectorShape) extends VectorUnop(shape)
+
 sealed abstract class FBinop(tpe: ValType) extends Binop(tpe)
 
 sealed abstract class FVectorBinop(shape: VectorShape) extends VectorBinop(shape)
 
 sealed abstract class FRelop(tpe: ValType) extends Relop(tpe)
 
-sealed abstract class FVectorUnop(shape: VectorShape) extends VectorUnop(shape)
+sealed abstract class FVectorRelop(shape: VectorShape) extends VectorRelop(shape)
 
 sealed trait ShapedVectorInst extends Inst {
   val shape: VectorShape
@@ -383,15 +385,35 @@ object f64 {
 object v128 {
   case class Const(bytes: Vector[Byte], shape: VectorShape)(val pos: Int) extends Inst
   case class Splat(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class ExtractLane(idx: LaneIdx, shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class ExtractLaneS(idx: LaneIdx, shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class ExtractLaneU(idx: LaneIdx, shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class ReplaceLane(idx: LaneIdx, shape: VectorShape)(val pos: Int) extends ShapedVectorInst
   case class Not()(val pos: Int) extends VVectorUnop()
   case class And()(val pos: Int) extends VVectorBinop()
   case class AndNot()(val pos: Int) extends VVectorBinop()
   case class Or()(val pos: Int) extends VVectorBinop()
   case class Xor()(val pos: Int) extends VVectorBinop()
+  case class IEq(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class INe(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class ILtS(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class ILtU(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class IGtS(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class IGtU(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class ILeS(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class ILeU(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class IGeS(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
+  case class IGeU(s: VectorShape)(val pos: Int) extends IVectorRelop(s)
   case class Abs(s: VectorShape)(val pos: Int) extends IVectorUnop(s)
   case class Neg(s: VectorShape)(val pos: Int) extends IVectorUnop(s)
   case class Add(s: VectorShape)(val pos: Int) extends IVectorBinop(s)
   case class Sub(s: VectorShape)(val pos: Int) extends IVectorBinop(s)
+  case class FEq(s: VectorShape)(val pos: Int) extends FVectorRelop(s)
+  case class FNe(s: VectorShape)(val pos: Int) extends FVectorRelop(s)
+  case class FLt(s: VectorShape)(val pos: Int) extends FVectorRelop(s)
+  case class FGt(s: VectorShape)(val pos: Int) extends FVectorRelop(s)
+  case class FLe(s: VectorShape)(val pos: Int) extends FVectorRelop(s)
+  case class FGe(s: VectorShape)(val pos: Int) extends FVectorRelop(s)
 }
 
 

@@ -74,15 +74,21 @@ object Lexical {
   private def hexnum[_: P] =
     P(hexdigit.rep(min = 1, sep = "_".?).map(_.foldLeft(BigInt(0))(16 * _ + _)))
 
+  def uint8[_: P] =
+    P(
+      "0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) |
+        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt)
+    ).map(_.toByte)
+
   def uint32[_: P] =
     P(
       "0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) | num.!.map(_.replaceAll("_", ""))
-        .map(Integer.parseUnsignedInt(_)))
+        .map(Integer.parseUnsignedInt))
 
   def int8[_: P] =
     P(
       sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) |
-        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_)))
+        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt))
     ).map {
       case (s, n) =>
         val value = if (s == "-") -n else n
@@ -92,7 +98,7 @@ object Lexical {
   def int16[_: P] =
     P(
       sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) |
-        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_)))
+        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt))
     ).map {
       case (s, n) =>
         val value = if (s == "-") -n else n
@@ -102,14 +108,14 @@ object Lexical {
   def int32[_: P] =
     P(
       sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) | num.!.map(
-        _.replaceAll("_", "")).map(Integer.parseUnsignedInt(_)))).map {
+        _.replaceAll("_", "")).map(Integer.parseUnsignedInt))).map {
       case (s, n) => if (s == "-") -1 * n else n
     }
 
   def int64[_: P] =
     P(
       sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(JLong.parseUnsignedLong(_, 16)) | num.!.map(
-        _.replaceAll("_", "")).map(JLong.parseUnsignedLong(_)))).map {
+        _.replaceAll("_", "")).map(JLong.parseUnsignedLong))).map {
       case (s, n) => if (s == "-") -1L * n else n
     }
 
