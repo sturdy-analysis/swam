@@ -18,6 +18,8 @@ package swam
 package text
 package unresolved
 
+import swam.syntax.VectorShape
+
 sealed trait Inst {
   val pos: Int
 }
@@ -28,10 +30,22 @@ object Unop {
     Some(unop.tpe)
 }
 
+sealed abstract class VectorUnop(val shape: VectorShape) extends Inst
+object VectorUnop {
+  def unapply(vectorUnop: VectorUnop): Option[VectorShape] =
+    Some(vectorUnop.shape)
+}
+
 sealed abstract class Binop(val tpe: ValType) extends Inst
 object Binop {
   def unapply(binop: Binop): Option[ValType] =
     Some(binop.tpe)
+}
+
+sealed abstract class VectorBinop(val shape: VectorShape) extends Inst
+object VectorBinop {
+  def unapply(vectorBinop: VectorBinop): Option[VectorShape] =
+    Some(vectorBinop.shape)
 }
 
 sealed abstract class Testop(val tpe: ValType) extends Inst
@@ -40,11 +54,15 @@ object Testop {
     Some(testop.tpe)
 }
 
+sealed abstract class VectorTestop(val shape: VectorShape) extends Inst
+
 sealed abstract class Relop(val tpe: ValType) extends Inst
 object Relop {
   def unapply(relop: Relop): Option[ValType] =
     Some(relop.tpe)
 }
+
+sealed abstract class VectorRelop(val shape: VectorShape) extends Inst
 
 sealed abstract class Convertop(val from: ValType, val to: ValType) extends Inst
 object Convertop {
@@ -64,19 +82,50 @@ object SatConvertop {
     Some(op.from -> op.to)
 }
 
+sealed abstract class VectorMinMaxop(val shape: VectorShape) extends Inst
+
+sealed abstract class VectorIShiftop(val shape: VectorShape) extends Inst
+
+sealed abstract class VectorFunop(val shape: VectorShape) extends Inst
+
+sealed abstract class VVectorUnop() extends VectorUnop(VectorShape.v128)
+
+sealed abstract class VVectorBinop() extends VectorBinop(VectorShape.v128)
+
 sealed abstract class IUnop(tpe: ValType) extends Unop(tpe)
+
+sealed abstract class IVectorUnop(shape: VectorShape) extends VectorUnop(shape)
 
 sealed abstract class IBinop(tpe: ValType) extends Binop(tpe)
 
+sealed abstract class IVectorBinop(shape: VectorShape) extends VectorBinop(shape)
+
 sealed abstract class ITestop(tpe: ValType) extends Testop(tpe)
 
+sealed abstract class IVectorTestop(shape: VectorShape) extends VectorTestop(shape)
+
 sealed abstract class IRelop(tpe: ValType) extends Relop(tpe)
+
+sealed abstract class IVectorRelop(shape: VectorShape) extends VectorRelop(shape)
 
 sealed abstract class FUnop(tpe: ValType) extends Unop(tpe)
 
 sealed abstract class FBinop(tpe: ValType) extends Binop(tpe)
 
+sealed abstract class FVectorBinop(shape: VectorShape) extends VectorBinop(shape)
+
 sealed abstract class FRelop(tpe: ValType) extends Relop(tpe)
+
+sealed abstract class FVectorUnop(shape: VectorShape) extends VectorUnop(shape)
+
+sealed trait ShapedVectorInst extends Inst {
+  val shape: VectorShape
+}
+
+object ShapedVectorInst {
+  def unapply(inst: ShapedVectorInst): Option[VectorShape] =
+    Some(inst.shape)
+}
 
 sealed trait MemoryInst extends Inst {
   val offset: Int
@@ -330,6 +379,21 @@ object f64 {
   case class Store(align: Int, offset: Int)(val pos: Int) extends MemoryInst
 
 }
+
+object v128 {
+  case class Const(bytes: Vector[Byte], shape: VectorShape)(val pos: Int) extends Inst
+  case class Splat(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class Not()(val pos: Int) extends VVectorUnop()
+  case class And()(val pos: Int) extends VVectorBinop()
+  case class AndNot()(val pos: Int) extends VVectorBinop()
+  case class Or()(val pos: Int) extends VVectorBinop()
+  case class Xor()(val pos: Int) extends VVectorBinop()
+  case class Abs(s: VectorShape)(val pos: Int) extends IVectorUnop(s)
+  case class Neg(s: VectorShape)(val pos: Int) extends IVectorUnop(s)
+  case class Add(s: VectorShape)(val pos: Int) extends IVectorBinop(s)
+  case class Sub(s: VectorShape)(val pos: Int) extends IVectorBinop(s)
+}
+
 
 case class Drop()(val pos: Int) extends Inst
 case class Select(results: Vector[ValType])(val pos: Int) extends Inst

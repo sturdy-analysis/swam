@@ -19,9 +19,12 @@ package text
 package parser
 
 import unresolved._
-
 import fastparse._
 import WastWhitespace._
+import swam.syntax.VectorShape
+
+import java.nio.{ByteBuffer, ByteOrder}
+import scala.language.implicitConversions
 
 object Instructions {
 
@@ -196,6 +199,41 @@ object Instructions {
         "f32.reinterpret_i32",
         "f64.reinterpret_i64",
         "ref.is_null",
+        // ...
+        "i8x16.splat",
+        "i16x8.splat",
+        "i32x4.splat",
+        "i64x2.splat",
+        "f32x4.splat",
+        "f64x2.splat",
+        // ...
+        "i8x16.abs",
+        "i8x16.neg",
+        // ...
+        "i8x16.add",
+        // ...
+        "i8x16.sub",
+        // ...
+        "i16x8.abs",
+        "i16x8.neg",
+        // ...
+        "i16x8.add",
+        // ...
+        "i16x8.sub",
+        // ...
+        "i32x4.abs",
+        "i32x4.neg",
+        // ...
+        "i32x4.add",
+        // ...
+        "i32x4.sub",
+        // ...
+        "i64x2.abs",
+        "i64x2.neg",
+        // ...
+        "i64x2.add",
+        // ...
+        "i64x2.sub"
       ) ~~ !idchar).!.map(instrmap(_))
 
   private val instrmap = Map(
@@ -344,6 +382,52 @@ object Instructions {
     "f32.reinterpret_i32" -> f32.ReinterpretI32() _,
     "f64.reinterpret_i64" -> f64.ReinterpretI64() _,
     "ref.is_null" -> RefIsNull() _,
+
+    // ...
+
+    "i8x16.splat" -> v128.Splat(VectorShape.i8x16) _,
+    "i16x8.splat" -> v128.Splat(VectorShape.i16x8) _,
+    "i32x4.splat" -> v128.Splat(VectorShape.i32x4) _,
+    "i64x2.splat" -> v128.Splat(VectorShape.i64x2) _,
+    "f32x4.splat" -> v128.Splat(VectorShape.f32x4) _,
+    "f64x2.splat" -> v128.Splat(VectorShape.f64x2) _,
+
+    // ...
+
+    "i8x16.abs" -> v128.Abs(VectorShape.i8x16) _,
+    "i8x16.neg" -> v128.Neg(VectorShape.i8x16) _,
+    // ...
+    "i8x16.add" -> v128.Add(VectorShape.i8x16) _,
+    // ...
+    "i8x16.sub" -> v128.Sub(VectorShape.i8x16) _,
+
+    // ...
+
+    "i16x8.abs" -> v128.Abs(VectorShape.i16x8) _,
+    "i16x8.neg" -> v128.Neg(VectorShape.i16x8) _,
+    // ...
+    "i16x8.add" -> v128.Add(VectorShape.i16x8) _,
+    // ...
+    "i16x8.sub" -> v128.Sub(VectorShape.i16x8) _,
+
+    // ...
+
+    "i32x4.abs" -> v128.Abs(VectorShape.i32x4) _,
+    "i32x4.neg" -> v128.Neg(VectorShape.i32x4) _,
+    // ...
+    "i32x4.add" -> v128.Add(VectorShape.i32x4) _,
+    // ...
+    "i32x4.sub" -> v128.Sub(VectorShape.i32x4) _,
+
+    // ...
+
+    "i64x2.abs" -> v128.Abs(VectorShape.i64x2) _,
+    "i64x2.neg" -> v128.Neg(VectorShape.i64x2) _,
+    // ...
+    "i64x2.add" -> v128.Add(VectorShape.i64x2) _,
+    // ...
+    "i64x2.sub" -> v128.Sub(VectorShape.i64x2) _,
+
   )
 
   private def plaininstr[_: P]: P[Int => Inst] = {
@@ -408,8 +492,30 @@ object Instructions {
         | word("i64.const") ~/ int64.map(i64.Const(_) _)
         | word("f32.const") ~/ float32.map(f32.Const(_) _)
         | word("f64.const") ~/ float64.map(f64.Const(_) _)
+        | word("v128.const") ~/ v128Const
     )
   }
+
+  implicit def i16ToBytes(n: Short): Array[Byte] = ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(n).array()
+  implicit def i32ToBytes(n: Int): Array[Byte] = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(n).array()
+  implicit def i64ToBytes(n: Long): Array[Byte] = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putLong(n).array()
+  implicit def f32ToBytes(n: Float): Array[Byte] = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(n).array()
+  implicit def f64ToBytes(n: Double): Array[Byte] = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putDouble(n).array()
+
+
+  private def bytesFrom[A](v: Seq[A])(implicit ev: A => Array[Byte]): Vector[Byte] =
+    v.flatMap(ev(_).toIndexedSeq).reverse.toVector
+
+  def v128Const[_: P]: P[Int => v128.Const] = P(
+      ("i8x16"  ~/ int8.rep(exactly = 16).map(v => v128.Const(v.reverse.toVector, VectorShape.i8x16) _)) |
+        ("i16x8"  ~/ int16.rep(exactly = 8).map(v => v128.Const(bytesFrom(v), VectorShape.i16x8) _)) |
+        ("i32x4"  ~/ int32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorShape.i32x4) _)) |
+        ("i64x2"  ~/ int64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorShape.i64x2) _)) |
+        ("f32x4"  ~/ float32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorShape.f32x4) _)) |
+        ("f64x2"  ~/ float64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorShape.f64x2) _))
+  )
+
+
 
   private def memarg[_: P](n: Int): P[(Int, Int)] =
     P((("offset=" ~~ uint32).?.map(_.getOrElse(0)) ~ ("align=" ~~ uint32).?.map(a => log2(a.getOrElse(n)))).map(_.swap))

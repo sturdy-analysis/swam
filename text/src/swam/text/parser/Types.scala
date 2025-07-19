@@ -33,6 +33,7 @@ object Types {
         | word("i64").map(_ => NumType.I64)
         | word("f32").map(_ => NumType.F32)
         | word("f64").map(_ => NumType.F64)
+        | word("v128").map(_ => VectorType.V128)
         | word("funcref").map(_ => ReferenceType.FuncRef)
         | word("externref").map(_ => ReferenceType.ExternRef)
     )

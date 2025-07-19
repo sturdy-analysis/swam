@@ -79,6 +79,26 @@ object Lexical {
       "0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) | num.!.map(_.replaceAll("_", ""))
         .map(Integer.parseUnsignedInt(_)))
 
+  def int8[_: P] =
+    P(
+      sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) |
+        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_)))
+    ).map {
+      case (s, n) =>
+        val value = if (s == "-") -n else n
+        value.toByte
+    }
+
+  def int16[_: P] =
+    P(
+      sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) |
+        num.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_)))
+    ).map {
+      case (s, n) =>
+        val value = if (s == "-") -n else n
+        value.toShort
+    }
+
   def int32[_: P] =
     P(
       sign.! ~ ("0x" ~ hexnum.!.map(_.replaceAll("_", "")).map(Integer.parseUnsignedInt(_, 16)) | num.!.map(

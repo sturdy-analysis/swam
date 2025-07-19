@@ -186,12 +186,6 @@ object VectorLoadShape {
   case object i64_zero extends VectorLoadShape
 }
 
-case class VectorLaneShape(laneWidth: Int) extends VectorShape {
-  require(laneWidth == 8 || laneWidth == 16 || laneWidth == 32 || laneWidth == 64,
-    s"Invalid lane width: $laneWidth, must be one of 8, 16, 32, or 64")
-}
-
-
 sealed abstract class VectorInst(val index: Int) extends Inst(OpCode.VectorOp)
 object VectorInst {
   def unapply(op: VectorInst): Option[(Int)] =
@@ -696,9 +690,8 @@ object v128 {
   case class Store32_lane(align: Int, offset: Int, lane: Byte) extends StoreVectorLane(laneWidth = 32, 90)
   case class Store64_lane(align: Int, offset: Int, lane: Byte) extends StoreVectorLane(laneWidth = 64, 91)
 
-  case class Const(val raw: Vector[Byte]) extends VectorInst(12) {
-    require(raw.length == 16, "v128.Const must have exactly 16 bytes")
-    val bytes: Vector[Byte] = raw.reverse
+  case class Const(bytes: Vector[Byte]) extends VectorInst(12) {
+    require(bytes.length == 16, "v128.Const must have exactly 16 bytes")
   }
   case class Shuffle(lanes: Vector[Byte]) extends VectorInst(13) {
     require(lanes.length == 16, "v128.Shuffle must have exactly 16 lanes")
