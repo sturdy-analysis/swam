@@ -23,7 +23,7 @@ import fastparse._
 import WastWhitespace._
 import swam.syntax.VectorHalfType.{high, low}
 import swam.syntax.VectorSigned.{signed, unsigned}
-import swam.syntax.{VectorFShape, VectorIShape}
+import swam.syntax.{VectorFShape, VectorIShape, VectorMemoryShape}
 
 import java.nio.{ByteBuffer, ByteOrder}
 import scala.language.implicitConversions
@@ -331,10 +331,10 @@ object Instructions {
         "i32x4.bitmask",
         "i32x4.extadd_pairwise_i16x8_s",
         "i32x4.extadd_pairwise_i16x8_u",
-        "i32x4_extend_low_i16x8_s",
-        "i32x4_extend_high_i16x8_s",
-        "i32x4_extend_low_i16x8_u",
-        "i32x4_extend_high_i16x8_u",
+        "i32x4.extend_low_i16x8_s",
+        "i32x4.extend_high_i16x8_s",
+        "i32x4.extend_low_i16x8_u",
+        "i32x4.extend_high_i16x8_u",
         "i32x4.shl",
         "i32x4.shr_s",
         "i32x4.shr_u",
@@ -696,10 +696,10 @@ object Instructions {
     "i32x4.bitmask" -> v128.Bitmask(VectorIShape.i32x4) _,
     "i32x4.extadd_pairwise_i16x8_s" -> v128.ExtAddPairwise(VectorIShape.i32x4, VectorIShape.i16x8, signed) _,
     "i32x4.extadd_pairwise_i16x8_u" -> v128.ExtAddPairwise(VectorIShape.i32x4, VectorIShape.i16x8, unsigned) _,
-    "i32x4_extend_low_i16x8_s" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, low, signed) _,
-    "i32x4_extend_high_i16x8_s" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, high, signed) _,
-    "i32x4_extend_low_i16x8_u" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, low, unsigned) _,
-    "i32x4_extend_high_i16x8_u" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, high, unsigned) _,
+    "i32x4.extend_low_i16x8_s" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, low, signed) _,
+    "i32x4.extend_high_i16x8_s" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, high, signed) _,
+    "i32x4.extend_low_i16x8_u" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, low, unsigned) _,
+    "i32x4.extend_high_i16x8_u" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, high, unsigned) _,
     "i32x4.shl" -> v128.IShl(VectorIShape.i32x4) _,
     "i32x4.shr_s" -> v128.IShr(VectorIShape.i32x4, signed) _,
     "i32x4.shr_u" -> v128.IShr(VectorIShape.i32x4, unsigned) _,
@@ -841,25 +841,55 @@ object Instructions {
         | word("i64.const") ~/ int64.map(i64.Const(_) _)
         | word("f32.const") ~/ float32.map(f32.Const(_) _)
         | word("f64.const") ~/ float64.map(f64.Const(_) _)
-        // ...
+        | v128LoadStoreInstr
         | word("v128.const") ~/ v128Const
-        | word("i8x16.shuffle") ~/ uint8.map(v128.Shuffle(_, VectorIShape.i8x16) _)
-        | word("i8x16.extract_lane_s") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i8x16, signed) _)
-        | word("i8x16.extract_lane_u") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i8x16, unsigned) _)
-        | word("i8x16.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i8x16) _)
-        | word("i16x8.extract_lane_s") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i16x8, signed) _)
-        | word("i16x8.extract_lane_u") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i16x8, unsigned) _)
-        | word("i16x8.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i16x8) _)
-        | word("i32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorIShape.i32x4) _)
-        | word("i32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i32x4) _)
-        | word("i64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorIShape.i64x2) _)
-        | word("i64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i64x2) _)
-        | word("f32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorFShape.f32x4) _)
-        | word("f32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorFShape.f32x4) _)
-        | word("f64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorFShape.f64x2) _)
-        | word("f64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorFShape.f64x2) _)
+        | v128LaneInstr
     )
   }
+
+  private def v128LoadStoreInstr[_: P]: P[Int => Inst] = P(
+    word("v128.load") ~/ memarg16.map(m => v128.Load(m._1, m._2, VectorMemoryShape.v128) _) |
+      word("v128.load8x8_s") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i8x8_s) _) |
+      word("v128.load8x8_u") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i8x8_u) _) |
+      word("v128.load16x4_s") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i16x4_s) _) |
+      word("v128.load16x4_u") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i16x4_u) _) |
+      word("v128.load32x2_s") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32x2_s) _) |
+      word("v128.load32x2_u") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32x2_u) _) |
+      word("v128.load8_splat") ~/ memarg1.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i8_splat) _) |
+      word("v128.load16_splat") ~/ memarg2.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i16_splat) _) |
+      word("v128.load32_splat") ~/ memarg4.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32_splat) _) |
+      word("v128.load64_splat") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i64_splat) _) |
+      word("v128.load32_zero") ~/ memarg4.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32_zero) _) |
+      word("v128.load64_zero") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i64_zero) _) |
+      word("v128.store") ~/ memarg16.map(m => v128.Store(m._1, m._2, VectorMemoryShape.v128) _) |
+      word("v128.load8_lane") ~/ (memarg1 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 8) _ } |
+      word("v128.load16_lane") ~/ (memarg2 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 16) _ } |
+      word("v128.load32_lane") ~/ (memarg4 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 32) _ } |
+      word("v128.load64_lane") ~/ (memarg8 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 64) _ } |
+      word("v128.store8_lane") ~/ (memarg1 ~ uint8).map { case (align, offset, lane) => v128.StoreLane(align, offset, lane, 8) _ } |
+      word("v128.store16_lane") ~/ (memarg2 ~ uint8).map { case (align, offset, lane) => v128.StoreLane(align, offset, lane, 16) _ } |
+      word("v128.store32_lane") ~/ (memarg4 ~ uint8).map { case (align, offset, lane) => v128.StoreLane(align, offset, lane, 32) _ } |
+      word("v128.store64_lane") ~/ (memarg8 ~ uint8).map { case (align, offset, lane) => v128.StoreLane(align, offset, lane, 64) _ }
+  )
+
+  private def v128LaneInstr[_: P]: P[Int => Inst] = P(
+    word("v128.const") ~/ v128Const |
+      word("i8x16.shuffle") ~/ uint8.rep(exactly = 16).map(idx => v128.Shuffle(idx.toVector, VectorIShape.i8x16) _) |
+      word("i8x16.extract_lane_s") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i8x16, signed) _) |
+      word("i8x16.extract_lane_u") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i8x16, unsigned) _) |
+      word("i8x16.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i8x16) _) |
+      word("i16x8.extract_lane_s") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i16x8, signed) _) |
+      word("i16x8.extract_lane_u") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i16x8, unsigned) _) |
+      word("i16x8.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i16x8) _) |
+      word("i32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorIShape.i32x4) _) |
+      word("i32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i32x4) _) |
+      word("i64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorIShape.i64x2) _) |
+      word("i64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i64x2) _) |
+      word("f32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorFShape.f32x4) _) |
+      word("f32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorFShape.f32x4) _) |
+      word("f64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorFShape.f64x2) _) |
+      word("f64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorFShape.f64x2) _)
+  )
 
   implicit def i16ToBytes(n: Short): Array[Byte] = ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN).putShort(n).array()
   implicit def i32ToBytes(n: Int): Array[Byte] = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(n).array()
@@ -880,8 +910,6 @@ object Instructions {
         ("f64x2"  ~/ float64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorFShape.f64x2) _))
   )
 
-
-
   private def memarg[_: P](n: Int): P[(Int, Int)] =
     P((("offset=" ~~ uint32).?.map(_.getOrElse(0)) ~ ("align=" ~~ uint32).?.map(a => log2(a.getOrElse(n)))).map(_.swap))
 
@@ -889,6 +917,7 @@ object Instructions {
   private def memarg2[_: P] = P(memarg(2))
   private def memarg4[_: P] = P(memarg(4))
   private def memarg8[_: P] = P(memarg(8))
+  private def memarg16[_: P] = P(memarg(16))
 
   private def log2(n: Int) =
     31 - Integer.numberOfLeadingZeros(n)

@@ -141,7 +141,7 @@ object Lexical {
             if (s == "-") JFloat.intBitsToFloat(0xff800000 | payload.intValue)
             else JFloat.intBitsToFloat(0x7f800000 | payload.intValue)
         }
-        | (sign.! ~ "nan").map(s =>
+        | (sign.! ~ "nan" ~ (":canonical" | ":arithmetic").?).map(s =>
           if (s == "-") JFloat.intBitsToFloat(0xffc00000) else JFloat.intBitsToFloat(0x7fc00000)))
 
   def float64[_: P] =
@@ -152,7 +152,7 @@ object Lexical {
           if (s == "-") JDouble.longBitsToDouble(0XFFF0000000000000L | payload.longValue)
           else JDouble.longBitsToDouble(0X7FF0000000000000L | payload.longValue)
       }
-      | (sign.! ~ "nan").map(s =>
+      | (sign.! ~ "nan" ~ (":canonical" | ":arithmetic").?).map(s =>
         if (s == "-") JDouble.longBitsToDouble(0XFFF8000000000000L) else JDouble.longBitsToDouble(0X7FF8000000000000L)))
 
   def string[_: P] =

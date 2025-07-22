@@ -175,24 +175,24 @@ object VectorFShape {
 }
 
 
-sealed trait VectorLoadShape
-object VectorLoadShape {
-  case object v128 extends VectorLoadShape
+sealed trait VectorMemoryShape
+object VectorMemoryShape {
+  case object v128 extends VectorMemoryShape
 
-  case object i8x8_s extends VectorLoadShape
-  case object i8x8_u extends VectorLoadShape
-  case object i16x4_s extends VectorLoadShape
-  case object i16x4_u extends VectorLoadShape
-  case object i32x2_s extends VectorLoadShape
-  case object i32x2_u extends VectorLoadShape
+  case object i8x8_s extends VectorMemoryShape
+  case object i8x8_u extends VectorMemoryShape
+  case object i16x4_s extends VectorMemoryShape
+  case object i16x4_u extends VectorMemoryShape
+  case object i32x2_s extends VectorMemoryShape
+  case object i32x2_u extends VectorMemoryShape
 
-  case object i8_splat extends VectorLoadShape
-  case object i16_splat extends VectorLoadShape
-  case object i32_splat extends VectorLoadShape
-  case object i64_splat extends VectorLoadShape
+  case object i8_splat extends VectorMemoryShape
+  case object i16_splat extends VectorMemoryShape
+  case object i32_splat extends VectorMemoryShape
+  case object i64_splat extends VectorMemoryShape
 
-  case object i32_zero extends VectorLoadShape
-  case object i64_zero extends VectorLoadShape
+  case object i32_zero extends VectorMemoryShape
+  case object i64_zero extends VectorMemoryShape
 }
 
 sealed trait VectorHalfType
@@ -328,12 +328,12 @@ object LoadN {
   *
   * @group Category
   */
-sealed abstract class LoadVector(val shape: VectorLoadShape, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class LoadVector(val shape: VectorMemoryShape, opcode: Int) extends VectorInst(opcode) {
   val offset: Int
   val align: Int
 }
 object LoadVector {
-  def unapply(op: LoadVector): Option[(VectorLoadShape, Int)] =
+  def unapply(op: LoadVector): Option[(VectorMemoryShape, Int)] =
     Some((op.shape, op.index))
 }
 
@@ -688,19 +688,19 @@ object f64 {
   *  @group Category
   */
 object v128 {
-  case class Load(align: Int, offset: Int) extends LoadVector(VectorLoadShape.v128, 0x00)
-  case class Load8x8_s(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i8x8_s, 1)
-  case class Load8x8_u(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i8x8_u, 2)
-  case class Load16x4_s(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i16x4_s, 3)
-  case class Load16x4_u(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i16x4_u, 4)
-  case class Load32x2_s(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i32x2_s, 5)
-  case class Load32x2_u(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i32x2_u, 6)
-  case class Load8_splat(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i8_splat, 7)
-  case class Load16_splat(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i16_splat, 8)
-  case class Load32_splat(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i32_splat, 9)
-  case class Load64_splat(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i64_splat, 10)
-  case class Load32_zero(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i32_zero, 92)
-  case class Load64_zero(align: Int, offset: Int) extends LoadVector(VectorLoadShape.i64_zero, 93)
+  case class Load(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.v128, 0x00)
+  case class Load8x8_s(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i8x8_s, 1)
+  case class Load8x8_u(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i8x8_u, 2)
+  case class Load16x4_s(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i16x4_s, 3)
+  case class Load16x4_u(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i16x4_u, 4)
+  case class Load32x2_s(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i32x2_s, 5)
+  case class Load32x2_u(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i32x2_u, 6)
+  case class Load8_splat(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i8_splat, 7)
+  case class Load16_splat(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i16_splat, 8)
+  case class Load32_splat(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i32_splat, 9)
+  case class Load64_splat(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i64_splat, 10)
+  case class Load32_zero(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i32_zero, 92)
+  case class Load64_zero(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i64_zero, 93)
   case class Store(align: Int, offset: Int) extends StoreVector(11)
   case class Load8_lane(align: Int, offset: Int, lane: Byte) extends LoadVectorLane(laneWidth = 8, 84)
   case class Load16_lane(align: Int, offset: Int, lane: Byte) extends LoadVectorLane(laneWidth = 16, 85)

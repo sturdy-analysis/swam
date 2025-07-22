@@ -18,7 +18,7 @@ package swam
 package text
 package unresolved
 
-import swam.syntax.{VectorFShape, VectorHalfType, VectorIShape, VectorShape, VectorSigned}
+import swam.syntax.{VectorFShape, VectorHalfType, VectorIShape, VectorMemoryShape, VectorShape, VectorSigned}
 
 sealed trait Inst {
   val pos: Int
@@ -388,7 +388,7 @@ object f64 {
 
 object v128 {
   case class Const(bytes: Vector[Byte], shape: VectorShape)(val pos: Int) extends ShapedVectorInst
-  case class Shuffle(idx: LaneIdx, shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class Shuffle(idx: Vector[LaneIdx], shape: VectorShape)(val pos: Int) extends ShapedVectorInst
   case class Swizzle(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
   case class Splat(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
 
@@ -416,6 +416,11 @@ object v128 {
   case class ConvertLow(shape: VectorFShape, targetShape: VectorIShape, signed: VectorSigned)(val pos: Int) extends ShapedVectorInst
   case class DemoteZero(shape: VectorFShape, targetShape: VectorFShape)(val pos: Int) extends ShapedVectorInst
   case class PromoteLow(shape: VectorFShape, targetShape: VectorFShape)(val pos: Int) extends ShapedVectorInst
+
+  case class Load(align: Int, offset: Int, shape: VectorMemoryShape)(val pos: Int) extends Inst
+  case class LoadLane(align: Int, offset: Int, laneIdx: LaneIdx, laneWidth: Int)(val pos: Int) extends Inst
+  case class Store(align: Int, offset: Int, shape: VectorMemoryShape)(val pos: Int) extends Inst
+  case class StoreLane(align: Int, offset: Int, laneIdx: LaneIdx, laneWidth: Int)(val pos: Int) extends Inst
 
   case class Not()(val pos: Int) extends VVectorUnop()
   case class And()(val pos: Int) extends VVectorBinop()
