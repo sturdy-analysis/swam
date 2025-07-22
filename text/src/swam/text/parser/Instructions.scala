@@ -21,7 +21,9 @@ package parser
 import unresolved._
 import fastparse._
 import WastWhitespace._
-import swam.syntax.VectorShape
+import swam.syntax.VectorHalfType.{high, low}
+import swam.syntax.VectorSigned.{signed, unsigned}
+import swam.syntax.{VectorFShape, VectorIShape}
 
 import java.nio.{ByteBuffer, ByteOrder}
 import scala.language.implicitConversions
@@ -199,7 +201,9 @@ object Instructions {
         "f32.reinterpret_i32",
         "f64.reinterpret_i64",
         "ref.is_null",
-        // ...
+
+        "i8x16.swizzle",
+
         "i8x16.splat",
         "i16x8.splat",
         "i32x4.splat",
@@ -217,7 +221,6 @@ object Instructions {
         "i8x16.le_u",
         "i8x16.ge_s",
         "i8x16.ge_u",
-
         "i16x8.eq",
         "i16x8.ne",
         "i16x8.lt_s",
@@ -228,7 +231,6 @@ object Instructions {
         "i16x8.le_u",
         "i16x8.ge_s",
         "i16x8.ge_u",
-
         "i32x4.eq",
         "i32x4.ne",
         "i32x4.lt_s",
@@ -239,7 +241,6 @@ object Instructions {
         "i32x4.le_u",
         "i32x4.ge_s",
         "i32x4.ge_u",
-
         "i64x2.eq",
         "i64x2.ne",
         "i64x2.lt_s",
@@ -250,48 +251,166 @@ object Instructions {
         "i64x2.le_u",
         "i64x2.ge_s",
         "i64x2.ge_u",
-
         "f32x4.eq",
         "f32x4.ne",
         "f32x4.lt",
         "f32x4.gt",
         "f32x4.le",
         "f32x4.ge",
-
         "f64x2.eq",
         "f64x2.ne",
         "f64x2.lt",
         "f64x2.gt",
         "f64x2.le",
         "f64x2.ge",
-        // ...
+
+        "v128.not",
+        "v128.and",
+        "v128.andnot",
+        "v128.or",
+        "v128.xor",
+        "v128.bitselect",
+        "v128.any_true",
+
         "i8x16.abs",
         "i8x16.neg",
-        // ...
+        "i8x16.all_true",
+        "i8x16.bitmask",
+        "i8x16.narrow_i16x8_s",
+        "i8x16.narrow_i16x8_u",
+        "i8x16.shl",
+        "i8x16.shr_s",
+        "i8x16.shr_u",
         "i8x16.add",
-        // ...
+        "i8x16.add_sat_s",
+        "i8x16.add_sat_u",
         "i8x16.sub",
-        // ...
+        "i8x16.sub_sat_s",
+        "i8x16.sub_sat_u",
+        "i8x16.min_s",
+        "i8x16.min_u",
+        "i8x16.max_s",
+        "i8x16.max_u",
+        "i8x16.avgr_u",
+        "i8x16.popcnt",
         "i16x8.abs",
         "i16x8.neg",
-        // ...
+        "i16x8.all_true",
+        "i16x8.bitmask",
+        "i16x8.narrow_i32x4_s",
+        "i16x8.narrow_i32x4_u",
+        "i16x8.extend_low_i8x16_s",
+        "i16x8.extend_high_i8x16_s",
+        "i16x8.extend_low_i8x16_u",
+        "i16x8.extend_high_i8x16_u",
+        "i16x8.shl",
+        "i16x8.shr_s",
+        "i16x8.shr_u",
         "i16x8.add",
-        // ...
+        "i16x8.add_sat_s",
+        "i16x8.add_sat_u",
         "i16x8.sub",
-        // ...
+        "i16x8.sub_sat_s",
+        "i16x8.sub_sat_u",
+        "i16x8.mul",
+        "i16x8.min_s",
+        "i16x8.min_u",
+        "i16x8.max_s",
+        "i16x8.max_u",
+        "i16x8.avgr_u",
+        "i16x8.q15mulr_sat_s",
+        "i16x8.extmul_low_i8x16_s",
+        "i16x8.extmul_high_i8x16_s",
+        "i16x8.extmul_low_i8x16_u",
+        "i16x8.extmul_high_i8x16_u",
+        "i16x8.extadd_pairwise_i8x16_s",
+        "i16x8.extadd_pairwise_i8x16_u",
         "i32x4.abs",
         "i32x4.neg",
-        // ...
+        "i32x4.all_true",
+        "i32x4.bitmask",
+        "i32x4.extadd_pairwise_i16x8_s",
+        "i32x4.extadd_pairwise_i16x8_u",
+        "i32x4_extend_low_i16x8_s",
+        "i32x4_extend_high_i16x8_s",
+        "i32x4_extend_low_i16x8_u",
+        "i32x4_extend_high_i16x8_u",
+        "i32x4.shl",
+        "i32x4.shr_s",
+        "i32x4.shr_u",
         "i32x4.add",
-        // ...
         "i32x4.sub",
-        // ...
+        "i32x4.mul",
+        "i32x4.min_s",
+        "i32x4.min_u",
+        "i32x4.max_s",
+        "i32x4.max_u",
+        "i32x4.dot_i16x8_s",
+        "i32x4.extmul_low_i16x8_s",
+        "i32x4.extmul_high_i16x8_s",
+        "i32x4.extmul_low_i16x8_u",
+        "i32x4.extmul_high_i16x8_u",
         "i64x2.abs",
         "i64x2.neg",
-        // ...
+        "i64x2.all_true",
+        "i64x2.bitmask",
+        "i64x2.extend_low_i32x4_s",
+        "i64x2.extend_high_i32x4_s",
+        "i64x2.extend_low_i32x4_u",
+        "i64x2.extend_high_i32x4_u",
+        "i64x2.shl",
+        "i64x2.shr_s",
+        "i64x2.shr_u",
         "i64x2.add",
-        // ...
-        "i64x2.sub"
+        "i64x2.sub",
+        "i64x2.mul",
+        "i64x2.extmul_low_i32x4_s",
+        "i64x2.extmul_high_i32x4_s",
+        "i64x2.extmul_low_i32x4_u",
+        "i64x2.extmul_high_i32x4_u",
+
+        "f32x4.abs",
+        "f32x4.neg",
+        "f32x4.sqrt",
+        "f32x4.ceil",
+        "f32x4.floor",
+        "f32x4.trunc",
+        "f32x4.nearest",
+        "f32x4.add",
+        "f32x4.sub",
+        "f32x4.mul",
+        "f32x4.div",
+        "f32x4.min",
+        "f32x4.max",
+        "f32x4.pmin",
+        "f32x4.pmax",
+
+        "f64x2.abs",
+        "f64x2.neg",
+        "f64x2.sqrt",
+        "f64x2.ceil",
+        "f64x2.floor",
+        "f64x2.trunc",
+        "f64x2.nearest",
+        "f64x2.add",
+        "f64x2.sub",
+        "f64x2.mul",
+        "f64x2.div",
+        "f64x2.min",
+        "f64x2.max",
+        "f64x2.pmin",
+        "f64x2.pmax",
+
+        "i32x4.trunc_sat_f32x4_s",
+        "i32x4.trunc_sat_f32x4_u",
+        "i32x4.trunc_sat_f64x2_s_zero",
+        "i32x4.trunc_sat_f64x2_u_zero",
+        "f32x4.convert_i32x4_s",
+        "f32x4.convert_i32x4_u",
+        "f64x2.convert_low_i32x4_s",
+        "f64x2.convert_low_i32x4_u",
+        "f32x4.demote_f64x2_zero",
+        "f64x2.promote_low_f32x4"
       ) ~~ !idchar).!.map(instrmap(_))
 
   private val instrmap = Map(
@@ -441,107 +560,223 @@ object Instructions {
     "f64.reinterpret_i64" -> f64.ReinterpretI64() _,
     "ref.is_null" -> RefIsNull() _,
 
-    // ...
+    "i8x16.swizzle" -> v128.Swizzle(VectorIShape.i8x16) _,
 
-    "i8x16.splat" -> v128.Splat(VectorShape.i8x16) _,
-    "i16x8.splat" -> v128.Splat(VectorShape.i16x8) _,
-    "i32x4.splat" -> v128.Splat(VectorShape.i32x4) _,
-    "i64x2.splat" -> v128.Splat(VectorShape.i64x2) _,
-    "f32x4.splat" -> v128.Splat(VectorShape.f32x4) _,
-    "f64x2.splat" -> v128.Splat(VectorShape.f64x2) _,
+    "i8x16.splat" -> v128.Splat(VectorIShape.i8x16) _,
+    "i16x8.splat" -> v128.Splat(VectorIShape.i16x8) _,
+    "i32x4.splat" -> v128.Splat(VectorIShape.i32x4) _,
+    "i64x2.splat" -> v128.Splat(VectorIShape.i64x2) _,
+    "f32x4.splat" -> v128.Splat(VectorFShape.f32x4) _,
+    "f64x2.splat" -> v128.Splat(VectorFShape.f64x2) _,
 
-    "i8x16.eq" -> v128.IEq(VectorShape.i8x16) _,
-    "i8x16.ne" -> v128.INe(VectorShape.i8x16) _,
-    "i8x16.lt_s" -> v128.ILtS(VectorShape.i8x16) _,
-    "i8x16.lt_u" -> v128.ILtU(VectorShape.i8x16) _,
-    "i8x16.gt_s" -> v128.IGtS(VectorShape.i8x16) _,
-    "i8x16.gt_u" -> v128.IGtU(VectorShape.i8x16) _,
-    "i8x16.le_s" -> v128.ILeS(VectorShape.i8x16) _,
-    "i8x16.le_u" -> v128.ILeU(VectorShape.i8x16) _,
-    "i8x16.ge_s" -> v128.IGeS(VectorShape.i8x16) _,
-    "i8x16.ge_u" -> v128.IGeU(VectorShape.i8x16) _,
+    "i8x16.eq" -> v128.IEq(VectorIShape.i8x16) _,
+    "i8x16.ne" -> v128.INe(VectorIShape.i8x16) _,
+    "i8x16.lt_s" -> v128.ILt(VectorIShape.i8x16, signed) _,
+    "i8x16.lt_u" -> v128.ILt(VectorIShape.i8x16, unsigned) _,
+    "i8x16.gt_s" -> v128.IGt(VectorIShape.i8x16, signed) _,
+    "i8x16.gt_u" -> v128.IGt(VectorIShape.i8x16, unsigned) _,
+    "i8x16.le_s" -> v128.ILe(VectorIShape.i8x16, signed) _,
+    "i8x16.le_u" -> v128.ILe(VectorIShape.i8x16, unsigned) _,
+    "i8x16.ge_s" -> v128.IGe(VectorIShape.i8x16, signed) _,
+    "i8x16.ge_u" -> v128.IGe(VectorIShape.i8x16, unsigned) _,
 
-    "i16x8.eq" -> v128.IEq(VectorShape.i16x8) _,
-    "i16x8.ne" -> v128.INe(VectorShape.i16x8) _,
-    "i16x8.lt_s" -> v128.ILtS(VectorShape.i16x8) _,
-    "i16x8.lt_u" -> v128.ILtU(VectorShape.i16x8) _,
-    "i16x8.gt_s" -> v128.IGtS(VectorShape.i16x8) _,
-    "i16x8.gt_u" -> v128.IGtU(VectorShape.i16x8) _,
-    "i16x8.le_s" -> v128.ILeS(VectorShape.i16x8) _,
-    "i16x8.le_u" -> v128.ILeU(VectorShape.i16x8) _,
-    "i16x8.ge_s" -> v128.IGeS(VectorShape.i16x8) _,
-    "i16x8.ge_u" -> v128.IGeU(VectorShape.i16x8) _,
+    "i16x8.eq" -> v128.IEq(VectorIShape.i16x8) _,
+    "i16x8.ne" -> v128.INe(VectorIShape.i16x8) _,
+    "i16x8.lt_s" -> v128.ILt(VectorIShape.i16x8, signed) _,
+    "i16x8.lt_u" -> v128.ILt(VectorIShape.i16x8, unsigned) _,
+    "i16x8.gt_s" -> v128.IGt(VectorIShape.i16x8, signed) _,
+    "i16x8.gt_u" -> v128.IGt(VectorIShape.i16x8, unsigned) _,
+    "i16x8.le_s" -> v128.ILe(VectorIShape.i16x8, signed) _,
+    "i16x8.le_u" -> v128.ILe(VectorIShape.i16x8, unsigned) _,
+    "i16x8.ge_s" -> v128.IGe(VectorIShape.i16x8, signed) _,
+    "i16x8.ge_u" -> v128.IGe(VectorIShape.i16x8, unsigned) _,
 
-    "i32x4.eq" -> v128.IEq(VectorShape.i32x4) _,
-    "i32x4.ne" -> v128.INe(VectorShape.i32x4) _,
-    "i32x4.lt_s" -> v128.ILtS(VectorShape.i32x4) _,
-    "i32x4.lt_u" -> v128.ILtU(VectorShape.i32x4) _,
-    "i32x4.gt_s" -> v128.IGtS(VectorShape.i32x4) _,
-    "i32x4.gt_u" -> v128.IGtU(VectorShape.i32x4) _,
-    "i32x4.le_s" -> v128.ILeS(VectorShape.i32x4) _,
-    "i32x4.le_u" -> v128.ILeU(VectorShape.i32x4) _,
-    "i32x4.ge_s" -> v128.IGeS(VectorShape.i32x4) _,
-    "i32x4.ge_u" -> v128.IGeU(VectorShape.i32x4) _,
+    "i32x4.eq" -> v128.IEq(VectorIShape.i32x4) _,
+    "i32x4.ne" -> v128.INe(VectorIShape.i32x4) _,
+    "i32x4.lt_s" -> v128.ILt(VectorIShape.i32x4, signed) _,
+    "i32x4.lt_u" -> v128.ILt(VectorIShape.i32x4, unsigned) _,
+    "i32x4.gt_s" -> v128.IGt(VectorIShape.i32x4, signed) _,
+    "i32x4.gt_u" -> v128.IGt(VectorIShape.i32x4, unsigned) _,
+    "i32x4.le_s" -> v128.ILe(VectorIShape.i32x4, signed) _,
+    "i32x4.le_u" -> v128.ILe(VectorIShape.i32x4, unsigned) _,
+    "i32x4.ge_s" -> v128.IGe(VectorIShape.i32x4, signed) _,
+    "i32x4.ge_u" -> v128.IGe(VectorIShape.i32x4, unsigned) _,
 
-    "i64x2.eq" -> v128.IEq(VectorShape.i64x2) _,
-    "i64x2.ne" -> v128.INe(VectorShape.i64x2) _,
-    "i64x2.lt_s" -> v128.ILtS(VectorShape.i64x2) _,
-    "i64x2.lt_u" -> v128.ILtU(VectorShape.i64x2) _,
-    "i64x2.gt_s" -> v128.IGtS(VectorShape.i64x2) _,
-    "i64x2.gt_u" -> v128.IGtU(VectorShape.i64x2) _,
-    "i64x2.le_s" -> v128.ILeS(VectorShape.i64x2) _,
-    "i64x2.le_u" -> v128.ILeU(VectorShape.i64x2) _,
-    "i64x2.ge_s" -> v128.IGeS(VectorShape.i64x2) _,
-    "i64x2.ge_u" -> v128.IGeU(VectorShape.i64x2) _,
+    "i64x2.eq" -> v128.IEq(VectorIShape.i64x2) _,
+    "i64x2.ne" -> v128.INe(VectorIShape.i64x2) _,
+    "i64x2.lt_s" -> v128.ILt(VectorIShape.i64x2, signed) _,
+    "i64x2.lt_u" -> v128.ILt(VectorIShape.i64x2, unsigned) _,
+    "i64x2.gt_s" -> v128.IGt(VectorIShape.i64x2, signed) _,
+    "i64x2.gt_u" -> v128.IGt(VectorIShape.i64x2, unsigned) _,
+    "i64x2.le_s" -> v128.ILe(VectorIShape.i64x2, signed) _,
+    "i64x2.le_u" -> v128.ILe(VectorIShape.i64x2, unsigned) _,
+    "i64x2.ge_s" -> v128.IGe(VectorIShape.i64x2, signed) _,
+    "i64x2.ge_u" -> v128.IGe(VectorIShape.i64x2, unsigned) _,
 
-    "f32x4.eq" -> v128.FEq(VectorShape.f32x4) _,
-    "f32x4.ne" -> v128.FNe(VectorShape.f32x4) _,
-    "f32x4.lt" -> v128.FLt(VectorShape.f32x4) _,
-    "f32x4.gt" -> v128.FGt(VectorShape.f32x4) _,
-    "f32x4.le" -> v128.FLe(VectorShape.f32x4) _,
-    "f32x4.ge" -> v128.FGe(VectorShape.f32x4) _,
+    "f32x4.eq" -> v128.FEq(VectorFShape.f32x4) _,
+    "f32x4.ne" -> v128.FNe(VectorFShape.f32x4) _,
+    "f32x4.lt" -> v128.FLt(VectorFShape.f32x4) _,
+    "f32x4.gt" -> v128.FGt(VectorFShape.f32x4) _,
+    "f32x4.le" -> v128.FLe(VectorFShape.f32x4) _,
+    "f32x4.ge" -> v128.FGe(VectorFShape.f32x4) _,
 
-    "f64x2.eq" -> v128.FEq(VectorShape.f64x2) _,
-    "f64x2.ne" -> v128.FNe(VectorShape.f64x2) _,
-    "f64x2.lt" -> v128.FLt(VectorShape.f64x2) _,
-    "f64x2.gt" -> v128.FGt(VectorShape.f64x2) _,
-    "f64x2.le" -> v128.FLe(VectorShape.f64x2) _,
-    "f64x2.ge" -> v128.FGe(VectorShape.f64x2) _,
+    "f64x2.eq" -> v128.FEq(VectorFShape.f64x2) _,
+    "f64x2.ne" -> v128.FNe(VectorFShape.f64x2) _,
+    "f64x2.lt" -> v128.FLt(VectorFShape.f64x2) _,
+    "f64x2.gt" -> v128.FGt(VectorFShape.f64x2) _,
+    "f64x2.le" -> v128.FLe(VectorFShape.f64x2) _,
+    "f64x2.ge" -> v128.FGe(VectorFShape.f64x2) _,
 
-    "i8x16.abs" -> v128.Abs(VectorShape.i8x16) _,
-    "i8x16.neg" -> v128.Neg(VectorShape.i8x16) _,
-    // ...
-    "i8x16.add" -> v128.Add(VectorShape.i8x16) _,
-    // ...
-    "i8x16.sub" -> v128.Sub(VectorShape.i8x16) _,
+    "v128.not" -> v128.Not() _,
+    "v128.and" -> v128.And() _,
+    "v128.andnot" -> v128.AndNot() _,
+    "v128.or" -> v128.Or() _,
+    "v128.xor" -> v128.Xor() _,
+    "v128.bitselect" -> v128.BitSelect() _,
+    "v128.any_true" -> v128.AnyTrue() _,
 
-    // ...
+    "i8x16.abs" -> v128.IAbs(VectorIShape.i8x16) _,
+    "i8x16.neg" -> v128.INeg(VectorIShape.i8x16) _,
+    "i8x16.all_true" -> v128.AllTrue(VectorIShape.i8x16) _,
+    "i8x16.bitmask" -> v128.Bitmask(VectorIShape.i8x16) _,
+    "i8x16.narrow_i16x8_s" -> v128.Narrow(VectorIShape.i8x16, VectorIShape.i16x8, signed) _,
+    "i8x16.narrow_i16x8_u" -> v128.Narrow(VectorIShape.i8x16, VectorIShape.i16x8, unsigned) _,
+    "i8x16.shl" -> v128.IShl(VectorIShape.i8x16) _,
+    "i8x16.shr_s" -> v128.IShr(VectorIShape.i8x16, signed) _,
+    "i8x16.shr_u" -> v128.IShr(VectorIShape.i8x16, unsigned) _,
+    "i8x16.add" -> v128.IAdd(VectorIShape.i8x16) _,
+    "i8x16.add_sat_s" -> v128.IAddSat(VectorIShape.i8x16, signed) _,
+    "i8x16.add_sat_u" -> v128.IAddSat(VectorIShape.i8x16, unsigned) _,
+    "i8x16.sub" -> v128.ISub(VectorIShape.i8x16) _,
+    "i8x16.sub_sat_s" -> v128.ISubSat(VectorIShape.i8x16, signed) _,
+    "i8x16.sub_sat_u" -> v128.ISubSat(VectorIShape.i8x16, unsigned) _,
+    "i8x16.min_s" -> v128.IMin(VectorIShape.i8x16, signed) _,
+    "i8x16.min_u" -> v128.IMin(VectorIShape.i8x16, unsigned) _,
+    "i8x16.max_s" -> v128.IMax(VectorIShape.i8x16, signed) _,
+    "i8x16.max_u" -> v128.IMax(VectorIShape.i8x16, unsigned) _,
+    "i8x16.avgr_u" -> v128.AvgrU(VectorIShape.i8x16) _,
+    "i8x16.popcnt" -> v128.PopCnt(VectorIShape.i8x16) _,
 
-    "i16x8.abs" -> v128.Abs(VectorShape.i16x8) _,
-    "i16x8.neg" -> v128.Neg(VectorShape.i16x8) _,
-    // ...
-    "i16x8.add" -> v128.Add(VectorShape.i16x8) _,
-    // ...
-    "i16x8.sub" -> v128.Sub(VectorShape.i16x8) _,
+    "i16x8.abs" -> v128.IAbs(VectorIShape.i16x8) _,
+    "i16x8.neg" -> v128.INeg(VectorIShape.i16x8) _,
+    "i16x8.all_true" -> v128.AllTrue(VectorIShape.i16x8) _,
+    "i16x8.bitmask" -> v128.Bitmask(VectorIShape.i16x8) _,
+    "i16x8.narrow_i32x4_s" -> v128.Narrow(VectorIShape.i16x8, VectorIShape.i32x4, signed) _,
+    "i16x8.narrow_i32x4_u" -> v128.Narrow(VectorIShape.i16x8, VectorIShape.i32x4, unsigned) _,
+    "i16x8.extend_low_i8x16_s" -> v128.Extend(VectorIShape.i16x8, VectorIShape.i8x16, low, signed) _,
+    "i16x8.extend_high_i8x16_s" -> v128.Extend(VectorIShape.i16x8, VectorIShape.i8x16, high, signed) _,
+    "i16x8.extend_low_i8x16_u" -> v128.Extend(VectorIShape.i16x8, VectorIShape.i8x16, low, unsigned) _,
+    "i16x8.extend_high_i8x16_u" -> v128.Extend(VectorIShape.i16x8, VectorIShape.i8x16, high, unsigned) _,
+    "i16x8.shl" -> v128.IShl(VectorIShape.i16x8) _,
+    "i16x8.shr_s" -> v128.IShr(VectorIShape.i16x8, signed) _,
+    "i16x8.shr_u" -> v128.IShr(VectorIShape.i16x8, unsigned) _,
+    "i16x8.add" -> v128.IAdd(VectorIShape.i16x8) _,
+    "i16x8.add_sat_s" -> v128.IAddSat(VectorIShape.i16x8, signed) _,
+    "i16x8.add_sat_u" -> v128.IAddSat(VectorIShape.i16x8, unsigned) _,
+    "i16x8.sub" -> v128.ISub(VectorIShape.i16x8) _,
+    "i16x8.sub_sat_s" -> v128.ISubSat(VectorIShape.i16x8, signed) _,
+    "i16x8.sub_sat_u" -> v128.ISubSat(VectorIShape.i16x8, unsigned) _,
+    "i16x8.mul" -> v128.IMul(VectorIShape.i16x8) _,
+    "i16x8.min_s" -> v128.IMin(VectorIShape.i16x8, signed) _,
+    "i16x8.min_u" -> v128.IMin(VectorIShape.i16x8, unsigned) _,
+    "i16x8.max_s" -> v128.IMax(VectorIShape.i16x8, signed) _,
+    "i16x8.max_u" -> v128.IMax(VectorIShape.i16x8, unsigned) _,
+    "i16x8.avgr_u" -> v128.AvgrU(VectorIShape.i16x8) _,
+    "i16x8.q15mulr_sat_s" -> v128.Q15MulrSatS(VectorIShape.i16x8) _,
+    "i16x8.extmul_low_i8x16_s" -> v128.ExtMul(VectorIShape.i16x8, VectorIShape.i8x16, low, signed) _,
+    "i16x8.extmul_high_i8x16_s" -> v128.ExtMul(VectorIShape.i16x8, VectorIShape.i8x16, high, signed) _,
+    "i16x8.extmul_low_i8x16_u" -> v128.ExtMul(VectorIShape.i16x8, VectorIShape.i8x16, low, unsigned) _,
+    "i16x8.extmul_high_i8x16_u" -> v128.ExtMul(VectorIShape.i16x8, VectorIShape.i8x16, high, unsigned) _,
+    "i16x8.extadd_pairwise_i8x16_s" -> v128.ExtAddPairwise(VectorIShape.i16x8, VectorIShape.i8x16, signed) _,
+    "i16x8.extadd_pairwise_i8x16_u" -> v128.ExtAddPairwise(VectorIShape.i16x8, VectorIShape.i8x16, unsigned) _,
 
-    // ...
+    "i32x4.abs" -> v128.IAbs(VectorIShape.i32x4) _,
+    "i32x4.neg" -> v128.INeg(VectorIShape.i32x4) _,
+    "i32x4.all_true" -> v128.AllTrue(VectorIShape.i32x4) _,
+    "i32x4.bitmask" -> v128.Bitmask(VectorIShape.i32x4) _,
+    "i32x4.extadd_pairwise_i16x8_s" -> v128.ExtAddPairwise(VectorIShape.i32x4, VectorIShape.i16x8, signed) _,
+    "i32x4.extadd_pairwise_i16x8_u" -> v128.ExtAddPairwise(VectorIShape.i32x4, VectorIShape.i16x8, unsigned) _,
+    "i32x4_extend_low_i16x8_s" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, low, signed) _,
+    "i32x4_extend_high_i16x8_s" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, high, signed) _,
+    "i32x4_extend_low_i16x8_u" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, low, unsigned) _,
+    "i32x4_extend_high_i16x8_u" -> v128.Extend(VectorIShape.i32x4, VectorIShape.i16x8, high, unsigned) _,
+    "i32x4.shl" -> v128.IShl(VectorIShape.i32x4) _,
+    "i32x4.shr_s" -> v128.IShr(VectorIShape.i32x4, signed) _,
+    "i32x4.shr_u" -> v128.IShr(VectorIShape.i32x4, unsigned) _,
+    "i32x4.add" -> v128.IAdd(VectorIShape.i32x4) _,
+    "i32x4.sub" -> v128.ISub(VectorIShape.i32x4) _,
+    "i32x4.mul" -> v128.IMul(VectorIShape.i32x4) _,
+    "i32x4.min_s" -> v128.IMin(VectorIShape.i32x4, signed) _,
+    "i32x4.min_u" -> v128.IMin(VectorIShape.i32x4, unsigned) _,
+    "i32x4.max_s" -> v128.IMax(VectorIShape.i32x4, signed) _,
+    "i32x4.max_u" -> v128.IMax(VectorIShape.i32x4, unsigned) _,
+    "i32x4.dot_i16x8_s" -> v128.Dot(VectorIShape.i32x4, VectorIShape.i16x8) _,
+    "i32x4.extmul_low_i16x8_s" -> v128.ExtMul(VectorIShape.i32x4, VectorIShape.i16x8, low, signed) _,
+    "i32x4.extmul_high_i16x8_s" -> v128.ExtMul(VectorIShape.i32x4, VectorIShape.i16x8, high, signed) _,
+    "i32x4.extmul_low_i16x8_u" -> v128.ExtMul(VectorIShape.i32x4, VectorIShape.i16x8, low, unsigned) _,
+    "i32x4.extmul_high_i16x8_u" -> v128.ExtMul(VectorIShape.i32x4, VectorIShape.i16x8, high, unsigned) _,
 
-    "i32x4.abs" -> v128.Abs(VectorShape.i32x4) _,
-    "i32x4.neg" -> v128.Neg(VectorShape.i32x4) _,
-    // ...
-    "i32x4.add" -> v128.Add(VectorShape.i32x4) _,
-    // ...
-    "i32x4.sub" -> v128.Sub(VectorShape.i32x4) _,
+    "i64x2.abs" -> v128.IAbs(VectorIShape.i64x2) _,
+    "i64x2.neg" -> v128.INeg(VectorIShape.i64x2) _,
+    "i64x2.all_true" -> v128.AllTrue(VectorIShape.i64x2) _,
+    "i64x2.bitmask" -> v128.Bitmask(VectorIShape.i64x2) _,
+    "i64x2.extend_low_i32x4_s" -> v128.Extend(VectorIShape.i64x2, VectorIShape.i32x4, low, signed) _,
+    "i64x2.extend_high_i32x4_s" -> v128.Extend(VectorIShape.i64x2, VectorIShape.i32x4, high, signed) _,
+    "i64x2.extend_low_i32x4_u" -> v128.Extend(VectorIShape.i64x2, VectorIShape.i32x4, low, unsigned) _,
+    "i64x2.extend_high_i32x4_u" -> v128.Extend(VectorIShape.i64x2, VectorIShape.i32x4, high, unsigned) _,
+    "i64x2.shl" -> v128.IShl(VectorIShape.i64x2) _,
+    "i64x2.shr_s" -> v128.IShr(VectorIShape.i64x2, signed) _,
+    "i64x2.shr_u" -> v128.IShr(VectorIShape.i64x2, unsigned) _,
+    "i64x2.add" -> v128.IAdd(VectorIShape.i64x2) _,
+    "i64x2.sub" -> v128.ISub(VectorIShape.i64x2) _,
+    "i64x2.mul" -> v128.IMul(VectorIShape.i64x2) _,
+    "i64x2.extmul_low_i32x4_s" -> v128.ExtMul(VectorIShape.i64x2, VectorIShape.i32x4, low, signed) _,
+    "i64x2.extmul_high_i32x4_s" -> v128.ExtMul(VectorIShape.i64x2, VectorIShape.i32x4, high, signed) _,
+    "i64x2.extmul_low_i32x4_u" -> v128.ExtMul(VectorIShape.i64x2, VectorIShape.i32x4, low, unsigned) _,
+    "i64x2.extmul_high_i32x4_u" -> v128.ExtMul(VectorIShape.i64x2, VectorIShape.i32x4, high, unsigned) _,
 
-    // ...
+    "f32x4.abs" -> v128.FAbs(VectorFShape.f32x4) _,
+    "f32x4.neg" -> v128.FNeg(VectorFShape.f32x4) _,
+    "f32x4.sqrt" -> v128.FSqrt(VectorFShape.f32x4) _,
+    "f32x4.ceil" -> v128.FCeil(VectorFShape.f32x4) _,
+    "f32x4.floor" -> v128.FFloor(VectorFShape.f32x4) _,
+    "f32x4.trunc" -> v128.FTrunc(VectorFShape.f32x4) _,
+    "f32x4.nearest" -> v128.FNearest(VectorFShape.f32x4) _,
+    "f32x4.add" -> v128.FAdd(VectorFShape.f32x4) _,
+    "f32x4.sub" -> v128.FSub(VectorFShape.f32x4) _,
+    "f32x4.mul" -> v128.FMul(VectorFShape.f32x4) _,
+    "f32x4.div" -> v128.FDiv(VectorFShape.f32x4) _,
+    "f32x4.min" -> v128.FMin(VectorFShape.f32x4) _,
+    "f32x4.max" -> v128.FMax(VectorFShape.f32x4) _,
+    "f32x4.pmin" -> v128.PMin(VectorFShape.f32x4) _,
+    "f32x4.pmax" -> v128.PMax(VectorFShape.f32x4) _,
 
-    "i64x2.abs" -> v128.Abs(VectorShape.i64x2) _,
-    "i64x2.neg" -> v128.Neg(VectorShape.i64x2) _,
-    // ...
-    "i64x2.add" -> v128.Add(VectorShape.i64x2) _,
-    // ...
-    "i64x2.sub" -> v128.Sub(VectorShape.i64x2) _,
+    "f64x2.abs" -> v128.FAbs(VectorFShape.f64x2) _,
+    "f64x2.neg" -> v128.FNeg(VectorFShape.f64x2) _,
+    "f64x2.sqrt" -> v128.FSqrt(VectorFShape.f64x2) _,
+    "f64x2.ceil" -> v128.FCeil(VectorFShape.f64x2) _,
+    "f64x2.floor" -> v128.FFloor(VectorFShape.f64x2) _,
+    "f64x2.trunc" -> v128.FTrunc(VectorFShape.f64x2) _,
+    "f64x2.nearest" -> v128.FNearest(VectorFShape.f64x2) _,
+    "f64x2.add" -> v128.FAdd(VectorFShape.f64x2) _,
+    "f64x2.sub" -> v128.FSub(VectorFShape.f64x2) _,
+    "f64x2.mul" -> v128.FMul(VectorFShape.f64x2) _,
+    "f64x2.div" -> v128.FDiv(VectorFShape.f64x2) _,
+    "f64x2.min" -> v128.FMin(VectorFShape.f64x2) _,
+    "f64x2.max" -> v128.FMax(VectorFShape.f64x2) _,
+    "f64x2.pmin" -> v128.PMin(VectorFShape.f64x2) _,
+    "f64x2.pmax" -> v128.PMax(VectorFShape.f64x2) _,
 
+    "i32x4.trunc_sat_f32x4_s" -> v128.TruncSat(VectorIShape.i32x4, VectorFShape.f32x4, signed) _,
+    "i32x4.trunc_sat_f32x4_u" -> v128.TruncSat(VectorIShape.i32x4, VectorFShape.f32x4, unsigned) _,
+    "i32x4.trunc_sat_f64x2_s_zero" -> v128.TruncSatZero(VectorIShape.i32x4, VectorFShape.f64x2, signed) _,
+    "i32x4.trunc_sat_f64x2_u_zero" -> v128.TruncSatZero(VectorIShape.i32x4, VectorFShape.f64x2, unsigned) _,
+    "f32x4.convert_i32x4_s" -> v128.Convert(VectorFShape.f32x4, VectorIShape.i32x4, signed) _,
+    "f32x4.convert_i32x4_u" -> v128.Convert(VectorFShape.f32x4, VectorIShape.i32x4, unsigned) _,
+    "f64x2.convert_low_i32x4_s" -> v128.ConvertLow(VectorFShape.f64x2, VectorIShape.i32x4, signed) _,
+    "f64x2.convert_low_i32x4_u" -> v128.ConvertLow(VectorFShape.f64x2, VectorIShape.i32x4, unsigned) _,
+    "f32x4.demote_f64x2_zero" -> v128.DemoteZero(VectorFShape.f32x4, VectorFShape.f64x2) _,
+    "f64x2.promote_low_f32x4" -> v128.PromoteLow(VectorFShape.f64x2, VectorFShape.f32x4) _,
   )
 
   private def plaininstr[_: P]: P[Int => Inst] = {
@@ -608,21 +843,21 @@ object Instructions {
         | word("f64.const") ~/ float64.map(f64.Const(_) _)
         // ...
         | word("v128.const") ~/ v128Const
-        // ...
-        | word("i8x16.extract_lane_s") ~/ uint8.map(v128.ExtractLaneS(_, VectorShape.i8x16) _)
-        | word("i8x16.extract_lane_u") ~/ uint8.map(v128.ExtractLaneU(_, VectorShape.i8x16) _)
-        | word("i8x16.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i8x16) _)
-        | word("i16x8.extract_lane_s") ~/ uint8.map(v128.ExtractLaneS(_, VectorShape.i16x8) _)
-        | word("i16x8.extract_lane_u") ~/ uint8.map(v128.ExtractLaneU(_, VectorShape.i16x8) _)
-        | word("i16x8.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i16x8) _)
-        | word("i32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.i32x4) _)
-        | word("i32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i32x4) _)
-        | word("i64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.i64x2) _)
-        | word("i64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.i64x2) _)
-        | word("f32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.f32x4) _)
-        | word("f32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.f32x4) _)
-        | word("f64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorShape.f64x2) _)
-        | word("f64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorShape.f64x2) _)
+        | word("i8x16.shuffle") ~/ uint8.map(v128.Shuffle(_, VectorIShape.i8x16) _)
+        | word("i8x16.extract_lane_s") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i8x16, signed) _)
+        | word("i8x16.extract_lane_u") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i8x16, unsigned) _)
+        | word("i8x16.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i8x16) _)
+        | word("i16x8.extract_lane_s") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i16x8, signed) _)
+        | word("i16x8.extract_lane_u") ~/ uint8.map(v128.ExtractLaneSign(_, VectorIShape.i16x8, unsigned) _)
+        | word("i16x8.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i16x8) _)
+        | word("i32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorIShape.i32x4) _)
+        | word("i32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i32x4) _)
+        | word("i64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorIShape.i64x2) _)
+        | word("i64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorIShape.i64x2) _)
+        | word("f32x4.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorFShape.f32x4) _)
+        | word("f32x4.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorFShape.f32x4) _)
+        | word("f64x2.extract_lane") ~/ uint8.map(v128.ExtractLane(_, VectorFShape.f64x2) _)
+        | word("f64x2.replace_lane") ~/ uint8.map(v128.ReplaceLane(_, VectorFShape.f64x2) _)
     )
   }
 
@@ -637,12 +872,12 @@ object Instructions {
     v.flatMap(ev(_).toIndexedSeq).reverse.toVector
 
   def v128Const[_: P]: P[Int => v128.Const] = P(
-      ("i8x16"  ~/ int8.rep(exactly = 16).map(v => v128.Const(v.reverse.toVector, VectorShape.i8x16) _)) |
-        ("i16x8"  ~/ int16.rep(exactly = 8).map(v => v128.Const(bytesFrom(v), VectorShape.i16x8) _)) |
-        ("i32x4"  ~/ int32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorShape.i32x4) _)) |
-        ("i64x2"  ~/ int64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorShape.i64x2) _)) |
-        ("f32x4"  ~/ float32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorShape.f32x4) _)) |
-        ("f64x2"  ~/ float64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorShape.f64x2) _))
+      ("i8x16"  ~/ int8.rep(exactly = 16).map(v => v128.Const(v.reverse.toVector, VectorIShape.i8x16) _)) |
+        ("i16x8"  ~/ int16.rep(exactly = 8).map(v => v128.Const(bytesFrom(v), VectorIShape.i16x8) _)) |
+        ("i32x4"  ~/ int32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorIShape.i32x4) _)) |
+        ("i64x2"  ~/ int64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorIShape.i64x2) _)) |
+        ("f32x4"  ~/ float32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorFShape.f32x4) _)) |
+        ("f64x2"  ~/ float64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorFShape.f64x2) _))
   )
 
 

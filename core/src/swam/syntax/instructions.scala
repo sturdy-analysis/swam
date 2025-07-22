@@ -156,17 +156,26 @@ object Miscop {
 sealed trait VectorShape
 object VectorShape {
   case object v128 extends VectorShape
-
-  case object i8x16 extends VectorShape
-  case object i16x8 extends VectorShape
-  case object i32x4 extends VectorShape
-  case object i64x2 extends VectorShape
-
-  case object f32x4 extends VectorShape
-  case object f64x2 extends VectorShape
 }
 
-sealed trait VectorLoadShape extends VectorShape
+sealed trait VectorIShape extends VectorShape
+object VectorIShape {
+  case object i8x16 extends VectorIShape
+  case object i16x8 extends VectorIShape
+  case object i32x4 extends VectorIShape
+  case object i64x2 extends VectorIShape
+
+
+}
+
+sealed trait VectorFShape extends VectorShape
+object VectorFShape {
+  case object f32x4 extends VectorFShape
+  case object f64x2 extends VectorFShape
+}
+
+
+sealed trait VectorLoadShape
 object VectorLoadShape {
   case object v128 extends VectorLoadShape
 
@@ -184,6 +193,18 @@ object VectorLoadShape {
 
   case object i32_zero extends VectorLoadShape
   case object i64_zero extends VectorLoadShape
+}
+
+sealed trait VectorHalfType
+object VectorHalfType {
+  case object low extends VectorHalfType
+  case object high extends VectorHalfType
+}
+
+sealed trait VectorSigned
+object VectorSigned {
+  case object signed extends VectorSigned
+  case object unsigned extends VectorSigned
 }
 
 sealed abstract class VectorInst(val index: Int) extends Inst(OpCode.VectorOp)
@@ -312,7 +333,7 @@ sealed abstract class LoadVector(val shape: VectorLoadShape, opcode: Int) extend
   val align: Int
 }
 object LoadVector {
-  def unapply(op: LoadVector): Option[(VectorShape, Int)] =
+  def unapply(op: LoadVector): Option[(VectorLoadShape, Int)] =
     Some((op.shape, op.index))
 }
 
@@ -707,67 +728,67 @@ object v128 {
 }
 
 object i8x16 {
-  case class ExtractLane_s(lane: LaneIdx) extends ExtractVectorLane(VectorShape.i8x16, 21)
-  case class ExtractLane_u(lane: LaneIdx) extends ExtractVectorLane(VectorShape.i8x16, 22)
-  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorShape.i8x16, 23)
+  case class ExtractLane_s(lane: LaneIdx) extends ExtractVectorLane(VectorIShape.i8x16, 21)
+  case class ExtractLane_u(lane: LaneIdx) extends ExtractVectorLane(VectorIShape.i8x16, 22)
+  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorIShape.i8x16, 23)
 
   case object Swizzle extends VectorInst(14)
   case object Splat extends VectorInst(15)
-  case object Eq extends VectorIRelop(VectorShape.i8x16, 35)
-  case object Ne extends VectorIRelop(VectorShape.i8x16, 36)
-  case object LtS extends VectorIRelop(VectorShape.i8x16, 37)
-  case object LtU extends VectorIRelop(VectorShape.i8x16, 38)
-  case object GtS extends VectorIRelop(VectorShape.i8x16, 39)
-  case object GtU extends VectorIRelop(VectorShape.i8x16, 40)
-  case object LeS extends VectorIRelop(VectorShape.i8x16, 41)
-  case object LeU extends VectorIRelop(VectorShape.i8x16, 42)
-  case object GeS extends VectorIRelop(VectorShape.i8x16, 43)
-  case object GeU extends VectorIRelop(VectorShape.i8x16, 44)
-  case object Abs extends VectorUnop(VectorShape.i8x16, 96)
-  case object Neg extends VectorUnop(VectorShape.i8x16, 97)
+  case object Eq extends VectorIRelop(VectorIShape.i8x16, 35)
+  case object Ne extends VectorIRelop(VectorIShape.i8x16, 36)
+  case object LtS extends VectorIRelop(VectorIShape.i8x16, 37)
+  case object LtU extends VectorIRelop(VectorIShape.i8x16, 38)
+  case object GtS extends VectorIRelop(VectorIShape.i8x16, 39)
+  case object GtU extends VectorIRelop(VectorIShape.i8x16, 40)
+  case object LeS extends VectorIRelop(VectorIShape.i8x16, 41)
+  case object LeU extends VectorIRelop(VectorIShape.i8x16, 42)
+  case object GeS extends VectorIRelop(VectorIShape.i8x16, 43)
+  case object GeU extends VectorIRelop(VectorIShape.i8x16, 44)
+  case object Abs extends VectorUnop(VectorIShape.i8x16, 96)
+  case object Neg extends VectorUnop(VectorIShape.i8x16, 97)
   case object Popcnt extends VectorInst(98)
-  case object Alltrue extends VectorTestop(VectorShape.i8x16, 99)
+  case object Alltrue extends VectorTestop(VectorIShape.i8x16, 99)
   case object Bitmask extends VectorInst(100)
   case object NarrowI16x8S extends VectorInst(101)
   case object NarrowI16x8U extends VectorInst(102)
-  case object Shl extends VectorShiftop(VectorShape.i8x16, 107)
-  case object ShrS extends VectorShiftop(VectorShape.i8x16, 108)
-  case object ShrU extends VectorShiftop(VectorShape.i8x16, 109)
-  case object Add extends VectorBinop(VectorShape.i8x16, 110)
-  case object AddSatS extends VectorSatBinop(VectorShape.i8x16, 111)
-  case object AddSatU extends VectorSatBinop(VectorShape.i8x16, 112)
-  case object Sub extends VectorBinop(VectorShape.i8x16, 113)
-  case object SubSatS extends VectorSatBinop(VectorShape.i8x16, 114)
-  case object SubSatU extends VectorSatBinop(VectorShape.i8x16, 115)
-  case object MinS extends VectorMinMaxop(VectorShape.i8x16, 118)
-  case object MinU extends VectorMinMaxop(VectorShape.i8x16, 119)
-  case object MaxS extends VectorMinMaxop(VectorShape.i8x16, 120)
-  case object MaxU extends VectorMinMaxop(VectorShape.i8x16, 121)
+  case object Shl extends VectorShiftop(VectorIShape.i8x16, 107)
+  case object ShrS extends VectorShiftop(VectorIShape.i8x16, 108)
+  case object ShrU extends VectorShiftop(VectorIShape.i8x16, 109)
+  case object Add extends VectorBinop(VectorIShape.i8x16, 110)
+  case object AddSatS extends VectorSatBinop(VectorIShape.i8x16, 111)
+  case object AddSatU extends VectorSatBinop(VectorIShape.i8x16, 112)
+  case object Sub extends VectorBinop(VectorIShape.i8x16, 113)
+  case object SubSatS extends VectorSatBinop(VectorIShape.i8x16, 114)
+  case object SubSatU extends VectorSatBinop(VectorIShape.i8x16, 115)
+  case object MinS extends VectorMinMaxop(VectorIShape.i8x16, 118)
+  case object MinU extends VectorMinMaxop(VectorIShape.i8x16, 119)
+  case object MaxS extends VectorMinMaxop(VectorIShape.i8x16, 120)
+  case object MaxU extends VectorMinMaxop(VectorIShape.i8x16, 121)
   case object AvgrU extends VectorInst(123)
 }
 
 object i16x8 {
-  case class ExtractLane_s(lane: LaneIdx) extends ExtractVectorLane(VectorShape.i16x8, 24)
-  case class ExtractLane_u(lane: LaneIdx) extends ExtractVectorLane(VectorShape.i16x8, 25)
-  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorShape.i16x8, 26)
+  case class ExtractLane_s(lane: LaneIdx) extends ExtractVectorLane(VectorIShape.i16x8, 24)
+  case class ExtractLane_u(lane: LaneIdx) extends ExtractVectorLane(VectorIShape.i16x8, 25)
+  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorIShape.i16x8, 26)
 
   case object Splat extends VectorInst(16)
-  case object Eq extends VectorIRelop(VectorShape.i16x8, 45)
-  case object Ne extends VectorIRelop(VectorShape.i16x8, 46)
-  case object LtS extends VectorIRelop(VectorShape.i16x8, 47)
-  case object LtU extends VectorIRelop(VectorShape.i16x8, 48)
-  case object GtS extends VectorIRelop(VectorShape.i16x8, 49)
-  case object GtU extends VectorIRelop(VectorShape.i16x8, 50)
-  case object LeS extends VectorIRelop(VectorShape.i16x8, 51)
-  case object LeU extends VectorIRelop(VectorShape.i16x8, 52)
-  case object GeS extends VectorIRelop(VectorShape.i16x8, 53)
-  case object GeU extends VectorIRelop(VectorShape.i16x8, 54)
+  case object Eq extends VectorIRelop(VectorIShape.i16x8, 45)
+  case object Ne extends VectorIRelop(VectorIShape.i16x8, 46)
+  case object LtS extends VectorIRelop(VectorIShape.i16x8, 47)
+  case object LtU extends VectorIRelop(VectorIShape.i16x8, 48)
+  case object GtS extends VectorIRelop(VectorIShape.i16x8, 49)
+  case object GtU extends VectorIRelop(VectorIShape.i16x8, 50)
+  case object LeS extends VectorIRelop(VectorIShape.i16x8, 51)
+  case object LeU extends VectorIRelop(VectorIShape.i16x8, 52)
+  case object GeS extends VectorIRelop(VectorIShape.i16x8, 53)
+  case object GeU extends VectorIRelop(VectorIShape.i16x8, 54)
   case object ExtaddPairwiseI8x16S extends VectorInst(124)
   case object ExtaddPairwiseI8x16U extends VectorInst(125)
-  case object Abs extends VectorUnop(VectorShape.i16x8, 128)
-  case object Neg extends VectorUnop(VectorShape.i16x8, 129)
+  case object Abs extends VectorUnop(VectorIShape.i16x8, 128)
+  case object Neg extends VectorUnop(VectorIShape.i16x8, 129)
   case object Q15MulrSatS extends VectorInst(130)
-  case object Alltrue extends VectorTestop(VectorShape.i16x8, 131)
+  case object Alltrue extends VectorTestop(VectorIShape.i16x8, 131)
   case object Bitmask extends VectorInst(132)
   case object NarrowI32x4S extends VectorInst(133)
   case object NarrowI32x4U extends VectorInst(134)
@@ -775,20 +796,20 @@ object i16x8 {
   case object ExtendHighI8x16S extends VectorInst(136)
   case object ExtendLowI8x16U extends VectorInst(137)
   case object ExtendHighI8x16U extends VectorInst(138)
-  case object Shl extends VectorShiftop(VectorShape.i16x8, 139)
-  case object ShrS extends VectorShiftop(VectorShape.i16x8, 140)
-  case object ShrU extends VectorShiftop(VectorShape.i16x8, 141)
-  case object Add extends VectorBinop(VectorShape.i16x8, 142)
-  case object AddSatS extends VectorSatBinop(VectorShape.i16x8, 143)
-  case object AddSatU extends VectorSatBinop(VectorShape.i16x8, 144)
-  case object Sub extends VectorBinop(VectorShape.i16x8, 145)
-  case object SubSatS extends VectorSatBinop(VectorShape.i16x8, 146)
-  case object SubSatU extends VectorSatBinop(VectorShape.i16x8, 147)
-  case object Mul extends VectorBinop(VectorShape.i16x8, 149)
-  case object MinS extends VectorMinMaxop(VectorShape.i16x8, 150)
-  case object MinU extends VectorMinMaxop(VectorShape.i16x8, 151)
-  case object MaxS extends VectorMinMaxop(VectorShape.i16x8, 152)
-  case object MaxU extends VectorMinMaxop(VectorShape.i16x8, 153)
+  case object Shl extends VectorShiftop(VectorIShape.i16x8, 139)
+  case object ShrS extends VectorShiftop(VectorIShape.i16x8, 140)
+  case object ShrU extends VectorShiftop(VectorIShape.i16x8, 141)
+  case object Add extends VectorBinop(VectorIShape.i16x8, 142)
+  case object AddSatS extends VectorSatBinop(VectorIShape.i16x8, 143)
+  case object AddSatU extends VectorSatBinop(VectorIShape.i16x8, 144)
+  case object Sub extends VectorBinop(VectorIShape.i16x8, 145)
+  case object SubSatS extends VectorSatBinop(VectorIShape.i16x8, 146)
+  case object SubSatU extends VectorSatBinop(VectorIShape.i16x8, 147)
+  case object Mul extends VectorBinop(VectorIShape.i16x8, 149)
+  case object MinS extends VectorMinMaxop(VectorIShape.i16x8, 150)
+  case object MinU extends VectorMinMaxop(VectorIShape.i16x8, 151)
+  case object MaxS extends VectorMinMaxop(VectorIShape.i16x8, 152)
+  case object MaxU extends VectorMinMaxop(VectorIShape.i16x8, 153)
   case object AvgrU extends VectorInst(155)
   case object ExtmulLowI8x16S extends VectorInst(156)
   case object ExtmulHighI8x16S extends VectorInst(157)
@@ -797,40 +818,40 @@ object i16x8 {
 }
 
 object i32x4 {
-  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorShape.i32x4, 27)
-  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorShape.i32x4, 28)
+  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorIShape.i32x4, 27)
+  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorIShape.i32x4, 28)
 
   case object Splat extends VectorInst(17)
-  case object Eq extends VectorIRelop(VectorShape.i32x4, 55)
-  case object Ne extends VectorIRelop(VectorShape.i32x4, 56)
-  case object LtS extends VectorIRelop(VectorShape.i32x4, 57)
-  case object LtU extends VectorIRelop(VectorShape.i32x4, 58)
-  case object GtS extends VectorIRelop(VectorShape.i32x4, 59)
-  case object GtU extends VectorIRelop(VectorShape.i32x4, 60)
-  case object LeS extends VectorIRelop(VectorShape.i32x4, 61)
-  case object LeU extends VectorIRelop(VectorShape.i32x4, 62)
-  case object GeS extends VectorIRelop(VectorShape.i32x4, 63)
-  case object GeU extends VectorIRelop(VectorShape.i32x4, 64)
+  case object Eq extends VectorIRelop(VectorIShape.i32x4, 55)
+  case object Ne extends VectorIRelop(VectorIShape.i32x4, 56)
+  case object LtS extends VectorIRelop(VectorIShape.i32x4, 57)
+  case object LtU extends VectorIRelop(VectorIShape.i32x4, 58)
+  case object GtS extends VectorIRelop(VectorIShape.i32x4, 59)
+  case object GtU extends VectorIRelop(VectorIShape.i32x4, 60)
+  case object LeS extends VectorIRelop(VectorIShape.i32x4, 61)
+  case object LeU extends VectorIRelop(VectorIShape.i32x4, 62)
+  case object GeS extends VectorIRelop(VectorIShape.i32x4, 63)
+  case object GeU extends VectorIRelop(VectorIShape.i32x4, 64)
   case object ExtaddPairwiseI16x8S extends VectorInst(126)
   case object ExtaddPairwiseI16x8U extends VectorInst(127)
-  case object Abs extends VectorUnop(VectorShape.i32x4, 160)
-  case object Neg extends VectorUnop(VectorShape.i32x4, 161)
-  case object Alltrue extends VectorTestop(VectorShape.i32x4, 163)
+  case object Abs extends VectorUnop(VectorIShape.i32x4, 160)
+  case object Neg extends VectorUnop(VectorIShape.i32x4, 161)
+  case object Alltrue extends VectorTestop(VectorIShape.i32x4, 163)
   case object Bitmask extends VectorInst(164)
   case object ExtendLowI16x8S extends VectorInst(167)
   case object ExtendHighI16x8S extends VectorInst(168)
   case object ExtendLowI16x8U extends VectorInst(169)
   case object ExtendHighI16x8U extends VectorInst(170)
-  case object Shl extends VectorShiftop(VectorShape.i32x4, 171)
-  case object ShrS extends VectorShiftop(VectorShape.i32x4, 172)
-  case object ShrU extends VectorShiftop(VectorShape.i32x4, 173)
-  case object Add extends VectorBinop(VectorShape.i32x4, 174)
-  case object Sub extends VectorBinop(VectorShape.i32x4, 177)
-  case object Mul extends VectorBinop(VectorShape.i32x4, 181)
-  case object MinS extends VectorMinMaxop(VectorShape.i32x4, 182)
-  case object MinU extends VectorMinMaxop(VectorShape.i32x4, 183)
-  case object MaxS extends VectorMinMaxop(VectorShape.i32x4, 184)
-  case object MaxU extends VectorMinMaxop(VectorShape.i32x4, 185)
+  case object Shl extends VectorShiftop(VectorIShape.i32x4, 171)
+  case object ShrS extends VectorShiftop(VectorIShape.i32x4, 172)
+  case object ShrU extends VectorShiftop(VectorIShape.i32x4, 173)
+  case object Add extends VectorBinop(VectorIShape.i32x4, 174)
+  case object Sub extends VectorBinop(VectorIShape.i32x4, 177)
+  case object Mul extends VectorBinop(VectorIShape.i32x4, 181)
+  case object MinS extends VectorMinMaxop(VectorIShape.i32x4, 182)
+  case object MinU extends VectorMinMaxop(VectorIShape.i32x4, 183)
+  case object MaxS extends VectorMinMaxop(VectorIShape.i32x4, 184)
+  case object MaxU extends VectorMinMaxop(VectorIShape.i32x4, 185)
   case object DotI16x8S extends VectorInst(186)
   case object ExtmulLowI16x8S extends VectorInst(188)
   case object ExtmulHighI16x8S extends VectorInst(189)
@@ -843,30 +864,30 @@ object i32x4 {
 }
 
 object i64x2 {
-  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorShape.i64x2, 29)
-  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorShape.i64x2, 30)
+  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorIShape.i64x2, 29)
+  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorIShape.i64x2, 30)
 
   case object Splat extends VectorInst(18)
-  case object Eq extends VectorIRelop(VectorShape.i64x2, 214)
-  case object Ne extends VectorIRelop(VectorShape.i64x2, 215)
-  case object LtS extends VectorIRelop(VectorShape.i64x2, 216)
-  case object GtS extends VectorIRelop(VectorShape.i64x2, 217)
-  case object LeS extends VectorIRelop(VectorShape.i64x2, 218)
-  case object GeS extends VectorIRelop(VectorShape.i64x2, 219)
-  case object Abs extends VectorUnop(VectorShape.i64x2, 192)
-  case object Neg extends VectorUnop(VectorShape.i64x2, 193)
-  case object Alltrue extends VectorTestop(VectorShape.i64x2, 195)
+  case object Eq extends VectorIRelop(VectorIShape.i64x2, 214)
+  case object Ne extends VectorIRelop(VectorIShape.i64x2, 215)
+  case object LtS extends VectorIRelop(VectorIShape.i64x2, 216)
+  case object GtS extends VectorIRelop(VectorIShape.i64x2, 217)
+  case object LeS extends VectorIRelop(VectorIShape.i64x2, 218)
+  case object GeS extends VectorIRelop(VectorIShape.i64x2, 219)
+  case object Abs extends VectorUnop(VectorIShape.i64x2, 192)
+  case object Neg extends VectorUnop(VectorIShape.i64x2, 193)
+  case object Alltrue extends VectorTestop(VectorIShape.i64x2, 195)
   case object Bitmask extends VectorInst(196)
   case object ExtendLowI32x4S extends VectorInst(199)
   case object ExtendHighI32x4S extends VectorInst(200)
   case object ExtendLowI32x4U extends VectorInst(201)
   case object ExtendHighI32x4U extends VectorInst(202)
-  case object Shl extends VectorShiftop(VectorShape.i64x2, 203)
-  case object ShrS extends VectorShiftop(VectorShape.i64x2, 204)
-  case object ShrU extends VectorShiftop(VectorShape.i64x2, 205)
-  case object Add extends VectorBinop(VectorShape.i64x2, 206)
-  case object Sub extends VectorBinop(VectorShape.i64x2, 209)
-  case object Mul extends VectorBinop(VectorShape.i64x2, 213)
+  case object Shl extends VectorShiftop(VectorIShape.i64x2, 203)
+  case object ShrS extends VectorShiftop(VectorIShape.i64x2, 204)
+  case object ShrU extends VectorShiftop(VectorIShape.i64x2, 205)
+  case object Add extends VectorBinop(VectorIShape.i64x2, 206)
+  case object Sub extends VectorBinop(VectorIShape.i64x2, 209)
+  case object Mul extends VectorBinop(VectorIShape.i64x2, 213)
   case object ExtmulLowI32x4S extends VectorInst(220)
   case object ExtmulHighI32x4S extends VectorInst(221)
   case object ExtmulLowI32x4U extends VectorInst(222)
@@ -874,30 +895,30 @@ object i64x2 {
 }
 
 object f32x4 {
-  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorShape.f32x4, 31)
-  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorShape.f32x4, 32)
+  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorFShape.f32x4, 31)
+  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorFShape.f32x4, 32)
 
   case object Splat extends VectorInst(19)
-  case object Eq extends VectorFRelop(VectorShape.f32x4, 65)
-  case object Ne extends VectorFRelop(VectorShape.f32x4, 66)
-  case object Lt extends VectorFRelop(VectorShape.f32x4, 67)
-  case object Gt extends VectorFRelop(VectorShape.f32x4, 68)
-  case object Le extends VectorFRelop(VectorShape.f32x4, 69)
-  case object Ge extends VectorFRelop(VectorShape.f32x4, 70)
+  case object Eq extends VectorFRelop(VectorFShape.f32x4, 65)
+  case object Ne extends VectorFRelop(VectorFShape.f32x4, 66)
+  case object Lt extends VectorFRelop(VectorFShape.f32x4, 67)
+  case object Gt extends VectorFRelop(VectorFShape.f32x4, 68)
+  case object Le extends VectorFRelop(VectorFShape.f32x4, 69)
+  case object Ge extends VectorFRelop(VectorFShape.f32x4, 70)
 
-  case object Ceil extends VectorUnop(VectorShape.f32x4, 103)
-  case object Floor extends VectorUnop(VectorShape.f32x4, 104)
-  case object Trunc extends VectorUnop(VectorShape.f32x4, 105)
-  case object Nearest extends VectorUnop(VectorShape.f32x4, 106)
-  case object Abs extends VectorUnop(VectorShape.f32x4, 224)
-  case object Neg extends VectorUnop(VectorShape.f32x4, 225)
-  case object Sqrt extends VectorUnop(VectorShape.f32x4, 227)
-  case object Add extends VectorBinop(VectorShape.f32x4, 228)
-  case object Sub extends VectorBinop(VectorShape.f32x4, 229)
-  case object Mul extends VectorBinop(VectorShape.f32x4, 230)
-  case object Div extends VectorBinop(VectorShape.f32x4, 231)
-  case object Min extends VectorBinop(VectorShape.f32x4, 232)
-  case object Max extends VectorBinop(VectorShape.f32x4, 233)
+  case object Ceil extends VectorUnop(VectorFShape.f32x4, 103)
+  case object Floor extends VectorUnop(VectorFShape.f32x4, 104)
+  case object Trunc extends VectorUnop(VectorFShape.f32x4, 105)
+  case object Nearest extends VectorUnop(VectorFShape.f32x4, 106)
+  case object Abs extends VectorUnop(VectorFShape.f32x4, 224)
+  case object Neg extends VectorUnop(VectorFShape.f32x4, 225)
+  case object Sqrt extends VectorUnop(VectorFShape.f32x4, 227)
+  case object Add extends VectorBinop(VectorFShape.f32x4, 228)
+  case object Sub extends VectorBinop(VectorFShape.f32x4, 229)
+  case object Mul extends VectorBinop(VectorFShape.f32x4, 230)
+  case object Div extends VectorBinop(VectorFShape.f32x4, 231)
+  case object Min extends VectorBinop(VectorFShape.f32x4, 232)
+  case object Max extends VectorBinop(VectorFShape.f32x4, 233)
   case object PMin extends VectorInst(234)
   case object PMax extends VectorInst(235)
   case object ConvertI32x4S extends VectorInst(250)
@@ -906,30 +927,30 @@ object f32x4 {
 }
 
 object f64x2 {
-  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorShape.f64x2, 33)
-  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorShape.f64x2, 34)
+  case class ExtractLane(lane: LaneIdx) extends ExtractVectorLane(VectorFShape.f64x2, 33)
+  case class ReplaceLane(lane: LaneIdx) extends ReplaceVectorLane(VectorFShape.f64x2, 34)
 
   case object Splat extends VectorInst(20)
-  case object Eq extends VectorFRelop(VectorShape.f64x2, 71)
-  case object Ne extends VectorFRelop(VectorShape.f64x2, 72)
-  case object Lt extends VectorFRelop(VectorShape.f64x2, 73)
-  case object Gt extends VectorFRelop(VectorShape.f64x2, 74)
-  case object Le extends VectorFRelop(VectorShape.f64x2, 75)
-  case object Ge extends VectorFRelop(VectorShape.f64x2, 76)
+  case object Eq extends VectorFRelop(VectorFShape.f64x2, 71)
+  case object Ne extends VectorFRelop(VectorFShape.f64x2, 72)
+  case object Lt extends VectorFRelop(VectorFShape.f64x2, 73)
+  case object Gt extends VectorFRelop(VectorFShape.f64x2, 74)
+  case object Le extends VectorFRelop(VectorFShape.f64x2, 75)
+  case object Ge extends VectorFRelop(VectorFShape.f64x2, 76)
 
-  case object Ceil extends VectorUnop(VectorShape.f64x2, 116)
-  case object Floor extends VectorUnop(VectorShape.f64x2, 117)
-  case object Trunc extends VectorUnop(VectorShape.f64x2, 122)
-  case object Nearest extends VectorUnop(VectorShape.f64x2, 148)
-  case object Abs extends VectorUnop(VectorShape.f64x2, 236)
-  case object Neg extends VectorUnop(VectorShape.f64x2, 237)
-  case object Sqrt extends VectorUnop(VectorShape.f64x2, 239)
-  case object Add extends VectorBinop(VectorShape.f64x2, 240)
-  case object Sub extends VectorBinop(VectorShape.f64x2, 241)
-  case object Mul extends VectorBinop(VectorShape.f64x2, 242)
-  case object Div extends VectorBinop(VectorShape.f64x2, 243)
-  case object Min extends VectorBinop(VectorShape.f64x2, 244)
-  case object Max extends VectorBinop(VectorShape.f64x2, 245)
+  case object Ceil extends VectorUnop(VectorFShape.f64x2, 116)
+  case object Floor extends VectorUnop(VectorFShape.f64x2, 117)
+  case object Trunc extends VectorUnop(VectorFShape.f64x2, 122)
+  case object Nearest extends VectorUnop(VectorFShape.f64x2, 148)
+  case object Abs extends VectorUnop(VectorFShape.f64x2, 236)
+  case object Neg extends VectorUnop(VectorFShape.f64x2, 237)
+  case object Sqrt extends VectorUnop(VectorFShape.f64x2, 239)
+  case object Add extends VectorBinop(VectorFShape.f64x2, 240)
+  case object Sub extends VectorBinop(VectorFShape.f64x2, 241)
+  case object Mul extends VectorBinop(VectorFShape.f64x2, 242)
+  case object Div extends VectorBinop(VectorFShape.f64x2, 243)
+  case object Min extends VectorBinop(VectorFShape.f64x2, 244)
+  case object Max extends VectorBinop(VectorFShape.f64x2, 245)
   case object PMin extends VectorInst(246)
   case object PMax extends VectorInst(247)
   case object ConvertLowI32x4S extends VectorInst(254)
