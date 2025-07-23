@@ -396,8 +396,8 @@ object v128 {
   case class ExtractLaneSign(idx: LaneIdx, shape: VectorShape, signed: VectorSigned)(val pos: Int) extends ShapedVectorInst
   case class ReplaceLane(idx: LaneIdx, shape: VectorShape)(val pos: Int) extends ShapedVectorInst
 
-  case class PopCnt(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
-  case class Q15MulrSatS(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class PopCnt(shape: VectorIShape)(val pos: Int) extends ShapedVectorInst
+  case class Q15MulrSatS(shape: VectorIShape)(val pos: Int) extends ShapedVectorInst
   case class Dot(shape: VectorIShape, targetShape: VectorIShape)(val pos: Int) extends ShapedVectorInst
 
   case class Bitmask(shape: VectorIShape)(val pos: Int) extends ShapedVectorInst

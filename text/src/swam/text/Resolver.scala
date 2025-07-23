@@ -26,7 +26,7 @@ import fs2.Stream
 import scodec._
 import scodec.bits._
 import swam.syntax.DataMode.{Active, Passive}
-import swam.syntax.ElemMode
+import swam.syntax.{ElemMode, VectorFShape, VectorHalfType, VectorIShape, VectorMemoryShape, VectorSigned}
 
 import scala.annotation.tailrec
 import scala.collection.immutable.VectorBuilder
@@ -293,7 +293,535 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case Return()                                    => F.pure((r.Return, ctx))
       case Call(lbl)                                   => resolveCall(lbl, ctx, instr.pos)
       case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
+      case inst: ShapedVectorInst => resolveVectorInst(inst, ctx)
+      case inst: VVectorTernop => resolveVectorTernop(inst, ctx)
+      case inst: v128.Load => resolveVectorLoad(inst, ctx)
+      case inst: v128.LoadLane => resolveVectorLoadLane(inst, ctx)
+      case inst: v128.Store => resolveVectorStore(inst, ctx)
+      case inst: v128.StoreLane => resolveVectorStoreLane(inst, ctx)
     }
+
+  private def resolveVectorInst(inst: ShapedVectorInst, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+    inst match {
+      case unop: VectorUnop => resolveVectorUnop(unop, ctx)
+      case binop: VectorBinop => resolveVectorBinop(binop, ctx)
+      case testop: VectorTestop => resolveVectorTestop(testop, ctx)
+      case relop: VectorRelop => resolveVectorRelop(relop, ctx)
+      case minmaxop: IVectorMinMaxop => resolveVectorMinMaxop(minmaxop, ctx)
+      case shiftop: IVectorShiftop => resolveVectorShiftop(shiftop, ctx)
+      case v128.Const(bytes, _) => F.pure((r.v128.Const(bytes), ctx))
+      case v128.Shuffle(idx, _) => F.pure((r.v128.Shuffle(idx), ctx))
+      case v128.Swizzle(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.Swizzle, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"Swizzle not supported for shape $s"))
+        }
+      case v128.Splat(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.Splat, ctx))
+          case VectorIShape.i16x8 => F.pure((r.i16x8.Splat, ctx))
+          case VectorIShape.i32x4 => F.pure((r.i32x4.Splat, ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.Splat, ctx))
+          case VectorFShape.f32x4 => F.pure((r.f32x4.Splat, ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.Splat, ctx))
+        }
+      case v128.ExtractLane(idx, s) =>
+        s match {
+          case VectorIShape.i32x4 => F.pure((r.i32x4.ExtractLane(idx), ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.ExtractLane(idx), ctx))
+          case VectorFShape.f32x4 => F.pure((r.f32x4.ExtractLane(idx), ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.ExtractLane(idx), ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"ExtractLane not supported for shape $s"))
+        }
+      case v128.ExtractLaneSign(idx, shape, signed) =>
+        (shape, signed) match {
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.ExtractLane_s(idx), ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.ExtractLane_u(idx), ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.ExtractLane_s(idx), ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.ExtractLane_u(idx), ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"ExtractLaneSign not supported for shape $shape and $signed"))
+        }
+      case v128.ReplaceLane(idx, s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.ReplaceLane(idx), ctx))
+          case VectorIShape.i16x8 => F.pure((r.i16x8.ReplaceLane(idx), ctx))
+          case VectorIShape.i32x4 => F.pure((r.i32x4.ReplaceLane(idx), ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.ReplaceLane(idx), ctx))
+          case VectorFShape.f32x4 => F.pure((r.f32x4.ReplaceLane(idx), ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.ReplaceLane(idx), ctx))
+        }
+      case v128.PopCnt(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.Popcnt, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"PopCnt not supported for shape $s"))
+        }
+      case v128.Q15MulrSatS(s) =>
+        s match {
+          case VectorIShape.i16x8 => F.pure((r.i16x8.Q15MulrSatS, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"Q15MulrSatS not supported for shape $s"))
+        }
+      case v128.Dot(shape, targetShape) =>
+        (shape, targetShape) match {
+          case (VectorIShape.i32x4, VectorIShape.i16x8) => F.pure((r.i32x4.DotI16x8S, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"Dot not supported for shape $shape and target shape $targetShape"))
+        }
+      case v128.Bitmask(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.Bitmask, ctx))
+          case VectorIShape.i16x8 => F.pure((r.i16x8.Bitmask, ctx))
+          case VectorIShape.i32x4 => F.pure((r.i32x4.Bitmask, ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.Bitmask, ctx))
+        }
+      case v128.Narrow(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorIShape.i8x16, VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i8x16.NarrowI16x8S, ctx))
+          case (VectorIShape.i8x16, VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i8x16.NarrowI16x8U, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i16x8.NarrowI32x4S, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i16x8.NarrowI32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"Narrow not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.Extend(shape, targetShape, half, signed) =>
+        (shape, targetShape, half, signed) match {
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.low, VectorSigned.signed) => F.pure((r.i16x8.ExtendLowI8x16S, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.low, VectorSigned.unsigned) => F.pure((r.i16x8.ExtendLowI8x16U, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.high, VectorSigned.signed) => F.pure((r.i16x8.ExtendHighI8x16S, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.high, VectorSigned.unsigned) => F.pure((r.i16x8.ExtendHighI8x16U, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.low, VectorSigned.signed) => F.pure((r.i32x4.ExtendLowI16x8S, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.low, VectorSigned.unsigned) => F.pure((r.i32x4.ExtendLowI16x8U, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.high, VectorSigned.signed) => F.pure((r.i32x4.ExtendHighI16x8S, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.high, VectorSigned.unsigned) => F.pure((r.i32x4.ExtendHighI16x8U, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.low, VectorSigned.signed) => F.pure((r.i64x2.ExtendLowI32x4S, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.low, VectorSigned.unsigned) => F.pure((r.i64x2.ExtendLowI32x4U, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.high, VectorSigned.signed) => F.pure((r.i64x2.ExtendHighI32x4S, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.high, VectorSigned.unsigned) => F.pure((r.i64x2.ExtendHighI32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"Extend not supported for shape $shape and target shape $targetShape with half $half and signed $signed"))
+        }
+      case v128.AvgrU(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.AvgrU, ctx))
+          case VectorIShape.i16x8 => F.pure((r.i16x8.AvgrU, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"AvgrU not supported for shape $s"))
+        }
+      case v128.ExtMul(shape, targetShape, half, signed) =>
+        (shape, targetShape, half, signed) match {
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.low, VectorSigned.signed) => F.pure((r.i16x8.ExtmulLowI8x16S, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.low, VectorSigned.unsigned) => F.pure((r.i16x8.ExtmulLowI8x16U, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.high, VectorSigned.signed) => F.pure((r.i16x8.ExtmulHighI8x16S, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorHalfType.high, VectorSigned.unsigned) => F.pure((r.i16x8.ExtmulHighI8x16U, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.low, VectorSigned.signed) => F.pure((r.i32x4.ExtmulLowI16x8S, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.low, VectorSigned.unsigned) => F.pure((r.i32x4.ExtmulLowI16x8U, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.high, VectorSigned.signed) => F.pure((r.i32x4.ExtmulHighI16x8S, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorHalfType.high, VectorSigned.unsigned) => F.pure((r.i32x4.ExtmulHighI16x8U, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.low, VectorSigned.signed) => F.pure((r.i64x2.ExtmulLowI32x4S, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.low, VectorSigned.unsigned) => F.pure((r.i64x2.ExtmulLowI32x4U, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.high, VectorSigned.signed) => F.pure((r.i64x2.ExtmulHighI32x4S, ctx))
+          case (VectorIShape.i64x2, VectorIShape.i32x4, VectorHalfType.high, VectorSigned.unsigned) => F.pure((r.i64x2.ExtmulHighI32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"ExtMul not supported for shape $shape and target shape $targetShape with half $half and signed $signed"))
+        }
+      case v128.ExtAddPairwise(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i16x8.ExtaddPairwiseI8x16S, ctx))
+          case (VectorIShape.i16x8, VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i16x8.ExtaddPairwiseI8x16U, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i32x4.ExtaddPairwiseI16x8S, ctx))
+          case (VectorIShape.i32x4, VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i32x4.ExtaddPairwiseI16x8U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"ExtAddPairwise not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.TruncSat(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorIShape.i32x4, VectorFShape.f32x4, VectorSigned.signed) => F.pure((r.i32x4.TruncSatF32x4S, ctx))
+          case (VectorIShape.i32x4, VectorFShape.f32x4, VectorSigned.unsigned) => F.pure((r.i32x4.TruncSatF32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"TruncSat not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.TruncSatZero(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorIShape.i32x4, VectorFShape.f64x2, VectorSigned.signed) => F.pure((r.i32x4.TruncSatF64x2SZero, ctx))
+          case (VectorIShape.i32x4, VectorFShape.f64x2, VectorSigned.unsigned) => F.pure((r.i32x4.TruncSatF64x2UZero, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"TruncSatZero not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.Convert(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorFShape.f32x4, VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.f32x4.ConvertI32x4S, ctx))
+          case (VectorFShape.f32x4, VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.f32x4.ConvertI32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"Convert not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.ConvertLow(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorFShape.f64x2, VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.f64x2.ConvertLowI32x4S, ctx))
+          case (VectorFShape.f64x2, VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.f64x2.ConvertLowI32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"ConvertLow not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.DemoteZero(shape, targetShape) =>
+        (shape, targetShape) match {
+          case (VectorFShape.f32x4, VectorFShape.f64x2) => F.pure((r.f32x4.DemoteF64x2Zero, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"DemoteZero not supported for shape $shape and target shape $targetShape"))
+        }
+      case v128.PromoteLow(shape, targetShape) =>
+        (shape, targetShape) match {
+          case (VectorFShape.f64x2, VectorFShape.f32x4) => F.pure((r.f64x2.PromoteLowF32x4, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"PromoteLow not supported for shape $shape and target shape $targetShape"))
+        }
+      case v128.IMul(s) =>
+        s match {
+          case VectorIShape.i16x8 => F.pure((r.i16x8.Mul, ctx))
+          case VectorIShape.i32x4 => F.pure((r.i32x4.Mul, ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.Mul, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"IMul not supported for shape $s"))
+        }
+    }
+  }
+
+  private def resolveVectorTernop(inst: VVectorTernop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case v128.BitSelect() => F.pure((r.v128.BitSelect, ctx))
+    }
+
+  private def resolveVectorTestop(inst: VectorTestop, context: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case testop: VVectorTestop =>
+        testop match {
+          case v128.AnyTrue() => F.pure((r.v128.AnyTrue, context))
+        }
+      case testop: IVectorTestop =>
+        testop match {
+          case v128.AllTrue(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.AllTrue, context))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.AllTrue, context))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.AllTrue, context))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.AllTrue, context))
+            }
+        }
+    }
+
+  private def resolveVectorRelop(inst: VectorRelop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case relop: IVectorRelop =>
+        relop match {
+          case v128.IEq(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.Eq, ctx))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.Eq, ctx))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.Eq, ctx))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.Eq, ctx))
+            }
+          case v128.INe(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.Ne, ctx))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.Ne, ctx))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.Ne, ctx))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.Ne, ctx))
+            }
+          case v128.ILt(s, sign) =>
+            (s, sign) match {
+              case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.LtS, ctx))
+              case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.LtU, ctx))
+              case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.LtS, ctx))
+              case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.LtU, ctx))
+              case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.LtS, ctx))
+              case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.LtU, ctx))
+              case (VectorIShape.i64x2, _) => F.pure((r.i64x2.LtS, ctx))
+            }
+          case v128.IGt(s, sign) =>
+            (s, sign) match {
+              case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.GtS, ctx))
+              case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.GtU, ctx))
+              case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.GtS, ctx))
+              case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.GtU, ctx))
+              case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.GtS, ctx))
+              case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.GtU, ctx))
+              case (VectorIShape.i64x2, _) => F.pure((r.i64x2.GtS, ctx))
+            }
+          case v128.ILe(s, sign) =>
+            (s, sign) match {
+              case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.LeS, ctx))
+              case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.LeU, ctx))
+              case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.LeS, ctx))
+              case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.LeU, ctx))
+              case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.LeS, ctx))
+              case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.LeU, ctx))
+              case (VectorIShape.i64x2, _) => F.pure((r.i64x2.LeS, ctx))
+            }
+          case v128.IGe(s, sign) =>
+            (s, sign) match {
+              case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.GeS, ctx))
+              case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.GeU, ctx))
+              case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.GeS, ctx))
+              case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.GeU, ctx))
+              case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.GeS, ctx))
+              case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.GeU, ctx))
+              case (VectorIShape.i64x2, _) => F.pure((r.i64x2.GeS, ctx))
+            }
+        }
+      case relop: FVectorRelop =>
+        relop match {
+          case v128.FEq(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Eq, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Eq, ctx))
+            }
+          case v128.FNe(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Ne, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Ne, ctx))
+            }
+          case v128.FLt(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Lt, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Lt, ctx))
+            }
+          case v128.FGt(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Gt, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Gt, ctx))
+            }
+          case v128.FLe(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Le, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Le, ctx))
+            }
+          case v128.FGe(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Ge, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Ge, ctx))
+            }
+        }
+    }
+
+  private def resolveVectorUnop(inst: VectorUnop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case unop: IVectorUnop =>
+        unop match {
+          case v128.IAbs(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.Abs, ctx))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.Abs, ctx))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.Abs, ctx))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.Abs, ctx))
+            }
+          case v128.INeg(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.Neg, ctx))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.Neg, ctx))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.Neg, ctx))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.Neg, ctx))
+            }
+        }
+      case unop: FVectorUnop =>
+        unop match {
+          case v128.FAbs(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Abs, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Abs, ctx))
+            }
+          case v128.FNeg(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Neg, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Neg, ctx))
+            }
+          case v128.FSqrt(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Sqrt, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Sqrt, ctx))
+            }
+          case v128.FCeil(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Ceil, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Ceil, ctx))
+            }
+          case v128.FFloor(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Floor, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Floor, ctx))
+            }
+          case v128.FTrunc(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Trunc, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Trunc, ctx))
+            }
+          case v128.FNearest(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Nearest, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Nearest, ctx))
+            }
+        }
+      case unop: VVectorUnop =>
+        unop match {
+          case v128.Not() => F.pure((r.v128.Not, ctx))
+        }
+    }
+
+  private def resolveVectorBinop(inst: VectorBinop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case binop: IVectorBinop =>
+        binop match {
+          case v128.IAdd(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.Add, ctx))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.Add, ctx))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.Add, ctx))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.Add, ctx))
+            }
+          case v128.ISub(s) =>
+            s match {
+              case VectorIShape.i8x16 => F.pure((r.i8x16.Sub, ctx))
+              case VectorIShape.i16x8 => F.pure((r.i16x8.Sub, ctx))
+              case VectorIShape.i32x4 => F.pure((r.i32x4.Sub, ctx))
+              case VectorIShape.i64x2 => F.pure((r.i64x2.Sub, ctx))
+            }
+        }
+      case binop: FVectorBinop =>
+        binop match {
+          case v128.FAdd(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Add, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Add, ctx))
+            }
+          case v128.FSub(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Sub, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Sub, ctx))
+            }
+          case v128.FMul(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Mul, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Mul, ctx))
+            }
+          case v128.FDiv(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Div, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Div, ctx))
+            }
+          case v128.FMin(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Min, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Min, ctx))
+            }
+          case v128.FMax(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.Max, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.Max, ctx))
+            }
+          case v128.PMin(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.PMin, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.PMin, ctx))
+            }
+          case v128.PMax(s) =>
+            s match {
+              case VectorFShape.f32x4 => F.pure((r.f32x4.PMax, ctx))
+              case VectorFShape.f64x2 => F.pure((r.f64x2.PMax, ctx))
+            }
+        }
+      case binop: VVectorBinop =>
+        binop match {
+          case v128.And() => F.pure((r.v128.And, ctx))
+          case v128.AndNot() => F.pure((r.v128.AndNot, ctx))
+          case v128.Or() => F.pure((r.v128.Or, ctx))
+          case v128.Xor() => F.pure((r.v128.Xor, ctx))
+        }
+
+      case satBinop: IVectorSatBinop => resolveVectorSatBinop(satBinop, ctx)
+    }
+
+  private def resolveVectorSatBinop(inst: IVectorSatBinop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case v128.IAddSat(s, signed) =>
+        (s, signed) match {
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.AddSatS, ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.AddSatU, ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.AddSatS, ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.AddSatU, ctx))
+        }
+      case v128.ISubSat(s, signed) =>
+        (s, signed) match {
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.SubSatS, ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.SubSatU, ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.SubSatS, ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.SubSatU, ctx))
+        }
+    }
+
+  private def resolveVectorMinMaxop(inst: IVectorMinMaxop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case v128.IMin(s, signed) =>
+        (s, signed) match {
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.MinS, ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.MinU, ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.MinS, ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.MinU, ctx))
+          case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.MinS, ctx))
+          case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.MinU, ctx))
+        }
+      case v128.IMax(s, signed) =>
+        (s, signed) match {
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.MaxS, ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.MaxU, ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.MaxS, ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.MaxU, ctx))
+          case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.MaxS, ctx))
+          case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.MaxU, ctx))
+        }
+    }
+
+  private def resolveVectorShiftop(inst: IVectorShiftop, ctx: ResolverContext): F[(r.Inst, ResolverContext)] =
+    inst match {
+      case v128.IShl(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.Shl, ctx))
+          case VectorIShape.i16x8 => F.pure((r.i16x8.Shl, ctx))
+          case VectorIShape.i32x4 => F.pure((r.i32x4.Shl, ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.Shl, ctx))
+        }
+      case v128.IShr(s, signed) =>
+        (s, signed) match {
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.ShrS, ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.ShrU, ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.ShrS, ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.ShrU, ctx))
+          case (VectorIShape.i32x4, VectorSigned.signed) => F.pure((r.i32x4.ShrS, ctx))
+          case (VectorIShape.i32x4, VectorSigned.unsigned) => F.pure((r.i32x4.ShrU, ctx))
+          case (VectorIShape.i64x2, VectorSigned.signed) => F.pure((r.i64x2.ShrS, ctx))
+          case (VectorIShape.i64x2, VectorSigned.unsigned) => F.pure((r.i64x2.ShrU, ctx))
+        }
+    }
+
+  private def resolveVectorLoad(inst: v128.Load, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+    inst.shape match {
+      case VectorMemoryShape.v128 => F.pure((r.v128.Load(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i8x8_s => F.pure((r.v128.Load8x8S(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i8x8_u => F.pure((r.v128.Load8x8U(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i16x4_s => F.pure((r.v128.Load16x4S(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i16x4_u => F.pure((r.v128.Load16x4U(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i32x2_s => F.pure((r.v128.Load32x2S(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i32x2_u => F.pure((r.v128.Load32x2U(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i8_splat => F.pure((r.v128.Load8Splat(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i16_splat => F.pure((r.v128.Load16Splat(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i32_splat => F.pure((r.v128.Load32Splat(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i64_splat => F.pure((r.v128.Load64Splat(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i32_zero => F.pure((r.v128.Load32Zero(inst.align, inst.offset), ctx))
+      case VectorMemoryShape.i64_zero => F.pure((r.v128.Load64Zero(inst.align, inst.offset), ctx))
+    }
+  }
+
+  private def resolveVectorLoadLane(inst: v128.LoadLane, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+    inst.laneWidth match {
+      case 8 => F.pure((r.v128.Load8Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+      case 16 => F.pure((r.v128.Load16Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+      case 32 => F.pure((r.v128.Load32Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+      case 64 => F.pure((r.v128.Load64Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+    }
+  }
+
+  private def resolveVectorStore(inst: v128.Store, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = F.pure((r.v128.Store(inst.align, inst.offset), ctx))
+
+  private def resolveVectorStoreLane(inst: v128.StoreLane, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+    inst.laneWidth match {
+      case 8 => F.pure((r.v128.Store8Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+      case 16 => F.pure((r.v128.Store16Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+      case 32 => F.pure((r.v128.Store32Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+      case 64 => F.pure((r.v128.Store64Lane(inst.align, inst.offset, inst.laneIdx), ctx))
+    }
+  }
 
   private def resolveIndices(idx: Seq[Index], pos: Int, vars: Vector[Def], kind: String)(
       implicit F: MonadError[F, Throwable]): F[Vector[Int]] =
