@@ -116,6 +116,98 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         } yield ctx.push(to)
     }
 
+    // Vector Traverses
+    override val v128ConstTraverse = {
+      case (ctx, v128.Const(_)) => F.pure(ctx.push(VectorType.V128))
+    }
+
+    override val vectorVUnopTraverse = {
+      case (ctx, VVectorUnop(_)) =>
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val vectorVBinopTraverse = {
+      case (ctx, VVectorBinop(_)) =>
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val vectorVTernopTraverse = {
+      case (ctx, VVectorTernop(_)) =>
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val vectorVTestopTraverse = {
+      case (ctx, VVectorTestop(_)) =>
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(NumType.I32)
+    }
+
+    override val i8x16SwizzleTraverse = {
+      case (ctx, i8x16.Swizzle) =>
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val i8x16ShuffleTraverse = {
+      case (ctx, i8x16.Shuffle(lanes)) =>
+        if (lanes.exists(b => b >= 32)) {
+          F.raiseError(new ValidationException(s"i8x16.shuffle lanes must be in the range [0, 31], but got $lanes."))
+        }
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val vectorSplatTraverse = {
+      case (ctx, VectorSplat(shape, _)) =>
+        val t = shape.unpack
+        for {
+          ctx <- ctx.pop(t)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val vectorExtractLaneTraverse = {
+      case (ctx, inst @ VectorExtractLane(shape, _)) =>
+        if (inst.lane >= shape.dim) {
+          F.raiseError(new ValidationException(s"extract_lane lane $inst.lane must be < shape.dim $shape.dim."))
+        }
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(shape.unpack)
+    }
+
+    override val vectorReplaceLaneTraverse = {
+      case (ctx, inst @ VectorReplaceLane(shape, _)) =>
+        if (inst.lane >= shape.dim) {
+          F.raiseError(new ValidationException(s"replace_lane lane $inst.lane must be < shape.dim $shape.dim."))
+        }
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(shape.unpack)
+        } yield ctx.push(VectorType.V128)
+    }
+
+    override val vectorUnopTraverse = {
+      case (ctx, VectorInst(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
     override val dropTraverse = {
       case (ctx, Drop) =>
         for {

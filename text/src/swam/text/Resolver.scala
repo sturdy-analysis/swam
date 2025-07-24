@@ -310,7 +310,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case minmaxop: IVectorMinMaxop => resolveVectorMinMaxop(minmaxop, ctx)
       case shiftop: IVectorShiftop => resolveVectorShiftop(shiftop, ctx)
       case v128.Const(bytes, _) => F.pure((r.v128.Const(bytes), ctx))
-      case v128.Shuffle(idx, _) => F.pure((r.v128.Shuffle(idx), ctx))
+      case v128.Shuffle(idx, _) => F.pure((r.i8x16.Shuffle(idx), ctx))
       case v128.Swizzle(s) =>
         s match {
           case VectorIShape.i8x16 => F.pure((r.i8x16.Swizzle, ctx))
@@ -335,10 +335,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         }
       case v128.ExtractLaneSign(idx, shape, signed) =>
         (shape, signed) match {
-          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.ExtractLane_s(idx), ctx))
-          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.ExtractLane_u(idx), ctx))
-          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.ExtractLane_s(idx), ctx))
-          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.ExtractLane_u(idx), ctx))
+          case (VectorIShape.i8x16, VectorSigned.signed) => F.pure((r.i8x16.ExtractLaneS(idx), ctx))
+          case (VectorIShape.i8x16, VectorSigned.unsigned) => F.pure((r.i8x16.ExtractLaneU(idx), ctx))
+          case (VectorIShape.i16x8, VectorSigned.signed) => F.pure((r.i16x8.ExtractLaneS(idx), ctx))
+          case (VectorIShape.i16x8, VectorSigned.unsigned) => F.pure((r.i16x8.ExtractLaneU(idx), ctx))
           case _ => F.raiseError(new IllegalArgumentException(s"ExtractLaneSign not supported for shape $shape and $signed"))
         }
       case v128.ReplaceLane(idx, s) =>
