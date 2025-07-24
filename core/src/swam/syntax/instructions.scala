@@ -103,6 +103,13 @@ object Convertop {
     Some(op.from -> op.to)
 }
 
+
+sealed abstract class VectorConvertop(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+object VectorConvertop {
+  def unapply(op: VectorConvertop): Option[(VectorShape, Int)] =
+    Some((op.shape, op.index))
+}
+
 /** A vector ternary operator.
   *
   * @group Category
@@ -117,7 +124,7 @@ object VectorTernop {
   *
   * @group Category
   */
-sealed abstract class VectorMinMaxop(val shape: VectorShape, opcode: Int) extends VectorInst(opcode)
+sealed abstract class VectorMinMaxop(shape: VectorShape, opcode: Int) extends VectorBinop(shape, opcode)
 object VectorMinMaxop {
   def unapply(op: VectorMinMaxop): Option[(VectorShape, Int)] =
     Some((op.shape, op.index))
@@ -127,7 +134,7 @@ object VectorMinMaxop {
   *
   * @group Category
   */
-sealed abstract class VectorSatBinop(val shape: VectorShape, opcode: Int) extends VectorInst(opcode)
+sealed abstract class VectorSatBinop(shape: VectorShape, opcode: Int) extends VectorBinop(shape, opcode)
 object VectorSatBinop {
   def unapply(op: VectorSatBinop): Option[(VectorShape, Int)] =
     Some((op.shape, op.index))
@@ -148,6 +155,37 @@ object VectorSplat {
   def unapply(op: VectorSplat): Option[(VectorShape, Int)] =
     Some((op.shape, op.index))
 }
+
+sealed abstract class VectorNarrow(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+object VectorNarrow {
+  def unapply(op: VectorNarrow): Option[(VectorShape, Int)] =
+    Some((op.shape, op.index))
+}
+
+sealed abstract class VectorBitmask(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+object VectorBitmask {
+  def unapply(op: VectorBitmask): Option[(VectorShape, Int)] =
+    Some((op.shape, op.index))
+}
+
+sealed abstract class VectorDot(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+object VectorDot {
+  def unapply(op: VectorDot): Option[(VectorShape, Int)] =
+    Some((op.shape, op.index))
+}
+
+sealed abstract class VectorExtmul(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+object VectorExtmul {
+  def unapply(op: VectorExtmul): Option[(VectorShape, Int)] =
+    Some((op.shape, op.index))
+}
+
+sealed abstract class VectorExtadd(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+object VectorExtadd {
+  def unapply(op: VectorExtadd): Option[(VectorShape, Int)] =
+    Some((op.shape, op.index))
+}
+
 
 /** A miscellanous operator.
   *
@@ -242,7 +280,7 @@ object VectorInst {
     Some(op.index)
 }
 
-sealed abstract class VectorExtractLane(val shape: VectorShape, opcode: Byte) extends VectorInst(opcode) {
+sealed abstract class VectorExtractLane(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {
   val lane: Byte
 }
 object VectorExtractLane {
@@ -250,7 +288,7 @@ object VectorExtractLane {
     Some((op.shape, op.lane))
 }
 
-sealed abstract class VectorReplaceLane(val shape: VectorShape, opcode: Byte) extends VectorInst(opcode) {
+sealed abstract class VectorReplaceLane(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {
   val lane: Byte
 }
 object VectorReplaceLane {
@@ -271,12 +309,12 @@ object SatConvertop {
 /** v128 Vector operations
  * @group Category
  */
-sealed abstract class VVectorUnop(opcode: Int) extends VectorUnop(VectorShape.v128, opcode)
+sealed abstract class VVectorUnop(opcode: Int) extends VectorInst(opcode)
 object VVectorUnop {
   def unapply(op: VVectorUnop): Option[Int] =
     Some(op.index)
 }
-sealed abstract class VVectorBinop(opcode: Int) extends VectorBinop(VectorShape.v128, opcode)
+sealed abstract class VVectorBinop(opcode: Int) extends VectorInst(opcode)
 object VVectorBinop {
   def unapply(op: VVectorBinop): Option[Int] =
     Some(op.index)
@@ -286,7 +324,7 @@ object VVectorTernop {
   def unapply(op: VVectorTernop): Option[Int] =
     Some(op.index)
 }
-sealed abstract class VVectorTestop(opcode: Int) extends VectorTestop(VectorShape.v128, opcode)
+sealed abstract class VVectorTestop(opcode: Int) extends VectorInst(opcode)
 object VVectorTestop {
   def unapply(op: VVectorTestop): Option[Int] =
     Some(op.index)
@@ -814,11 +852,11 @@ object i8x16 {
   case object GeU extends IVectorRelop(VectorIShape.i8x16, 44)
   case object Abs extends IVectorUnop(VectorIShape.i8x16, 96)
   case object Neg extends IVectorUnop(VectorIShape.i8x16, 97)
-  case object Popcnt extends VectorInst(98)
+  case object Popcnt extends VectorUnop(VectorIShape.i8x16, 98)
   case object AllTrue extends IVectorTestop(VectorIShape.i8x16, 99)
-  case object Bitmask extends VectorInst(100)
-  case object NarrowI16x8S extends VectorInst(101)
-  case object NarrowI16x8U extends VectorInst(102)
+  case object Bitmask extends VectorBitmask(VectorIShape.i8x16, 100)
+  case object NarrowI16x8S extends VectorNarrow(VectorIShape.i8x16, 101)
+  case object NarrowI16x8U extends VectorNarrow(VectorIShape.i8x16, 102)
   case object Shl extends IVectorShiftop(VectorIShape.i8x16, 107)
   case object ShrS extends IVectorShiftop(VectorIShape.i8x16, 108)
   case object ShrU extends IVectorShiftop(VectorIShape.i8x16, 109)
@@ -832,7 +870,7 @@ object i8x16 {
   case object MinU extends IVectorMinMaxop(VectorIShape.i8x16, 119)
   case object MaxS extends IVectorMinMaxop(VectorIShape.i8x16, 120)
   case object MaxU extends IVectorMinMaxop(VectorIShape.i8x16, 121)
-  case object AvgrU extends VectorInst(123)
+  case object AvgrU extends VectorBinop(VectorIShape.i8x16, 123)
 }
 
 object i16x8 {
@@ -851,19 +889,19 @@ object i16x8 {
   case object LeU extends IVectorRelop(VectorIShape.i16x8, 52)
   case object GeS extends IVectorRelop(VectorIShape.i16x8, 53)
   case object GeU extends IVectorRelop(VectorIShape.i16x8, 54)
-  case object ExtaddPairwiseI8x16S extends VectorInst(124)
-  case object ExtaddPairwiseI8x16U extends VectorInst(125)
+  case object ExtaddPairwiseI8x16S extends VectorExtadd(VectorIShape.i16x8, 124)
+  case object ExtaddPairwiseI8x16U extends VectorExtadd(VectorIShape.i16x8, 125)
   case object Abs extends IVectorUnop(VectorIShape.i16x8, 128)
   case object Neg extends IVectorUnop(VectorIShape.i16x8, 129)
-  case object Q15MulrSatS extends VectorInst(130)
+  case object Q15MulrSatS extends VectorBinop(VectorIShape.i16x8, 130)
   case object AllTrue extends IVectorTestop(VectorIShape.i16x8, 131)
-  case object Bitmask extends VectorInst(132)
-  case object NarrowI32x4S extends VectorInst(133)
-  case object NarrowI32x4U extends VectorInst(134)
-  case object ExtendLowI8x16S extends VectorInst(135)
-  case object ExtendHighI8x16S extends VectorInst(136)
-  case object ExtendLowI8x16U extends VectorInst(137)
-  case object ExtendHighI8x16U extends VectorInst(138)
+  case object Bitmask extends VectorBitmask(VectorIShape.i16x8, 132)
+  case object NarrowI32x4S extends VectorNarrow(VectorIShape.i16x8, 133)
+  case object NarrowI32x4U extends VectorNarrow(VectorIShape.i16x8, 134)
+  case object ExtendLowI8x16S extends VectorConvertop(VectorIShape.i16x8, 135)
+  case object ExtendHighI8x16S extends VectorConvertop(VectorIShape.i16x8, 136)
+  case object ExtendLowI8x16U extends VectorConvertop(VectorIShape.i16x8, 137)
+  case object ExtendHighI8x16U extends VectorConvertop(VectorIShape.i16x8, 138)
   case object Shl extends IVectorShiftop(VectorIShape.i16x8, 139)
   case object ShrS extends IVectorShiftop(VectorIShape.i16x8, 140)
   case object ShrU extends IVectorShiftop(VectorIShape.i16x8, 141)
@@ -878,11 +916,11 @@ object i16x8 {
   case object MinU extends IVectorMinMaxop(VectorIShape.i16x8, 151)
   case object MaxS extends IVectorMinMaxop(VectorIShape.i16x8, 152)
   case object MaxU extends IVectorMinMaxop(VectorIShape.i16x8, 153)
-  case object AvgrU extends VectorInst(155)
-  case object ExtmulLowI8x16S extends VectorInst(156)
-  case object ExtmulHighI8x16S extends VectorInst(157)
-  case object ExtmulLowI8x16U extends VectorInst(158)
-  case object ExtmulHighI8x16U extends VectorInst(159)
+  case object AvgrU extends VectorBinop(VectorIShape.i16x8, 155)
+  case object ExtmulLowI8x16S  extends VectorExtmul(VectorIShape.i16x8, 156)
+  case object ExtmulHighI8x16S extends VectorExtmul(VectorIShape.i16x8, 157)
+  case object ExtmulLowI8x16U  extends VectorExtmul(VectorIShape.i16x8, 158)
+  case object ExtmulHighI8x16U extends VectorExtmul(VectorIShape.i16x8, 159)
 }
 
 object i32x4 {
@@ -900,16 +938,16 @@ object i32x4 {
   case object LeU extends IVectorRelop(VectorIShape.i32x4, 62)
   case object GeS extends IVectorRelop(VectorIShape.i32x4, 63)
   case object GeU extends IVectorRelop(VectorIShape.i32x4, 64)
-  case object ExtaddPairwiseI16x8S extends VectorInst(126)
-  case object ExtaddPairwiseI16x8U extends VectorInst(127)
+  case object ExtaddPairwiseI16x8S extends VectorExtadd(VectorIShape.i32x4, 126)
+  case object ExtaddPairwiseI16x8U extends VectorExtadd(VectorIShape.i32x4, 127)
   case object Abs extends IVectorUnop(VectorIShape.i32x4, 160)
   case object Neg extends IVectorUnop(VectorIShape.i32x4, 161)
   case object AllTrue extends IVectorTestop(VectorIShape.i32x4, 163)
-  case object Bitmask extends VectorInst(164)
-  case object ExtendLowI16x8S extends VectorInst(167)
-  case object ExtendHighI16x8S extends VectorInst(168)
-  case object ExtendLowI16x8U extends VectorInst(169)
-  case object ExtendHighI16x8U extends VectorInst(170)
+  case object Bitmask extends VectorBitmask(VectorIShape.i32x4, 164)
+  case object ExtendLowI16x8S extends VectorConvertop(VectorIShape.i32x4, 167)
+  case object ExtendHighI16x8S extends VectorConvertop(VectorIShape.i32x4, 168)
+  case object ExtendLowI16x8U extends VectorConvertop(VectorIShape.i32x4, 169)
+  case object ExtendHighI16x8U extends VectorConvertop(VectorIShape.i32x4, 170)
   case object Shl extends IVectorShiftop(VectorIShape.i32x4, 171)
   case object ShrS extends IVectorShiftop(VectorIShape.i32x4, 172)
   case object ShrU extends IVectorShiftop(VectorIShape.i32x4, 173)
@@ -920,15 +958,15 @@ object i32x4 {
   case object MinU extends IVectorMinMaxop(VectorIShape.i32x4, 183)
   case object MaxS extends IVectorMinMaxop(VectorIShape.i32x4, 184)
   case object MaxU extends IVectorMinMaxop(VectorIShape.i32x4, 185)
-  case object DotI16x8S extends VectorInst(186)
-  case object ExtmulLowI16x8S extends VectorInst(188)
-  case object ExtmulHighI16x8S extends VectorInst(189)
-  case object ExtmulLowI16x8U extends VectorInst(190)
-  case object ExtmulHighI16x8U extends VectorInst(191)
-  case object TruncSatF32x4S extends VectorInst(248)
-  case object TruncSatF32x4U extends VectorInst(249)
-  case object TruncSatF64x2SZero extends VectorInst(252)
-  case object TruncSatF64x2UZero extends VectorInst(253)
+  case object DotI16x8S extends VectorDot(VectorIShape.i32x4, 186)
+  case object ExtmulLowI16x8S  extends VectorExtmul(VectorIShape.i32x4, 188)
+  case object ExtmulHighI16x8S extends VectorExtmul(VectorIShape.i32x4, 189)
+  case object ExtmulLowI16x8U  extends VectorExtmul(VectorIShape.i32x4, 190)
+  case object ExtmulHighI16x8U extends VectorExtmul(VectorIShape.i32x4, 191)
+  case object TruncSatF32x4S extends VectorConvertop(VectorIShape.i32x4, 248)
+  case object TruncSatF32x4U extends VectorConvertop(VectorIShape.i32x4, 249)
+  case object TruncSatF64x2SZero extends VectorConvertop(VectorIShape.i32x4, 252)
+  case object TruncSatF64x2UZero extends VectorConvertop(VectorIShape.i32x4, 253)
 }
 
 object i64x2 {
@@ -945,21 +983,21 @@ object i64x2 {
   case object Abs extends IVectorUnop(VectorIShape.i64x2, 192)
   case object Neg extends IVectorUnop(VectorIShape.i64x2, 193)
   case object AllTrue extends IVectorTestop(VectorIShape.i64x2, 195)
-  case object Bitmask extends VectorInst(196)
-  case object ExtendLowI32x4S extends VectorInst(199)
-  case object ExtendHighI32x4S extends VectorInst(200)
-  case object ExtendLowI32x4U extends VectorInst(201)
-  case object ExtendHighI32x4U extends VectorInst(202)
+  case object Bitmask extends VectorBitmask(VectorIShape.i64x2, 196)
+  case object ExtendLowI32x4S extends VectorConvertop(VectorIShape.i64x2, 199)
+  case object ExtendHighI32x4S extends VectorConvertop(VectorIShape.i64x2, 200)
+  case object ExtendLowI32x4U extends VectorConvertop(VectorIShape.i64x2, 201)
+  case object ExtendHighI32x4U extends VectorConvertop(VectorIShape.i64x2, 202)
   case object Shl extends IVectorShiftop(VectorIShape.i64x2, 203)
   case object ShrS extends IVectorShiftop(VectorIShape.i64x2, 204)
   case object ShrU extends IVectorShiftop(VectorIShape.i64x2, 205)
   case object Add extends IVectorBinop(VectorIShape.i64x2, 206)
   case object Sub extends IVectorBinop(VectorIShape.i64x2, 209)
   case object Mul extends IVectorBinop(VectorIShape.i64x2, 213)
-  case object ExtmulLowI32x4S extends VectorInst(220)
-  case object ExtmulHighI32x4S extends VectorInst(221)
-  case object ExtmulLowI32x4U extends VectorInst(222)
-  case object ExtmulHighI32x4U extends VectorInst(223)
+  case object ExtmulLowI32x4S  extends VectorExtmul(VectorIShape.i64x2, 220)
+  case object ExtmulHighI32x4S extends VectorExtmul(VectorIShape.i64x2, 221)
+  case object ExtmulLowI32x4U  extends VectorExtmul(VectorIShape.i64x2, 222)
+  case object ExtmulHighI32x4U extends VectorExtmul(VectorIShape.i64x2, 223)
 }
 
 object f32x4 {
@@ -987,11 +1025,11 @@ object f32x4 {
   case object Div extends FVectorBinop(VectorFShape.f32x4, 231)
   case object Min extends FVectorBinop(VectorFShape.f32x4, 232)
   case object Max extends FVectorBinop(VectorFShape.f32x4, 233)
-  case object PMin extends VectorInst(234)
-  case object PMax extends VectorInst(235)
-  case object ConvertI32x4S extends VectorInst(250)
-  case object ConvertI32x4U extends VectorInst(251)
-  case object DemoteF64x2Zero extends VectorInst(94)
+  case object PMin extends FVectorBinop(VectorFShape.f32x4, 234)
+  case object PMax extends FVectorBinop(VectorFShape.f32x4, 235)
+  case object ConvertI32x4S extends VectorConvertop(VectorFShape.f32x4, 250)
+  case object ConvertI32x4U extends VectorConvertop(VectorFShape.f32x4, 251)
+  case object DemoteF64x2Zero extends VectorConvertop(VectorFShape.f32x4, 94)
 }
 
 object f64x2 {
@@ -1019,11 +1057,11 @@ object f64x2 {
   case object Div extends FVectorBinop(VectorFShape.f64x2, 243)
   case object Min extends FVectorBinop(VectorFShape.f64x2, 244)
   case object Max extends FVectorBinop(VectorFShape.f64x2, 245)
-  case object PMin extends VectorInst(246)
-  case object PMax extends VectorInst(247)
-  case object ConvertLowI32x4S extends VectorInst(254)
-  case object ConvertLowI32x4U extends VectorInst(255)
-  case object PromoteLowF32x4 extends VectorInst(95)
+  case object PMin extends FVectorBinop(VectorFShape.f64x2, 246)
+  case object PMax extends FVectorBinop(VectorFShape.f64x2, 247)
+  case object ConvertLowI32x4S extends VectorConvertop(VectorFShape.f64x2, 254)
+  case object ConvertLowI32x4U extends VectorConvertop(VectorFShape.f64x2, 255)
+  case object PromoteLowF32x4 extends VectorConvertop(VectorFShape.f64x2, 95)
 }
 
 case object Drop extends Inst(OpCode.Drop)

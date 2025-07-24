@@ -72,7 +72,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val vectorVUnopTraverse: (Res, VVectorUnop) => F[Res] = {
     case (res, v128.Not)      => v128NotTraverse(res, v128.Not)
   }
-  val vectorUnopTraverse: (Res, VectorInst) => F[Res] = {
+  val vectorUnopTraverse: (Res, VectorUnop) => F[Res] = {
     case (res, i8x16.Abs)     => i8x16AbsTraverse(res, i8x16.Abs)
     case (res, i8x16.Neg)     => i8x16NegTraverse(res, i8x16.Neg)
     case (res, i16x8.Abs)     => i16x8AbsTraverse(res, i16x8.Abs)
@@ -152,6 +152,64 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, v128.Or)       => v128OrTraverse(res, v128.Or)
     case (res, v128.Xor)      => v128XorTraverse(res, v128.Xor)
   }
+  val vectorBinopTraverse: (Res, VectorBinop) => F[Res] = {
+    case (res, i8x16.Add)     => i8x16AddTraverse(res, i8x16.Add)
+    case (res, i8x16.Sub)     => i8x16SubTraverse(res, i8x16.Sub)
+    case (res, i8x16.MinS)    => i8x16MinSTraverse(res, i8x16.MinS)
+    case (res, i8x16.MaxS)    => i8x16MaxSTraverse(res, i8x16.MaxS)
+    case (res, i8x16.MinU)    => i8x16MinUTraverse(res, i8x16.MinU)
+    case (res, i8x16.MaxU)    => i8x16MaxUTraverse(res, i8x16.MaxU)
+    case (res, i8x16.AddSatS) => i8x16AddSatSTraverse(res, i8x16.AddSatS)
+    case (res, i8x16.AddSatU) => i8x16AddSatUTraverse(res, i8x16.AddSatU)
+    case (res, i8x16.SubSatS) => i8x16SubSatSTraverse(res, i8x16.SubSatS)
+    case (res, i8x16.SubSatU) => i8x16SubSatUTraverse(res, i8x16.SubSatU)
+    case (res, i8x16.AvgrU)   => i8x16AvgrUTraverse(res, i8x16.AvgrU)
+
+    case (res, i16x8.Add)     => i16x8AddTraverse(res, i16x8.Add)
+    case (res, i16x8.Sub)     => i16x8SubTraverse(res, i16x8.Sub)
+    case (res, i16x8.Mul)     => i16x8MulTraverse(res, i16x8.Mul)
+    case (res, i16x8.MinS)    => i16x8MinSTraverse(res, i16x8.MinS)
+    case (res, i16x8.MaxS)    => i16x8MaxSTraverse(res, i16x8.MaxS)
+    case (res, i16x8.MinU)    => i16x8MinUTraverse(res, i16x8.MinU)
+    case (res, i16x8.MaxU)    => i16x8MaxUTraverse(res, i16x8.MaxU)
+    case (res, i16x8.AddSatS) => i16x8AddSatSTraverse(res, i16x8.AddSatS)
+    case (res, i16x8.AddSatU) => i16x8AddSatUTraverse(res, i16x8.AddSatU)
+    case (res, i16x8.SubSatS) => i16x8SubSatSTraverse(res, i16x8.SubSatS)
+    case (res, i16x8.SubSatU) => i16x8SubSatUTraverse(res, i16x8.SubSatU)
+    case (res, i16x8.AvgrU)   => i16x8AvgrUTraverse(res, i16x8.AvgrU)
+    case (res, i16x8.Q15MulrSatS) => i16x8Q15MulrSatSTraverse(res, i16x8.Q15MulrSatS)
+
+    case (res, i32x4.Add)     => i32x4AddTraverse(res, i32x4.Add)
+    case (res, i32x4.Sub)     => i32x4SubTraverse(res, i32x4.Sub)
+    case (res, i32x4.Mul)     => i32x4MulTraverse(res, i32x4.Mul)
+    case (res, i32x4.MinS)    => i32x4MinSTraverse(res, i32x4.MinS)
+    case (res, i32x4.MaxS)    => i32x4MaxSTraverse(res, i32x4.MaxS)
+    case (res, i32x4.MinU)    => i32x4MinUTraverse(res, i32x4.MinU)
+    case (res, i32x4.MaxU)    => i32x4MaxUTraverse(res, i32x4.MaxU)
+
+    case (res, i64x2.Add)     => i64x2AddTraverse(res, i64x2.Add)
+    case (res, i64x2.Sub)     => i64x2SubTraverse(res, i64x2.Sub)
+    case (res, i64x2.Mul)     => i64x2MulTraverse(res, i64x2.Mul)
+
+    case (res, f32x4.Add)     => f32x4AddTraverse(res, f32x4.Add)
+    case (res, f32x4.Sub)     => f32x4SubTraverse(res, f32x4.Sub)
+    case (res, f32x4.Mul)     => f32x4MulTraverse(res, f32x4.Mul)
+    case (res, f32x4.Div)     => f32x4DivTraverse(res, f32x4.Div)
+    case (res, f32x4.Min)     => f32x4MinTraverse(res, f32x4.Min)
+    case (res, f32x4.Max)     => f32x4MaxTraverse(res, f32x4.Max)
+    case (res, f32x4.PMin)    => f32x4PMinTraverse(res, f32x4.PMin)
+    case (res, f32x4.PMax)    => f32x4PMaxTraverse(res, f32x4.PMax)
+
+    case (res, f64x2.Add)     => f64x2AddTraverse(res, f64x2.Add)
+    case (res, f64x2.Sub)     => f64x2SubTraverse(res, f64x2.Sub)
+    case (res, f64x2.Mul)     => f64x2MulTraverse(res, f64x2.Mul)
+    case (res, f64x2.Div)     => f64x2DivTraverse(res, f64x2.Div)
+    case (res, f64x2.Min)     => f64x2MinTraverse(res, f64x2.Min)
+    case (res, f64x2.Max)     => f64x2MaxTraverse(res, f64x2.Max)
+    case (res, f64x2.PMin)    => f64x2PMinTraverse(res, f64x2.PMin)
+    case (res, f64x2.PMax)    => f64x2PMaxTraverse(res, f64x2.PMax)
+  }
+
   val vectorVTernopTraverse: (Res, VVectorTernop) => F[Res] = {
     case (res, v128.BitSelect) => v128BitSelectTraverse(res, v128.BitSelect)
   }
@@ -161,6 +219,12 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   }
   val vectorVTestopTraverse: (Res, VVectorTestop) => F[Res] = {
     case (res, v128.AnyTrue) => v128AnyTrueTraverse(res, v128.AnyTrue)
+  }
+  val vectorTestopTraverse: (Res, VectorTestop) => F[Res] = {
+    case (res, i8x16.AllTrue) => i8x16AllTrueTraverse(res, i8x16.AllTrue)
+    case (res, i16x8.AllTrue) => i16x8AllTrueTraverse(res, i16x8.AllTrue)
+    case (res, i32x4.AllTrue) => i32x4AllTrueTraverse(res, i32x4.AllTrue)
+    case (res, i64x2.AllTrue) => i64x2AllTrueTraverse(res, i64x2.AllTrue)
   }
   val vectorSplatTraverse: (Res, VectorSplat) => F[Res] = {
     case (res, i8x16.Splat) => i8x16SplatTraverse(res, i8x16.Splat)
@@ -188,6 +252,58 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, f32x4.ReplaceLane(lane)) => f32x4ReplaceLaneTraverse(res, f32x4.ReplaceLane(lane))
     case (res, f64x2.ReplaceLane(lane)) => f64x2ReplaceLaneTraverse(res, f64x2.ReplaceLane(lane))
   }
+  val vectorShiftopTraverse: (Res, VectorShiftop) => F[Res] = {
+    case (res, i8x16.Shl)    => i8x16ShlTraverse(res, i8x16.Shl)
+    case (res, i8x16.ShrS)   => i8x16ShrSTraverse(res, i8x16.ShrS)
+    case (res, i8x16.ShrU)   => i8x16ShrUTraverse(res, i8x16.ShrU)
+
+    case (res, i16x8.Shl)    => i16x8ShlTraverse(res, i16x8.Shl)
+    case (res, i16x8.ShrS)   => i16x8ShrSTraverse(res, i16x8.ShrS)
+    case (res, i16x8.ShrU)   => i16x8ShrUTraverse(res, i16x8.ShrU)
+
+    case (res, i32x4.Shl)    => i32x4ShlTraverse(res, i32x4.Shl)
+    case (res, i32x4.ShrS)   => i32x4ShrSTraverse(res, i32x4.ShrS)
+    case (res, i32x4.ShrU)   => i32x4ShrUTraverse(res, i32x4.ShrU)
+
+    case (res, i64x2.Shl)    => i64x2ShlTraverse(res, i64x2.Shl)
+    case (res, i64x2.ShrS)   => i64x2ShrSTraverse(res, i64x2.ShrS)
+    case (res, i64x2.ShrU)   => i64x2ShrUTraverse(res, i64x2.ShrU)
+  }
+  val vectorNarrowTraverse: (Res, VectorNarrow) => F[Res] = {
+    case (res, i8x16.NarrowI16x8S) => i8x16NarrowI16x8STraverse(res, i8x16.NarrowI16x8S)
+    case (res, i8x16.NarrowI16x8U) => i8x16NarrowI16x8UTraverse(res, i8x16.NarrowI16x8U)
+    case (res, i16x8.NarrowI32x4S) => i16x8NarrowI32x4STraverse(res, i16x8.NarrowI32x4S)
+    case (res, i16x8.NarrowI32x4U) => i16x8NarrowI32x4UTraverse(res, i16x8.NarrowI32x4U)
+  }
+  val vectorBitmaskTraverse: (Res, VectorBitmask) => F[Res] = {
+    case (res, i8x16.Bitmask) => i8x16BitmaskTraverse(res, i8x16.Bitmask)
+    case (res, i16x8.Bitmask) => i16x8BitmaskTraverse(res, i16x8.Bitmask)
+    case (res, i32x4.Bitmask) => i32x4BitmaskTraverse(res, i32x4.Bitmask)
+    case (res, i64x2.Bitmask) => i64x2BitmaskTraverse(res, i64x2.Bitmask)
+  }
+  val vectorDotTraverse: (Res, VectorDot) => F[Res] = {
+    case (res, i32x4.DotI16x8S) => i32x4DotI16x8STraverse(res, i32x4.DotI16x8S)
+  }
+  val vectorExtmulTraverse: (Res, VectorExtmul) => F[Res] = {
+    case (res, i16x8.ExtmulLowI8x16S)    => i16x8ExtmulLowI8x16STraverse(res, i16x8.ExtmulLowI8x16S)
+    case (res, i16x8.ExtmulHighI8x16S)   => i16x8ExtmulHighI8x16STraverse(res, i16x8.ExtmulHighI8x16S)
+    case (res, i16x8.ExtmulLowI8x16U)    => i16x8ExtmulLowI8x16UTraverse(res, i16x8.ExtmulLowI8x16U)
+    case (res, i16x8.ExtmulHighI8x16U)   => i16x8ExtmulHighI8x16UTraverse(res, i16x8.ExtmulHighI8x16U)
+    case (res, i32x4.ExtmulLowI16x8S)    => i32x4ExtmulLowI16x8STraverse(res, i32x4.ExtmulLowI16x8S)
+    case (res, i32x4.ExtmulHighI16x8S)   => i32x4ExtmulHighI16x8STraverse(res, i32x4.ExtmulHighI16x8S)
+    case (res, i32x4.ExtmulLowI16x8U)    => i32x4ExtmulLowI16x8UTraverse(res, i32x4.ExtmulLowI16x8U)
+    case (res, i32x4.ExtmulHighI16x8U)   => i32x4ExtmulHighI16x8UTraverse(res, i32x4.ExtmulHighI16x8U)
+    case (res, i64x2.ExtmulLowI32x4S)    => i64x2ExtmulLowI32x4STraverse(res, i64x2.ExtmulLowI32x4S)
+    case (res, i64x2.ExtmulHighI32x4S)   => i64x2ExtmulHighI32x4STraverse(res, i64x2.ExtmulHighI32x4S)
+    case (res, i64x2.ExtmulLowI32x4U)    => i64x2ExtmulLowI32x4UTraverse(res, i64x2.ExtmulLowI32x4U)
+    case (res, i64x2.ExtmulHighI32x4U)   => i64x2ExtmulHighI32x4UTraverse(res, i64x2.ExtmulHighI32x4U)
+  }
+  val vectorExtaddTraverse: (Res, VectorExtadd) => F[Res] = {
+    case (res, i16x8.ExtaddPairwiseI8x16S) => i16x8ExtaddPairwiseI8x16STraverse(res, i16x8.ExtaddPairwiseI8x16S)
+    case (res, i16x8.ExtaddPairwiseI8x16U) => i16x8ExtaddPairwiseI8x16UTraverse(res, i16x8.ExtaddPairwiseI8x16U)
+    case (res, i32x4.ExtaddPairwiseI16x8S) => i32x4ExtaddPairwiseI16x8STraverse(res, i32x4.ExtaddPairwiseI16x8S)
+    case (res, i32x4.ExtaddPairwiseI16x8U) => i32x4ExtaddPairwiseI16x8UTraverse(res, i32x4.ExtaddPairwiseI16x8U)
+  }
   val convertopTraverse: (Res, Convertop) => F[Res] = {
     case (res, i32.WrapI64)        => i32WrapI64Traverse(res, i32.WrapI64)
     case (res, i32.TruncSF32)      => i32TruncSF32Traverse(res, i32.TruncSF32)
@@ -214,6 +330,30 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, f64.ConvertSI64)    => f64ConvertSI64Traverse(res, f64.ConvertSI64)
     case (res, f64.ConvertUI64)    => f64ConvertUI64Traverse(res, f64.ConvertUI64)
     case (res, f64.ReinterpretI64) => f64ReinterpretI64Traverse(res, f64.ReinterpretI64)
+  }
+  val vectorConvertopTraverse: (Res, VectorConvertop) => F[Res] = {
+    case (res, i16x8.ExtendLowI8x16S)   => i16x8ExtendLowI8x16STraverse(res, i16x8.ExtendLowI8x16S)
+    case (res, i16x8.ExtendHighI8x16S)  => i16x8ExtendHighI8x16STraverse(res, i16x8.ExtendHighI8x16S)
+    case (res, i16x8.ExtendLowI8x16U)   => i16x8ExtendLowI8x16UTraverse(res, i16x8.ExtendLowI8x16U)
+    case (res, i16x8.ExtendHighI8x16U)  => i16x8ExtendHighI8x16UTraverse(res, i16x8.ExtendHighI8x16U)
+    case (res, i32x4.ExtendLowI16x8S)   => i32x4ExtendLowI16x8STraverse(res, i32x4.ExtendLowI16x8S)
+    case (res, i32x4.ExtendHighI16x8S)  => i32x4ExtendHighI16x8STraverse(res, i32x4.ExtendHighI16x8S)
+    case (res, i32x4.ExtendLowI16x8U)   => i32x4ExtendLowI16x8UTraverse(res, i32x4.ExtendLowI16x8U)
+    case (res, i32x4.ExtendHighI16x8U)  => i32x4ExtendHighI16x8UTraverse(res, i32x4.ExtendHighI16x8U)
+    case (res, i32x4.TruncSatF32x4S)    => i32x4TruncSatF32x4STraverse(res, i32x4.TruncSatF32x4S)
+    case (res, i32x4.TruncSatF32x4U)    => i32x4TruncSatF32x4UTraverse(res, i32x4.TruncSatF32x4U)
+    case (res, i32x4.TruncSatF64x2SZero) => i32x4TruncSatF64x2SZeroTraverse(res, i32x4.TruncSatF64x2SZero)
+    case (res, i32x4.TruncSatF64x2UZero) => i32x4TruncSatF64x2UZeroTraverse(res, i32x4.TruncSatF64x2UZero)
+    case (res, i64x2.ExtendLowI32x4S)   => i64x2ExtendLowI32x4STraverse(res, i64x2.ExtendLowI32x4S)
+    case (res, i64x2.ExtendHighI32x4S)  => i64x2ExtendHighI32x4STraverse(res, i64x2.ExtendHighI32x4S)
+    case (res, i64x2.ExtendLowI32x4U)   => i64x2ExtendLowI32x4UTraverse(res, i64x2.ExtendLowI32x4U)
+    case (res, i64x2.ExtendHighI32x4U)  => i64x2ExtendHighI32x4UTraverse(res, i64x2.ExtendHighI32x4U)
+    case (res, f32x4.ConvertI32x4S)     => f32x4ConvertI32x4STraverse(res, f32x4.ConvertI32x4S)
+    case (res, f32x4.ConvertI32x4U)     => f32x4ConvertI32x4UTraverse(res, f32x4.ConvertI32x4U)
+    case (res, f32x4.DemoteF64x2Zero)   => f32x4DemoteF64x2ZeroTraverse(res, f32x4.DemoteF64x2Zero)
+    case (res, f64x2.ConvertLowI32x4S)  => f64x2ConvertLowI32x4STraverse(res, f64x2.ConvertLowI32x4S)
+    case (res, f64x2.ConvertLowI32x4U)  => f64x2ConvertLowI32x4UTraverse(res, f64x2.ConvertLowI32x4U)
+    case (res, f64x2.PromoteLowF32x4)   => f64x2PromoteLowF32x4Traverse(res, f64x2.PromoteLowF32x4)
   }
   val satConvertopTraverse: (Res, SatConvertop) => F[Res] = {
     case (res, i32.TruncSatSF32) => i32TruncSatSF32Traverse(res, i32.TruncSatSF32)
@@ -295,6 +435,61 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, f64.Gt)  => f64GtTraverse(res, f64.Gt)
     case (res, f64.Le)  => f64LeTraverse(res, f64.Le)
     case (res, f64.Ge)  => f64GeTraverse(res, f64.Ge)
+  }
+  val vectorRelopTraverse: (Res, VectorRelop) => F[Res] = {
+    case (res, i8x16.Eq)     => i8x16EqTraverse(res, i8x16.Eq)
+    case (res, i8x16.Ne)     => i8x16NeTraverse(res, i8x16.Ne)
+    case (res, i8x16.LtS)    => i8x16LtSTraverse(res, i8x16.LtS)
+    case (res, i8x16.LtU)    => i8x16LtUTraverse(res, i8x16.LtU)
+    case (res, i8x16.GtS)    => i8x16GtSTraverse(res, i8x16.GtS)
+    case (res, i8x16.GtU)    => i8x16GtUTraverse(res, i8x16.GtU)
+    case (res, i8x16.LeS)    => i8x16LeSTraverse(res, i8x16.LeS)
+    case (res, i8x16.LeU)    => i8x16LeUTraverse(res, i8x16.LeU)
+    case (res, i8x16.GeS)    => i8x16GeSTraverse(res, i8x16.GeS)
+    case (res, i8x16.GeU)    => i8x16GeUTraverse(res, i8x16.GeU)
+
+    case (res, i16x8.Eq)     => i16x8EqTraverse(res, i16x8.Eq)
+    case (res, i16x8.Ne)     => i16x8NeTraverse(res, i16x8.Ne)
+    case (res, i16x8.LtS)    => i16x8LtSTraverse(res, i16x8.LtS)
+    case (res, i16x8.LtU)    => i16x8LtUTraverse(res, i16x8.LtU)
+    case (res, i16x8.GtS)    => i16x8GtSTraverse(res, i16x8.GtS)
+    case (res, i16x8.GtU)    => i16x8GtUTraverse(res, i16x8.GtU)
+    case (res, i16x8.LeS)    => i16x8LeSTraverse(res, i16x8.LeS)
+    case (res, i16x8.LeU)    => i16x8LeUTraverse(res, i16x8.LeU)
+    case (res, i16x8.GeS)    => i16x8GeSTraverse(res, i16x8.GeS)
+    case (res, i16x8.GeU)    => i16x8GeUTraverse(res, i16x8.GeU)
+
+    case (res, i32x4.Eq)     => i32x4EqTraverse(res, i32x4.Eq)
+    case (res, i32x4.Ne)     => i32x4NeTraverse(res, i32x4.Ne)
+    case (res, i32x4.LtS)    => i32x4LtSTraverse(res, i32x4.LtS)
+    case (res, i32x4.LtU)    => i32x4LtUTraverse(res, i32x4.LtU)
+    case (res, i32x4.GtS)    => i32x4GtSTraverse(res, i32x4.GtS)
+    case (res, i32x4.GtU)    => i32x4GtUTraverse(res, i32x4.GtU)
+    case (res, i32x4.LeS)    => i32x4LeSTraverse(res, i32x4.LeS)
+    case (res, i32x4.LeU)    => i32x4LeUTraverse(res, i32x4.LeU)
+    case (res, i32x4.GeS)    => i32x4GeSTraverse(res, i32x4.GeS)
+    case (res, i32x4.GeU)    => i32x4GeUTraverse(res, i32x4.GeU)
+
+    case (res, i64x2.Eq)     => i64x2EqTraverse(res, i64x2.Eq)
+    case (res, i64x2.Ne)     => i64x2NeTraverse(res, i64x2.Ne)
+    case (res, i64x2.LtS)    => i64x2LtSTraverse(res, i64x2.LtS)
+    case (res, i64x2.GtS)    => i64x2GtSTraverse(res, i64x2.GtS)
+    case (res, i64x2.LeS)    => i64x2LeSTraverse(res, i64x2.LeS)
+    case (res, i64x2.GeS)    => i64x2GeSTraverse(res, i64x2.GeS)
+
+    case (res, f32x4.Eq)     => f32x4EqTraverse(res, f32x4.Eq)
+    case (res, f32x4.Ne)     => f32x4NeTraverse(res, f32x4.Ne)
+    case (res, f32x4.Lt)     => f32x4LtTraverse(res, f32x4.Lt)
+    case (res, f32x4.Gt)     => f32x4GtTraverse(res, f32x4.Gt)
+    case (res, f32x4.Le)     => f32x4LeTraverse(res, f32x4.Le)
+    case (res, f32x4.Ge)     => f32x4GeTraverse(res, f32x4.Ge)
+
+    case (res, f64x2.Eq)     => f64x2EqTraverse(res, f64x2.Eq)
+    case (res, f64x2.Ne)     => f64x2NeTraverse(res, f64x2.Ne)
+    case (res, f64x2.Lt)     => f64x2LtTraverse(res, f64x2.Lt)
+    case (res, f64x2.Gt)     => f64x2GtTraverse(res, f64x2.Gt)
+    case (res, f64x2.Le)     => f64x2LeTraverse(res, f64x2.Le)
+    case (res, f64x2.Ge)     => f64x2GeTraverse(res, f64x2.Ge)
   }
   val varInstTraverse: (Res, VarInst) => F[Res] = {
     case (res, v @ LocalGet(_))  => localGetTraverse(res, v)
@@ -811,6 +1006,25 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ CallIndirect(_,_)    => callIndirectTraverse(zero, inst)
     case inst @ v128.Const(_) => v128ConstTraverse(zero, inst)
     case inst @ VVectorUnop(_) => vectorVUnopTraverse(zero, inst)
+    case inst @ VVectorBinop(_) => vectorVBinopTraverse(zero, inst)
+    case inst @ VVectorTernop(_) => vectorVTernopTraverse(zero, inst)
+    case inst @ VVectorTestop(_) => vectorVTestopTraverse(zero, inst)
+    case i8x16.Swizzle => i8x16SwizzleTraverse(zero, i8x16.Swizzle)
+    case inst @ i8x16.Shuffle(_) => i8x16ShuffleTraverse(zero, inst)
+    case inst @ VectorSplat(_) => vectorSplatTraverse(zero, inst)
+    case inst @ VectorExtractLane(_) => vectorExtractLaneTraverse(zero, inst)
+    case inst @ VectorReplaceLane(_) => vectorReplaceLaneTraverse(zero, inst)
+    case inst @ VectorUnop(_) => vectorUnopTraverse(zero, inst)
+    case inst @ VectorBinop(_) => vectorBinopTraverse(zero, inst)
+    case inst @ VectorRelop(_) => vectorRelopTraverse(zero, inst)
+    case inst @ VectorShiftop(_) => vectorShiftopTraverse(zero, inst)
+    case inst @ VectorTestop(_) => vectorTestopTraverse(zero, inst)
+    case inst @ VectorConvertop(_) => vectorConvertopTraverse(zero, inst)
+    case inst @ VectorNarrow(_) => vectorNarrowTraverse(zero, inst)
+    case inst @ VectorBitmask(_) => vectorBitmaskTraverse(zero, inst)
+    case inst @ VectorDot(_) => vectorDotTraverse(zero, inst)
+    case inst @ VectorExtmul(_) => vectorExtmulTraverse(zero, inst)
+    case inst @ VectorExtadd(_) => vectorExtaddTraverse(zero, inst)
   }
 
   final def run(zero: Res, inst: Inst): F[Res] =

@@ -201,7 +201,93 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     override val vectorUnopTraverse = {
-      case (ctx, VectorInst(_)) => {
+      case (ctx, VectorUnop(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorBinopTraverse = {
+      case (ctx, VectorBinop(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorRelopTraverse = {
+      case (ctx, VectorRelop(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorShiftopTraverse = {
+      case (ctx, VectorShiftop(_)) => {
+        for {
+          ctx <- ctx.pop(NumType.I32)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorTestopTraverse = {
+      case (ctx, VectorTestop(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(NumType.I32)
+      }
+    }
+
+    override val vectorConvertopTraverse = {
+      case (ctx, VectorConvertop(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorNarrowTraverse = {
+      case (ctx, VectorNarrow(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorBitmaskTraverse = {
+      case (ctx, VectorBitmask(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(NumType.I32)
+      }
+    }
+
+    override val vectorDotTraverse = {
+      case (ctx, VectorDot(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorExtmulTraverse = {
+      case (ctx, VectorExtmul(_)) => {
+        for {
+          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VectorType.V128)
+        } yield ctx.push(VectorType.V128)
+      }
+    }
+
+    override val vectorExtaddTraverse = {
+      case (ctx, VectorExtadd(_)) => {
         for {
           ctx <- ctx.pop(VectorType.V128)
         } yield ctx.push(VectorType.V128)
