@@ -195,8 +195,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           F.raiseError(new ValidationException(s"replace_lane lane $inst.lane must be < shape.dim $shape.dim."))
         }
         for {
-          ctx <- ctx.pop(VectorType.V128)
           ctx <- ctx.pop(shape.unpack)
+          ctx <- ctx.pop(VectorType.V128)
         } yield ctx.push(VectorType.V128)
     }
 
@@ -309,6 +309,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           (t, ctxb) = ctx
           _ <- t match {
             case Val(_: NumType) => F.unit
+            case Val(_: VectorType) => F.unit
             case Unknown if ctxb.unreachable => F.unit
             case _ =>
               F.raiseError(new ValidationException(s"select must return a numeric type, but got $t."))
@@ -539,6 +540,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         }
     }
 
+    override val v128LoadTraverse = {
+      case (ctx, v128.Load(align, offset)) =>
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if ((BigInt(1) << align) <= (128 / 8))
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${128}."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
     override val loadNInstTraverse = {
       case (ctx, LoadN(t, n, align, offset)) =>
         ctx.mems.lift(0) match {
@@ -547,6 +561,64 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(t)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than $n."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val vectorLoadNxMInstTraverse = {
+      case (ctx, LoadVector(shape, align, offset)) =>
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if((BigInt(1)) << align <= (shape.N / 8) * shape.M)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${shape.N / 8 * shape.M}."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val vectorLoadSplatInstTraverse = {
+      case (ctx, LoadVectorSplat(shape, align, offset)) =>
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if((BigInt(1)) << align <= (shape.N / 8))
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${shape.N / 8}."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val vectorLoadZeroInstTraverse = {
+      case (ctx, LoadVectorZero(shape, align, offset)) =>
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if((BigInt(1)) << align <= (shape.N / 8))
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${shape.N / 8}."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val vectorLoadLaneInstTraverse = {
+      case (ctx, LoadVectorLane(width, laneIdx, align, offset)) =>
+        if (laneIdx >= 128 / width) {
+          F.raiseError(new ValidationException(s"load_vector_lane lane index $laneIdx must be < ${128 / width}."))
+        }
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if((BigInt(1)) << align <= (width / 8))
+              for {
+                ctx <- ctx.pop(VectorType.V128)
+                ctx <- ctx.pop(NumType.I32)
+              } yield ctx.push(VectorType.V128)
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${width / 8}."))
           case None =>
             F.raiseError(new ValidationException("unknown memory 0."))
         }
@@ -568,6 +640,22 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         }
     }
 
+    override val v128StoreTraverse = {
+      case (ctx, v128.Store(align, offset)) =>
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if ((1 << align) <= 128 / 8)
+              for {
+                ctx <- ctx.pop(VectorType.V128)
+                ctx <- ctx.pop(NumType.I32)
+              } yield ctx
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${128}."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
     override val storeNInstTraverse = {
       case (ctx, StoreN(t, n, align, offset)) =>
         ctx.mems.lift(0) match {
@@ -579,6 +667,25 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               } yield ctx
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than $n."))
+          case None =>
+            F.raiseError(new ValidationException("unknown memory 0."))
+        }
+    }
+
+    override val vectorStoreLaneInstTraverse = {
+      case (ctx, StoreVectorLane(width, laneIdx, align, offset)) =>
+        if (laneIdx >= 128 / width) {
+          F.raiseError(new ValidationException(s"store_vector_lane lane index $laneIdx must be < ${128 / width}."))
+        }
+        ctx.mems.lift(0) match {
+          case Some(_) =>
+            if ((BigInt(1)) << align <= (width / 8))
+              for {
+                ctx <- ctx.pop(VectorType.V128)
+                ctx <- ctx.pop(NumType.I32)
+              } yield ctx
+            else
+              F.raiseError(new ValidationException(s"alignment must not be larger than ${width / 8}."))
           case None =>
             F.raiseError(new ValidationException("unknown memory 0."))
         }
@@ -1093,6 +1200,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     def validateConst(instr: Inst, ctx: Ctx): F[Unit] =
       instr match {
         case AConst(_) => F.pure(())
+        case v128.Const(_) => F.pure(())
         case RefFunc(_) => F.pure(())
         case RefExtern(_) => F.pure(())
         case RefNull(_) => F.pure(())

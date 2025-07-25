@@ -371,6 +371,36 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, m @ Store(_, _, _))     => storeInstTraverse(res, m)
     case (res, m @ StoreN(_, _, _, _)) => storeNInstTraverse(res, m)
   }
+  val vectorInstTraverse: (Res, VectorInst) => F[Res] = {
+    case (res, v @ v128.Const(_))           => v128ConstTraverse(res, v)
+    case (res, v @ VVectorUnop(_))          => vectorVUnopTraverse(res, v)
+    case (res, v @ VVectorBinop(_))         => vectorVBinopTraverse(res, v)
+    case (res, v @ VVectorTernop(_))        => vectorVTernopTraverse(res, v)
+    case (res, v @ VVectorTestop(_))        => vectorVTestopTraverse(res, v)
+    case (res, v @ i8x16.Swizzle)           => i8x16SwizzleTraverse(res, i8x16.Swizzle)
+    case (res, v @ i8x16.Shuffle(_))        => i8x16ShuffleTraverse(res, v)
+    case (res, v @ VectorSplat(_))          => vectorSplatTraverse(res, v)
+    case (res, v @ VectorExtractLane(_))    => vectorExtractLaneTraverse(res, v)
+    case (res, v @ VectorReplaceLane(_))    => vectorReplaceLaneTraverse(res, v)
+    case (res, v @ VectorUnop(_))           => vectorUnopTraverse(res, v)
+    case (res, v @ VectorBinop(_))          => vectorBinopTraverse(res, v)
+    case (res, v @ VectorRelop(_))          => vectorRelopTraverse(res, v)
+    case (res, v @ VectorShiftop(_))        => vectorShiftopTraverse(res, v)
+    case (res, v @ VectorTestop(_))         => vectorTestopTraverse(res, v)
+    case (res, v @ VectorConvertop(_))      => vectorConvertopTraverse(res, v)
+    case (res, v @ VectorNarrow(_))         => vectorNarrowTraverse(res, v)
+    case (res, v @ VectorBitmask(_))        => vectorBitmaskTraverse(res, v)
+    case (res, v @ VectorDot(_))            => vectorDotTraverse(res, v)
+    case (res, v @ VectorExtmul(_))         => vectorExtmulTraverse(res, v)
+    case (res, v @ VectorExtadd(_))         => vectorExtaddTraverse(res, v)
+    case (res, v @ v128.Load(_, _))         => v128LoadTraverse(res, v)
+    case (res, v @ LoadVector(_))           => vectorLoadNxMInstTraverse(res, v)
+    case (res, v @ LoadVectorSplat(_))      => vectorLoadSplatInstTraverse(res, v)
+    case (res, v @ LoadVectorZero(_))       => vectorLoadZeroInstTraverse(res, v)
+    case (res, v @ LoadVectorLane(_))       => vectorLoadLaneInstTraverse(res, v)
+    case (res, v @ StoreVectorLane(_))      => vectorStoreLaneInstTraverse(res, v)
+    case (res, v @ v128.Store(_, _))        => v128StoreTraverse(res, v)
+  }
   val loadInstTraverse: (Res, LoadInst) => F[Res] = {
     case (res, l @ i32.Load(_, _)) => i32LoadTraverse(res, l)
     case (res, l @ i64.Load(_, _)) => i64LoadTraverse(res, l)
@@ -389,6 +419,30 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, l @ i64.Load32S(_, _)) => i64Load32STraverse(res, l)
     case (res, l @ i64.Load32U(_, _)) => i64Load32UTraverse(res, l)
   }
+  val vectorLoadNxMInstTraverse: (Res, LoadVector) => F[Res] = {
+    case (res, l @ v128.Load8x8S(_, _)) => v128Load8x8STraverse(res, l)
+    case (res, l @ v128.Load8x8U(_, _)) => v128Load8x8UTraverse(res, l)
+    case (res, l @ v128.Load16x4S(_, _)) => v128Load16x4STraverse(res, l)
+    case (res, l @ v128.Load16x4U(_, _)) => v128Load16x4UTraverse(res, l)
+    case (res, l @ v128.Load32x2S(_, _)) => v128Load32x2STraverse(res, l)
+    case (res, l @ v128.Load32x2U(_, _)) => v128Load32x2UTraverse(res, l)
+  }
+  val vectorLoadSplatInstTraverse: (Res, LoadVectorSplat) => F[Res] = {
+    case (res, l @ v128.Load8Splat(_, _)) => v128Load8SplatTraverse(res, l)
+    case (res, l @ v128.Load16Splat(_, _)) => v128Load16SplatTraverse(res, l)
+    case (res, l @ v128.Load32Splat(_, _)) => v128Load32SplatTraverse(res, l)
+    case (res, l @ v128.Load64Splat(_, _)) => v128Load64SplatTraverse(res, l)
+  }
+  val vectorLoadZeroInstTraverse: (Res, LoadVectorZero) => F[Res] = {
+    case (res, l @ v128.Load32Zero(_, _)) => v128Load32ZeroTraverse(res, l)
+    case (res, l @ v128.Load64Zero(_, _)) => v128Load64ZeroTraverse(res, l)
+  }
+  val vectorLoadLaneInstTraverse: (Res, LoadVectorLane) => F[Res] = {
+    case (res, l @ v128.Load8Lane(_, _, _))  => v128Load8LaneTraverse(res, l)
+    case (res, l @ v128.Load16Lane(_, _, _)) => v128Load16LaneTraverse(res, l)
+    case (res, l @ v128.Load32Lane(_, _, _)) => v128Load32LaneTraverse(res, l)
+    case (res, l @ v128.Load64Lane(_, _, _)) => v128Load64LaneTraverse(res, l)
+  }
   val storeInstTraverse: (Res, StoreInst) => F[Res] = {
     case (res, l @ i32.Store(_, _)) => i32StoreTraverse(res, l)
     case (res, l @ i64.Store(_, _)) => i64StoreTraverse(res, l)
@@ -401,6 +455,12 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, l @ i64.Store8(_, _))  => i64Store8Traverse(res, l)
     case (res, l @ i64.Store16(_, _)) => i64Store16Traverse(res, l)
     case (res, l @ i64.Store32(_, _)) => i64Store32Traverse(res, l)
+  }
+  val vectorStoreLaneInstTraverse: (Res, StoreVectorLane) => F[Res] = {
+    case (res, l @ v128.Store8Lane(_, _, _))  => v128Store8LaneTraverse(res, l)
+    case (res, l @ v128.Store16Lane(_, _, _)) => v128Store16LaneTraverse(res, l)
+    case (res, l @ v128.Store32Lane(_, _, _)) => v128Store32LaneTraverse(res, l)
+    case (res, l @ v128.Store64Lane(_, _, _)) => v128Store64LaneTraverse(res, l)
   }
   val relopTraverse: (Res, Relop) => F[Res] = {
     case (res, i32.Eq)  => i32EqTraverse(res, i32.Eq)
@@ -991,8 +1051,8 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case MemoryGrow                => memoryGrowTraverse(zero, MemoryGrow)
     case MemoryFill                => memoryFillTraverse(zero, MemoryFill)
     case MemoryCopy                => memoryCopyTraverse(zero, MemoryCopy)
-    case inst @ MemoryInit(_)          => memoryInitTraverse(zero, inst)
-    case inst @ DataDrop(_)            => dataDropTraverse(zero, inst)
+    case inst @ MemoryInit(_)      => memoryInitTraverse(zero, inst)
+    case inst @ DataDrop(_)        => dataDropTraverse(zero, inst)
     case Nop                       => nopTraverse(zero, Nop)
     case Unreachable               => unreachableTraverse(zero, Unreachable)
     case inst @ Block(_, _)        => blockTraverse(zero, inst)
@@ -1003,28 +1063,8 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ BrTable(_, _)      => brTableTraverse(zero, inst)
     case Return                    => returnTraverse(zero, Return)
     case inst @ Call(_)            => callTraverse(zero, inst)
-    case inst @ CallIndirect(_,_)    => callIndirectTraverse(zero, inst)
-    case inst @ v128.Const(_) => v128ConstTraverse(zero, inst)
-    case inst @ VVectorUnop(_) => vectorVUnopTraverse(zero, inst)
-    case inst @ VVectorBinop(_) => vectorVBinopTraverse(zero, inst)
-    case inst @ VVectorTernop(_) => vectorVTernopTraverse(zero, inst)
-    case inst @ VVectorTestop(_) => vectorVTestopTraverse(zero, inst)
-    case i8x16.Swizzle => i8x16SwizzleTraverse(zero, i8x16.Swizzle)
-    case inst @ i8x16.Shuffle(_) => i8x16ShuffleTraverse(zero, inst)
-    case inst @ VectorSplat(_) => vectorSplatTraverse(zero, inst)
-    case inst @ VectorExtractLane(_) => vectorExtractLaneTraverse(zero, inst)
-    case inst @ VectorReplaceLane(_) => vectorReplaceLaneTraverse(zero, inst)
-    case inst @ VectorUnop(_) => vectorUnopTraverse(zero, inst)
-    case inst @ VectorBinop(_) => vectorBinopTraverse(zero, inst)
-    case inst @ VectorRelop(_) => vectorRelopTraverse(zero, inst)
-    case inst @ VectorShiftop(_) => vectorShiftopTraverse(zero, inst)
-    case inst @ VectorTestop(_) => vectorTestopTraverse(zero, inst)
-    case inst @ VectorConvertop(_) => vectorConvertopTraverse(zero, inst)
-    case inst @ VectorNarrow(_) => vectorNarrowTraverse(zero, inst)
-    case inst @ VectorBitmask(_) => vectorBitmaskTraverse(zero, inst)
-    case inst @ VectorDot(_) => vectorDotTraverse(zero, inst)
-    case inst @ VectorExtmul(_) => vectorExtmulTraverse(zero, inst)
-    case inst @ VectorExtadd(_) => vectorExtaddTraverse(zero, inst)
+    case inst @ CallIndirect(_,_)  => callIndirectTraverse(zero, inst)
+    case inst @ VectorInst(_)      => vectorInstTraverse(zero, inst)
   }
 
   final def run(zero: Res, inst: Inst): F[Res] =

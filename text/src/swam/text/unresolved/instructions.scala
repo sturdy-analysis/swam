@@ -18,7 +18,7 @@ package swam
 package text
 package unresolved
 
-import swam.syntax.{VectorFShape, VectorHalfType, VectorIShape, VectorMemoryShape, VectorShape, VectorSigned}
+import swam.syntax.{VectorFShape, VectorHalfType, VectorIShape, VectorMemoryShape, VectorShape, VectorSigned, VectorSplatShape, VectorZeroShape}
 
 sealed trait Inst {
   val pos: Int
@@ -387,7 +387,7 @@ object f64 {
 }
 
 object v128 {
-  case class Const(bytes: Vector[Byte], shape: VectorShape)(val pos: Int) extends ShapedVectorInst
+  case class Const(bytes: Array[Byte], shape: VectorShape)(val pos: Int) extends ShapedVectorInst
   case class Shuffle(idx: Vector[LaneIdx], shape: VectorShape)(val pos: Int) extends ShapedVectorInst
   case class Swizzle(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
   case class Splat(shape: VectorShape)(val pos: Int) extends ShapedVectorInst
@@ -417,9 +417,12 @@ object v128 {
   case class DemoteZero(shape: VectorFShape, targetShape: VectorFShape)(val pos: Int) extends ShapedVectorInst
   case class PromoteLow(shape: VectorFShape, targetShape: VectorFShape)(val pos: Int) extends ShapedVectorInst
 
-  case class Load(align: Int, offset: Int, shape: VectorMemoryShape)(val pos: Int) extends Inst
+  case class Load(align: Int, offset: Int)(val pos: Int) extends Inst
+  case class LoadShape(align: Int, offset: Int, shape: VectorMemoryShape)(val pos: Int) extends Inst
+  case class LoadSplat(align: Int, offset: Int, shape: VectorSplatShape)(val pos: Int) extends Inst
+  case class LoadZero(align: Int, offset: Int, shape: VectorZeroShape)(val pos: Int) extends Inst
   case class LoadLane(align: Int, offset: Int, laneIdx: LaneIdx, laneWidth: Int)(val pos: Int) extends Inst
-  case class Store(align: Int, offset: Int, shape: VectorMemoryShape)(val pos: Int) extends Inst
+  case class Store(align: Int, offset: Int)(val pos: Int) extends Inst
   case class StoreLane(align: Int, offset: Int, laneIdx: LaneIdx, laneWidth: Int)(val pos: Int) extends Inst
 
   case class Not()(val pos: Int) extends VVectorUnop()

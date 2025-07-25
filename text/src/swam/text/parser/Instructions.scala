@@ -23,7 +23,7 @@ import fastparse._
 import WastWhitespace._
 import swam.syntax.VectorHalfType.{high, low}
 import swam.syntax.VectorSigned.{signed, unsigned}
-import swam.syntax.{VectorFShape, VectorIShape, VectorMemoryShape}
+import swam.syntax.{VectorFShape, VectorIShape, VectorMemoryShape, VectorSplatShape, VectorZeroShape}
 
 import java.nio.{ByteBuffer, ByteOrder}
 import scala.language.implicitConversions
@@ -848,20 +848,20 @@ object Instructions {
   }
 
   private def v128LoadStoreInstr[_: P]: P[Int => Inst] = P(
-    word("v128.load") ~/ memarg16.map(m => v128.Load(m._1, m._2, VectorMemoryShape.v128) _) |
-      word("v128.load8x8_s") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i8x8_s) _) |
-      word("v128.load8x8_u") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i8x8_u) _) |
-      word("v128.load16x4_s") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i16x4_s) _) |
-      word("v128.load16x4_u") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i16x4_u) _) |
-      word("v128.load32x2_s") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32x2_s) _) |
-      word("v128.load32x2_u") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32x2_u) _) |
-      word("v128.load8_splat") ~/ memarg1.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i8_splat) _) |
-      word("v128.load16_splat") ~/ memarg2.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i16_splat) _) |
-      word("v128.load32_splat") ~/ memarg4.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32_splat) _) |
-      word("v128.load64_splat") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i64_splat) _) |
-      word("v128.load32_zero") ~/ memarg4.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i32_zero) _) |
-      word("v128.load64_zero") ~/ memarg8.map(m => v128.Load(m._1, m._2, VectorMemoryShape.i64_zero) _) |
-      word("v128.store") ~/ memarg16.map(m => v128.Store(m._1, m._2, VectorMemoryShape.v128) _) |
+    word("v128.load") ~/ memarg16.map(m => v128.Load(m._1, m._2) _) |
+      word("v128.load8x8_s") ~/ memarg8.map(m => v128.LoadShape(m._1, m._2, VectorMemoryShape.i8x8_s) _) |
+      word("v128.load8x8_u") ~/ memarg8.map(m => v128.LoadShape(m._1, m._2, VectorMemoryShape.i8x8_u) _) |
+      word("v128.load16x4_s") ~/ memarg8.map(m => v128.LoadShape(m._1, m._2, VectorMemoryShape.i16x4_s) _) |
+      word("v128.load16x4_u") ~/ memarg8.map(m => v128.LoadShape(m._1, m._2, VectorMemoryShape.i16x4_u) _) |
+      word("v128.load32x2_s") ~/ memarg8.map(m => v128.LoadShape(m._1, m._2, VectorMemoryShape.i32x2_s) _) |
+      word("v128.load32x2_u") ~/ memarg8.map(m => v128.LoadShape(m._1, m._2, VectorMemoryShape.i32x2_u) _) |
+      word("v128.load8_splat") ~/ memarg1.map(m => v128.LoadSplat(m._1, m._2, VectorSplatShape.i8_splat) _) |
+      word("v128.load16_splat") ~/ memarg2.map(m => v128.LoadSplat(m._1, m._2, VectorSplatShape.i16_splat) _) |
+      word("v128.load32_splat") ~/ memarg4.map(m => v128.LoadSplat(m._1, m._2, VectorSplatShape.i32_splat) _) |
+      word("v128.load64_splat") ~/ memarg8.map(m => v128.LoadSplat(m._1, m._2, VectorSplatShape.i64_splat) _) |
+      word("v128.load32_zero") ~/ memarg4.map(m => v128.LoadZero(m._1, m._2, VectorZeroShape.i32_zero) _) |
+      word("v128.load64_zero") ~/ memarg8.map(m => v128.LoadZero(m._1, m._2, VectorZeroShape.i64_zero) _) |
+      word("v128.store") ~/ memarg16.map(m => v128.Store(m._1, m._2) _) |
       word("v128.load8_lane") ~/ (memarg1 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 8) _ } |
       word("v128.load16_lane") ~/ (memarg2 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 16) _ } |
       word("v128.load32_lane") ~/ (memarg4 ~ uint8).map { case (align, offset, lane) => v128.LoadLane(align, offset, lane, 32) _ } |
@@ -898,11 +898,11 @@ object Instructions {
   implicit def f64ToBytes(n: Double): Array[Byte] = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putDouble(n).array()
 
 
-  private def bytesFrom[A](v: Seq[A])(implicit ev: A => Array[Byte]): Vector[Byte] =
-    v.flatMap(ev(_).toIndexedSeq).reverse.toVector
+  private def bytesFrom[A](v: Seq[A])(implicit ev: A => Array[Byte]): Array[Byte] =
+    v.flatMap(ev(_).toIndexedSeq).reverse.toArray
 
   def v128Const[_: P]: P[Int => v128.Const] = P(
-      ("i8x16"  ~/ int8.rep(exactly = 16).map(v => v128.Const(v.reverse.toVector, VectorIShape.i8x16) _)) |
+      ("i8x16"  ~/ int8.rep(exactly = 16).map(v => v128.Const(v.reverse.toArray, VectorIShape.i8x16) _)) |
         ("i16x8"  ~/ int16.rep(exactly = 8).map(v => v128.Const(bytesFrom(v), VectorIShape.i16x8) _)) |
         ("i32x4"  ~/ int32.rep(exactly = 4).map(v => v128.Const(bytesFrom(v), VectorIShape.i32x4) _)) |
         ("i64x2"  ~/ int64.rep(exactly = 2).map(v => v128.Const(bytesFrom(v), VectorIShape.i64x2) _)) |

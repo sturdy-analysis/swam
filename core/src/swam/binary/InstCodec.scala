@@ -76,7 +76,7 @@ trait InstCodec extends TypeCodec {
       .typecase(89, (varuint32 :: varuint32 :: byte).as[v128.Store16Lane])
       .typecase(90, (varuint32 :: varuint32 :: byte).as[v128.Store32Lane])
       .typecase(91, (varuint32 :: varuint32 :: byte).as[v128.Store64Lane])
-      .typecase(12, vectorOfN(provide(16), byte).xmap[Vector[Byte]](_.reverse, _.reverse).as[v128.Const])
+      .typecase(12, vectorOfN(provide(16), byte).xmap[Array[Byte]](_.reverse.toArray, _.toVector.reverse).as[v128.Const])
       .typecase(13, (vectorOfN(provide(16), byte)).as[i8x16.Shuffle])
       .typecase(77, provide(v128.Not))
       .typecase(78, provide(v128.And))

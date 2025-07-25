@@ -26,7 +26,7 @@ import fs2.Stream
 import scodec._
 import scodec.bits._
 import swam.syntax.DataMode.{Active, Passive}
-import swam.syntax.{ElemMode, VectorFShape, VectorHalfType, VectorIShape, VectorMemoryShape, VectorSigned}
+import swam.syntax.{ElemMode, VectorFShape, VectorHalfType, VectorIShape, VectorMemoryShape, VectorSigned, VectorSplatShape, VectorZeroShape}
 
 import scala.annotation.tailrec
 import scala.collection.immutable.VectorBuilder
@@ -295,7 +295,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
       case inst: ShapedVectorInst => resolveVectorInst(inst, ctx)
       case inst: VVectorTernop => resolveVectorTernop(inst, ctx)
-      case inst: v128.Load => resolveVectorLoad(inst, ctx)
+      case v128.Load(align, offset) => F.pure((r.v128.Load(align, offset), ctx))
+      case inst: v128.LoadShape => resolveVectorLoadShape(inst, ctx)
+      case inst: v128.LoadSplat => resolveVectorLoadSplat(inst, ctx)
+      case inst: v128.LoadZero  => resolveVectorLoadZero(inst, ctx)
       case inst: v128.LoadLane => resolveVectorLoadLane(inst, ctx)
       case inst: v128.Store => resolveVectorStore(inst, ctx)
       case inst: v128.StoreLane => resolveVectorStoreLane(inst, ctx)
@@ -785,21 +788,30 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         }
     }
 
-  private def resolveVectorLoad(inst: v128.Load, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+  private def resolveVectorLoadShape(inst: v128.LoadShape, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
     inst.shape match {
-      case VectorMemoryShape.v128 => F.pure((r.v128.Load(inst.align, inst.offset), ctx))
       case VectorMemoryShape.i8x8_s => F.pure((r.v128.Load8x8S(inst.align, inst.offset), ctx))
       case VectorMemoryShape.i8x8_u => F.pure((r.v128.Load8x8U(inst.align, inst.offset), ctx))
       case VectorMemoryShape.i16x4_s => F.pure((r.v128.Load16x4S(inst.align, inst.offset), ctx))
       case VectorMemoryShape.i16x4_u => F.pure((r.v128.Load16x4U(inst.align, inst.offset), ctx))
       case VectorMemoryShape.i32x2_s => F.pure((r.v128.Load32x2S(inst.align, inst.offset), ctx))
       case VectorMemoryShape.i32x2_u => F.pure((r.v128.Load32x2U(inst.align, inst.offset), ctx))
-      case VectorMemoryShape.i8_splat => F.pure((r.v128.Load8Splat(inst.align, inst.offset), ctx))
-      case VectorMemoryShape.i16_splat => F.pure((r.v128.Load16Splat(inst.align, inst.offset), ctx))
-      case VectorMemoryShape.i32_splat => F.pure((r.v128.Load32Splat(inst.align, inst.offset), ctx))
-      case VectorMemoryShape.i64_splat => F.pure((r.v128.Load64Splat(inst.align, inst.offset), ctx))
-      case VectorMemoryShape.i32_zero => F.pure((r.v128.Load32Zero(inst.align, inst.offset), ctx))
-      case VectorMemoryShape.i64_zero => F.pure((r.v128.Load64Zero(inst.align, inst.offset), ctx))
+    }
+  }
+
+  private def resolveVectorLoadSplat(splat: v128.LoadSplat, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+    splat.shape match {
+      case VectorSplatShape.i8_splat => F.pure((r.v128.Load8Splat(splat.align, splat.offset), ctx))
+      case VectorSplatShape.i16_splat => F.pure((r.v128.Load16Splat(splat.align, splat.offset), ctx))
+      case VectorSplatShape.i32_splat => F.pure((r.v128.Load32Splat(splat.align, splat.offset), ctx))
+      case VectorSplatShape.i64_splat => F.pure((r.v128.Load64Splat(splat.align, splat.offset), ctx))
+    }
+  }
+
+  private def resolveVectorLoadZero(zero: v128.LoadZero, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
+    zero.shape match {
+      case VectorZeroShape.i32_zero => F.pure((r.v128.Load32Zero(zero.align, zero.offset), ctx))
+      case VectorZeroShape.i64_zero => F.pure((r.v128.Load64Zero(zero.align, zero.offset), ctx))
     }
   }
 
