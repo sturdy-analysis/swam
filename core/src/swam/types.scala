@@ -45,10 +45,10 @@ object NumType {
   }
 }
 
-sealed abstract class VectorType(override val width: Int) extends ValType(width=128)
+sealed abstract class VecType(override val width: Int) extends ValType(width=128)
 
-object VectorType {
-  case object V128 extends VectorType(128) {
+object VecType {
+  case object V128 extends VecType(128) {
     def <:<(that: Type): Boolean =
       that == V128
   }

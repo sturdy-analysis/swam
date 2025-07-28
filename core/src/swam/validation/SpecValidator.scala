@@ -118,46 +118,46 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     // Vector Traverses
     override val v128ConstTraverse = {
-      case (ctx, v128.Const(_)) => F.pure(ctx.push(VectorType.V128))
+      case (ctx, v128.Const(_)) => F.pure(ctx.push(VecType.V128))
     }
 
     override val vectorVUnopTraverse = {
       case (ctx, VVectorUnop(_)) =>
         for {
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val vectorVBinopTraverse = {
       case (ctx, VVectorBinop(_)) =>
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val vectorVTernopTraverse = {
       case (ctx, VVectorTernop(_)) =>
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val vectorVTestopTraverse = {
       case (ctx, VVectorTestop(_)) =>
         for {
-          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
         } yield ctx.push(NumType.I32)
     }
 
     override val i8x16SwizzleTraverse = {
       case (ctx, i8x16.Swizzle) =>
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val i8x16ShuffleTraverse = {
@@ -166,9 +166,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           F.raiseError(new ValidationException(s"i8x16.shuffle lanes must be in the range [0, 31], but got $lanes."))
         }
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val vectorSplatTraverse = {
@@ -176,7 +176,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         val t = shape.unpack
         for {
           ctx <- ctx.pop(t)
-        } yield ctx.push(VectorType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val vectorExtractLaneTraverse = {
@@ -185,7 +185,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           F.raiseError(new ValidationException(s"extract_lane lane $inst.lane must be < shape.dim $shape.dim."))
         }
         for {
-          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
         } yield ctx.push(shape.unpack)
     }
 
@@ -196,33 +196,33 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         }
         for {
           ctx <- ctx.pop(shape.unpack)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
     }
 
     override val vectorUnopTraverse = {
       case (ctx, VectorUnop(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorBinopTraverse = {
       case (ctx, VectorBinop(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorRelopTraverse = {
       case (ctx, VectorRelop(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
@@ -230,15 +230,15 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case (ctx, VectorShiftop(_)) => {
         for {
           ctx <- ctx.pop(NumType.I32)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorTestopTraverse = {
       case (ctx, VectorTestop(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
         } yield ctx.push(NumType.I32)
       }
     }
@@ -246,24 +246,24 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val vectorConvertopTraverse = {
       case (ctx, VectorConvertop(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorNarrowTraverse = {
       case (ctx, VectorNarrow(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorBitmaskTraverse = {
       case (ctx, VectorBitmask(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
         } yield ctx.push(NumType.I32)
       }
     }
@@ -271,26 +271,26 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val vectorDotTraverse = {
       case (ctx, VectorDot(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorExtmulTraverse = {
       case (ctx, VectorExtmul(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
     override val vectorExtaddTraverse = {
       case (ctx, VectorExtadd(_)) => {
         for {
-          ctx <- ctx.pop(VectorType.V128)
-        } yield ctx.push(VectorType.V128)
+          ctx <- ctx.pop(VecType.V128)
+        } yield ctx.push(VecType.V128)
       }
     }
 
@@ -309,7 +309,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           (t, ctxb) = ctx
           _ <- t match {
             case Val(_: NumType) => F.unit
-            case Val(_: VectorType) => F.unit
+            case Val(_: VecType) => F.unit
             case Unknown if ctxb.unreachable => F.unit
             case _ =>
               F.raiseError(new ValidationException(s"select must return a numeric type, but got $t."))
@@ -545,7 +545,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.mems.lift(0) match {
           case Some(_) =>
             if ((BigInt(1) << align) <= (128 / 8))
-              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VecType.V128)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${128}."))
           case None =>
@@ -571,7 +571,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.mems.lift(0) match {
           case Some(_) =>
             if((BigInt(1)) << align <= (shape.N / 8) * shape.M)
-              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VecType.V128)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${shape.N / 8 * shape.M}."))
           case None =>
@@ -584,7 +584,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.mems.lift(0) match {
           case Some(_) =>
             if((BigInt(1)) << align <= (shape.N / 8))
-              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VecType.V128)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${shape.N / 8}."))
           case None =>
@@ -597,7 +597,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.mems.lift(0) match {
           case Some(_) =>
             if((BigInt(1)) << align <= (shape.N / 8))
-              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VectorType.V128)
+              for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(VecType.V128)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${shape.N / 8}."))
           case None =>
@@ -614,9 +614,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case Some(_) =>
             if((BigInt(1)) << align <= (width / 8))
               for {
-                ctx <- ctx.pop(VectorType.V128)
+                ctx <- ctx.pop(VecType.V128)
                 ctx <- ctx.pop(NumType.I32)
-              } yield ctx.push(VectorType.V128)
+              } yield ctx.push(VecType.V128)
             else
               F.raiseError(new ValidationException(s"alignment must not be larger than ${width / 8}."))
           case None =>
@@ -646,7 +646,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case Some(_) =>
             if ((1 << align) <= 128 / 8)
               for {
-                ctx <- ctx.pop(VectorType.V128)
+                ctx <- ctx.pop(VecType.V128)
                 ctx <- ctx.pop(NumType.I32)
               } yield ctx
             else
@@ -681,7 +681,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case Some(_) =>
             if ((BigInt(1)) << align <= (width / 8))
               for {
-                ctx <- ctx.pop(VectorType.V128)
+                ctx <- ctx.pop(VecType.V128)
                 ctx <- ctx.pop(NumType.I32)
               } yield ctx
             else

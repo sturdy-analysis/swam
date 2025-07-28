@@ -205,7 +205,7 @@ sealed trait VectorShape {
 object VectorShape {
   case object v128 extends VectorShape {
     val dim: Int = 128
-    val unpack: ValType = VectorType.V128 
+    val unpack: ValType = VecType.V128 
   }
 }
 
