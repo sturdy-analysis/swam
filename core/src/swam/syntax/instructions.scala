@@ -406,7 +406,7 @@ object VVectorTestop {
   */
 sealed abstract class IUnop(tpe: NumType, opcode: OpCode) extends Unop(tpe, opcode)
 
-sealed abstract class IVectorUnop(shape: VectorShape, opcode: Int) extends VectorUnop(shape, opcode)
+sealed abstract class IVectorUnop(shape: VectorIShape, opcode: Int) extends VectorUnop(shape, opcode)
 
 /** A integer binary operator.
   *
@@ -414,9 +414,9 @@ sealed abstract class IVectorUnop(shape: VectorShape, opcode: Int) extends Vecto
   */
 sealed abstract class IBinop(tpe: NumType, opcode: OpCode) extends Binop(tpe, opcode)
 
-sealed abstract class IVectorBinop(shape: VectorShape, operation: VecBinopType, opcode: Int) extends VectorBinop(shape, operation, opcode)
+sealed abstract class IVectorBinop(shape: VectorIShape, operation: VecBinopType, opcode: Int) extends VectorBinop(shape, operation, opcode)
 
-sealed abstract class IVectorSatBinop(shape: VectorShape, operation: VecBinopType, opcode: Int) extends VectorSatBinop(shape, operation, opcode)
+sealed abstract class IVectorSatBinop(shape: VectorIShape, operation: VecBinopType, opcode: Int) extends VectorSatBinop(shape, operation, opcode)
 
 /** A integer test operator.
   *
@@ -424,7 +424,7 @@ sealed abstract class IVectorSatBinop(shape: VectorShape, operation: VecBinopTyp
   */
 sealed abstract class ITestop(tpe: NumType, opcode: OpCode) extends Testop(tpe, opcode)
 
-sealed abstract class IVectorTestop(shape: VectorShape, opcode: Int) extends VectorTestop(shape, opcode)
+sealed abstract class IVectorTestop(shape: VectorIShape, opcode: Int) extends VectorTestop(shape, opcode)
 
 /** A integer relation operator.
   *
@@ -432,18 +432,18 @@ sealed abstract class IVectorTestop(shape: VectorShape, opcode: Int) extends Vec
   */
 sealed abstract class IRelop(tpe: NumType, opcode: OpCode) extends Relop(tpe, opcode)
 
-sealed abstract class IVectorRelop(tpe: VectorShape, opcode: Int) extends VectorRelop(tpe, opcode)
+sealed abstract class IVectorRelop(tpe: VectorIShape, opcode: Int) extends VectorRelop(tpe, opcode)
 
-sealed abstract class IVectorMinMaxop(tpe: VectorShape, operation: VecBinopType, opcode: Int) extends VectorMinMaxop(tpe, operation, opcode)
+sealed abstract class IVectorMinMaxop(tpe: VectorIShape, operation: VecBinopType, opcode: Int) extends VectorMinMaxop(tpe, operation, opcode)
 
-sealed abstract class IVectorShiftop(tpe: VectorShape, opcode: Int) extends VectorShiftop(tpe, opcode)
+sealed abstract class IVectorShiftop(tpe: VectorIShape, opcode: Int) extends VectorShiftop(tpe, opcode)
 /** A floating-point unary operator.
   *
   * @group Category
   */
 sealed abstract class FUnop(tpe: NumType, opcode: OpCode) extends Unop(tpe, opcode)
 
-sealed abstract class FVectorUnop(tpe: VectorShape, opcode: Int) extends VectorUnop(tpe, opcode)
+sealed abstract class FVectorUnop(tpe: VectorFShape, opcode: Int) extends VectorUnop(tpe, opcode)
 
 /** A floating-point binary operator.
   *
@@ -451,14 +451,14 @@ sealed abstract class FVectorUnop(tpe: VectorShape, opcode: Int) extends VectorU
   */
 sealed abstract class FBinop(tpe: NumType, opcode: OpCode) extends Binop(tpe, opcode)
 
-sealed abstract class FVectorBinop(tpe: VectorShape, operation: VecBinopType, opcode: Int) extends VectorBinop(tpe, operation, opcode)
+sealed abstract class FVectorBinop(tpe: VectorFShape, operation: VecBinopType, opcode: Int) extends VectorBinop(tpe, operation, opcode)
 
 /** A floating-point relation operator.
   *
   * @group Category
   */
 sealed abstract class FRelop(tpe: NumType, opcode: OpCode) extends Relop(tpe, opcode)
-sealed abstract class FVectorRelop(tpe: VectorShape, opcode: Int) extends VectorRelop(tpe, opcode)
+sealed abstract class FVectorRelop(tpe: VectorFShape, opcode: Int) extends VectorRelop(tpe, opcode)
 
 /** A memory loading/storing instruction.
   *
