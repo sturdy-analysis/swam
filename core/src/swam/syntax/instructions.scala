@@ -60,11 +60,6 @@ object Binop {
 
 sealed trait VecBinopType
 object VecBinopType {
-  case object VAnd extends VecBinopType
-  case object VAndNot extends VecBinopType
-  case object VOr extends VecBinopType
-  case object VXor extends VecBinopType
-
   case object IAdd extends VecBinopType
   case object ISub extends VecBinopType
   case object IMul extends VecBinopType
