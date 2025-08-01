@@ -17,8 +17,10 @@
 package swam
 package syntax
 
-import swam.syntax.VecBinopType._
 import swam.syntax.VecUnopType._
+import swam.syntax.VecBinopType._
+import swam.syntax.VecRelopType._
+import swam.syntax.VecExtractLaneType._
 
 sealed abstract class Inst(val opcode: OpCode)
 
@@ -131,10 +133,30 @@ object Relop {
     Some(relop.tpe)
 }
 
-sealed abstract class VectorRelop(val shape: VectorShape, opcode: Int) extends VectorInst(opcode)
+sealed abstract class VecRelopType
+object VecRelopType {
+  case object IEq extends VecRelopType
+  case object INe extends VecRelopType
+  case object ILtU extends VecRelopType
+  case object ILtS extends VecRelopType
+  case object ILeU extends VecRelopType
+  case object ILeS extends VecRelopType
+  case object IGtU extends VecRelopType
+  case object IGtS extends VecRelopType
+  case object IGeU extends VecRelopType
+  case object IGeS extends VecRelopType
+  case object FEq extends VecRelopType
+  case object FNe extends VecRelopType
+  case object FLt extends VecRelopType
+  case object FLe extends VecRelopType
+  case object FGt extends VecRelopType
+  case object FGe extends VecRelopType
+}
+
+sealed abstract class VectorRelop(val shape: VectorShape, val operation: VecRelopType, opcode: Int) extends VectorInst(opcode)
 object VectorRelop {
-  def unapply(relop: VectorRelop): Option[(VectorShape, Int)] =
-    Some((relop.shape, relop.index))
+  def unapply(relop: VectorRelop): Option[(VectorShape, VecRelopType, Int)] =
+    Some((relop.shape, relop.operation, relop.index))
 }
 
 /** A conversion operator.
@@ -365,7 +387,14 @@ object VectorInst {
     Some(op.index)
 }
 
-sealed abstract class VectorExtractLane(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class VecExtractLaneType
+object VecExtractLaneType {
+  case object ExtractU extends VecExtractLaneType
+  case object ExtractS extends VecExtractLaneType
+  case object Extract extends VecExtractLaneType
+}
+
+sealed abstract class VectorExtractLane(val shape: VectorShape, val operation: VecExtractLaneType, opcode: Int) extends VectorInst(opcode) {
   val lane: Byte
 }
 object VectorExtractLane {
@@ -447,7 +476,7 @@ sealed abstract class IVectorTestop(shape: VectorIShape, opcode: Int) extends Ve
   */
 sealed abstract class IRelop(tpe: NumType, opcode: OpCode) extends Relop(tpe, opcode)
 
-sealed abstract class IVectorRelop(tpe: VectorIShape, opcode: Int) extends VectorRelop(tpe, opcode)
+sealed abstract class IVectorRelop(tpe: VectorIShape, operation: VecRelopType, opcode: Int) extends VectorRelop(tpe, operation, opcode)
 
 sealed abstract class IVectorMinMaxop(tpe: VectorIShape, operation: VecBinopType, opcode: Int) extends VectorMinMaxop(tpe, operation, opcode)
 
@@ -473,7 +502,7 @@ sealed abstract class FVectorBinop(tpe: VectorFShape, operation: VecBinopType, o
   * @group Category
   */
 sealed abstract class FRelop(tpe: NumType, opcode: OpCode) extends Relop(tpe, opcode)
-sealed abstract class FVectorRelop(tpe: VectorFShape, opcode: Int) extends VectorRelop(tpe, opcode)
+sealed abstract class FVectorRelop(tpe: VectorFShape, operation: VecRelopType, opcode: Int) extends VectorRelop(tpe, operation, opcode)
 
 /** A memory loading/storing instruction.
   *
@@ -494,6 +523,15 @@ sealed abstract class MemoryMiscOp(index: Byte) extends Miscop(index)
 object MemoryMiscOp {
   def unapply(op: MemoryMiscOp): Option[Byte] =
     Some(op.index)
+}
+
+sealed abstract class VectorLoadInst(opcode: Int) extends VectorInst(opcode) {
+  val align: Int
+  val offset: Int
+}
+object VectorLoadInst {
+  def unapply(op: VectorLoadInst): Option[(Int, Int)] =
+    Some((op.align, op.offset))
 }
 
 /** A memory loading instruction.
@@ -520,7 +558,7 @@ object LoadN {
   *
   * @group Category
   */
-sealed abstract class LoadVector(val shape: VectorMemoryShape, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class LoadVector(val shape: VectorMemoryShape, opcode: Int) extends VectorLoadInst(opcode) {
   val align: Int
   val offset: Int
 }
@@ -529,7 +567,7 @@ object LoadVector {
     Some((op.shape, op.align, op.offset))
 }
 
-sealed abstract class LoadVectorSplat(val shape: VectorSplatShape, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class LoadVectorSplat(val shape: VectorSplatShape, opcode: Int) extends VectorLoadInst(opcode) {
   val align: Int
   val offset: Int
 }
@@ -538,7 +576,7 @@ object LoadVectorSplat {
     Some((op.shape, op.align, op.offset))
 }
 
-sealed abstract class LoadVectorZero(val shape: VectorZeroShape, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class LoadVectorZero(val shape: VectorZeroShape, opcode: Int) extends VectorLoadInst(opcode) {
   val align: Int
   val offset: Int
 }
@@ -551,7 +589,7 @@ object LoadVectorZero {
  *  A vector lane loading instruction.
  * @group Category
  */
-sealed abstract class LoadVectorLane(val laneWidth: Int, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class LoadVectorLane(val laneWidth: Int, opcode: Int) extends VectorLoadInst(opcode) {
   val lane: Byte
   val align: Int
   val offset: Int
@@ -898,7 +936,7 @@ object f64 {
   *  @group Category
   */
 object v128 {
-  case class Load(align: Int, offset: Int) extends VectorInst(0)
+  case class Load(align: Int, offset: Int) extends VectorLoadInst(0)
   case class Load8x8S(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i8x8_s, 1)
   case class Load8x8U(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i8x8_u, 2)
   case class Load16x4S(align: Int, offset: Int) extends LoadVector(VectorMemoryShape.i16x4_s, 3)
@@ -934,8 +972,8 @@ object v128 {
 }
 
 object i8x16 {
-  case class ExtractLaneS(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i8x16, 21)
-  case class ExtractLaneU(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i8x16, 22)
+  case class ExtractLaneS(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i8x16, ExtractS, 21)
+  case class ExtractLaneU(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i8x16, ExtractU, 22)
   case class ReplaceLane(lane: LaneIdx) extends VectorReplaceLane(VectorIShape.i8x16, 23)
 
   case class Shuffle(lanes: Vector[Byte]) extends VectorInst(13) {
@@ -943,16 +981,16 @@ object i8x16 {
   }
   case object Swizzle extends VectorInst(14)
   case object Splat extends VectorSplat(VectorIShape.i8x16, 15)
-  case object Eq extends IVectorRelop(VectorIShape.i8x16, 35)
-  case object Ne extends IVectorRelop(VectorIShape.i8x16, 36)
-  case object LtS extends IVectorRelop(VectorIShape.i8x16, 37)
-  case object LtU extends IVectorRelop(VectorIShape.i8x16, 38)
-  case object GtS extends IVectorRelop(VectorIShape.i8x16, 39)
-  case object GtU extends IVectorRelop(VectorIShape.i8x16, 40)
-  case object LeS extends IVectorRelop(VectorIShape.i8x16, 41)
-  case object LeU extends IVectorRelop(VectorIShape.i8x16, 42)
-  case object GeS extends IVectorRelop(VectorIShape.i8x16, 43)
-  case object GeU extends IVectorRelop(VectorIShape.i8x16, 44)
+  case object Eq   extends IVectorRelop(VectorIShape.i8x16, IEq, 35)
+  case object Ne   extends IVectorRelop(VectorIShape.i8x16, INe, 36)
+  case object LtS  extends IVectorRelop(VectorIShape.i8x16, ILtS, 37)
+  case object LtU  extends IVectorRelop(VectorIShape.i8x16, ILtU, 38)
+  case object GtS  extends IVectorRelop(VectorIShape.i8x16, IGtS, 39)
+  case object GtU  extends IVectorRelop(VectorIShape.i8x16, IGtU, 40)
+  case object LeS  extends IVectorRelop(VectorIShape.i8x16, ILeS, 41)
+  case object LeU  extends IVectorRelop(VectorIShape.i8x16, ILeU, 42)
+  case object GeS  extends IVectorRelop(VectorIShape.i8x16, IGeS, 43)
+  case object GeU  extends IVectorRelop(VectorIShape.i8x16, IGeU, 44)
   case object Abs extends IVectorUnop(VectorIShape.i8x16, IAbs, 96)
   case object Neg extends IVectorUnop(VectorIShape.i8x16, INeg, 97)
   case object Popcnt extends VectorUnop(VectorIShape.i8x16, IPopCnt, 98)
@@ -977,21 +1015,21 @@ object i8x16 {
 }
 
 object i16x8 {
-  case class ExtractLaneS(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i16x8, 24)
-  case class ExtractLaneU(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i16x8, 25)
+  case class ExtractLaneS(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i16x8, ExtractS, 24)
+  case class ExtractLaneU(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i16x8, ExtractU, 25)
   case class ReplaceLane(lane: LaneIdx) extends VectorReplaceLane(VectorIShape.i16x8, 26)
 
   case object Splat extends VectorSplat(VectorIShape.i16x8, 16)
-  case object Eq extends IVectorRelop(VectorIShape.i16x8, 45)
-  case object Ne extends IVectorRelop(VectorIShape.i16x8, 46)
-  case object LtS extends IVectorRelop(VectorIShape.i16x8, 47)
-  case object LtU extends IVectorRelop(VectorIShape.i16x8, 48)
-  case object GtS extends IVectorRelop(VectorIShape.i16x8, 49)
-  case object GtU extends IVectorRelop(VectorIShape.i16x8, 50)
-  case object LeS extends IVectorRelop(VectorIShape.i16x8, 51)
-  case object LeU extends IVectorRelop(VectorIShape.i16x8, 52)
-  case object GeS extends IVectorRelop(VectorIShape.i16x8, 53)
-  case object GeU extends IVectorRelop(VectorIShape.i16x8, 54)
+  case object Eq   extends IVectorRelop(VectorIShape.i16x8, IEq, 45)
+  case object Ne   extends IVectorRelop(VectorIShape.i16x8, INe, 46)
+  case object LtS  extends IVectorRelop(VectorIShape.i16x8, ILtS, 47)
+  case object LtU  extends IVectorRelop(VectorIShape.i16x8, ILtU, 48)
+  case object GtS  extends IVectorRelop(VectorIShape.i16x8, IGtS, 49)
+  case object GtU  extends IVectorRelop(VectorIShape.i16x8, IGtU, 50)
+  case object LeS  extends IVectorRelop(VectorIShape.i16x8, ILeS, 51)
+  case object LeU  extends IVectorRelop(VectorIShape.i16x8, ILeU, 52)
+  case object GeS  extends IVectorRelop(VectorIShape.i16x8, IGeS, 53)
+  case object GeU  extends IVectorRelop(VectorIShape.i16x8, IGeU, 54)
   case object ExtaddPairwiseI8x16S extends VectorExtadd(VectorIShape.i16x8, 124)
   case object ExtaddPairwiseI8x16U extends VectorExtadd(VectorIShape.i16x8, 125)
   case object Abs extends IVectorUnop(VectorIShape.i16x8, IAbs, 128)
@@ -1027,20 +1065,20 @@ object i16x8 {
 }
 
 object i32x4 {
-  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i32x4, 27)
+  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i32x4, Extract, 27)
   case class ReplaceLane(lane: LaneIdx) extends VectorReplaceLane(VectorIShape.i32x4, 28)
 
   case object Splat extends VectorSplat(VectorIShape.i32x4, 17)
-  case object Eq extends IVectorRelop(VectorIShape.i32x4, 55)
-  case object Ne extends IVectorRelop(VectorIShape.i32x4, 56)
-  case object LtS extends IVectorRelop(VectorIShape.i32x4, 57)
-  case object LtU extends IVectorRelop(VectorIShape.i32x4, 58)
-  case object GtS extends IVectorRelop(VectorIShape.i32x4, 59)
-  case object GtU extends IVectorRelop(VectorIShape.i32x4, 60)
-  case object LeS extends IVectorRelop(VectorIShape.i32x4, 61)
-  case object LeU extends IVectorRelop(VectorIShape.i32x4, 62)
-  case object GeS extends IVectorRelop(VectorIShape.i32x4, 63)
-  case object GeU extends IVectorRelop(VectorIShape.i32x4, 64)
+  case object Eq   extends IVectorRelop(VectorIShape.i32x4, IEq, 55)
+  case object Ne   extends IVectorRelop(VectorIShape.i32x4, INe, 56)
+  case object LtS  extends IVectorRelop(VectorIShape.i32x4, ILtS, 57)
+  case object LtU  extends IVectorRelop(VectorIShape.i32x4, ILtU, 58)
+  case object GtS  extends IVectorRelop(VectorIShape.i32x4, IGtS, 59)
+  case object GtU  extends IVectorRelop(VectorIShape.i32x4, IGtU, 60)
+  case object LeS  extends IVectorRelop(VectorIShape.i32x4, ILeS, 61)
+  case object LeU  extends IVectorRelop(VectorIShape.i32x4, ILeU, 62)
+  case object GeS  extends IVectorRelop(VectorIShape.i32x4, IGeS, 63)
+  case object GeU  extends IVectorRelop(VectorIShape.i32x4, IGeU, 64)
   case object ExtaddPairwiseI16x8S extends VectorExtadd(VectorIShape.i32x4, 126)
   case object ExtaddPairwiseI16x8U extends VectorExtadd(VectorIShape.i32x4, 127)
   case object Abs extends IVectorUnop(VectorIShape.i32x4, IAbs, 160)
@@ -1074,16 +1112,16 @@ object i32x4 {
 
 
 object i64x2 {
-  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i64x2, 29)
+  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorIShape.i64x2, Extract, 29)
   case class ReplaceLane(lane: LaneIdx) extends VectorReplaceLane(VectorIShape.i64x2, 30)
 
   case object Splat extends VectorSplat(VectorIShape.i64x2, 18)
-  case object Eq extends IVectorRelop(VectorIShape.i64x2, 214)
-  case object Ne extends IVectorRelop(VectorIShape.i64x2, 215)
-  case object LtS extends IVectorRelop(VectorIShape.i64x2, 216)
-  case object GtS extends IVectorRelop(VectorIShape.i64x2, 217)
-  case object LeS extends IVectorRelop(VectorIShape.i64x2, 218)
-  case object GeS extends IVectorRelop(VectorIShape.i64x2, 219)
+  case object Eq   extends IVectorRelop(VectorIShape.i64x2, IEq, 214)
+  case object Ne   extends IVectorRelop(VectorIShape.i64x2, INe, 215)
+  case object LtS  extends IVectorRelop(VectorIShape.i64x2, ILtS, 216)
+  case object GtS  extends IVectorRelop(VectorIShape.i64x2, IGtS, 217)
+  case object LeS  extends IVectorRelop(VectorIShape.i64x2, ILeS, 218)
+  case object GeS  extends IVectorRelop(VectorIShape.i64x2, IGeS, 219)
   case object Abs extends IVectorUnop(VectorIShape.i64x2, IAbs, 192)
   case object Neg extends IVectorUnop(VectorIShape.i64x2, INeg, 193)
   case object AllTrue extends IVectorTestop(VectorIShape.i64x2, 195)
@@ -1105,16 +1143,16 @@ object i64x2 {
 }
 
 object f32x4 {
-  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorFShape.f32x4, 31)
+  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorFShape.f32x4, Extract, 31)
   case class ReplaceLane(lane: LaneIdx) extends VectorReplaceLane(VectorFShape.f32x4, 32)
 
   case object Splat extends VectorSplat(VectorFShape.f32x4, 19)
-  case object Eq extends FVectorRelop(VectorFShape.f32x4, 65)
-  case object Ne extends FVectorRelop(VectorFShape.f32x4, 66)
-  case object Lt extends FVectorRelop(VectorFShape.f32x4, 67)
-  case object Gt extends FVectorRelop(VectorFShape.f32x4, 68)
-  case object Le extends FVectorRelop(VectorFShape.f32x4, 69)
-  case object Ge extends FVectorRelop(VectorFShape.f32x4, 70)
+  case object Eq extends FVectorRelop(VectorFShape.f32x4, FEq, 65)
+  case object Ne extends FVectorRelop(VectorFShape.f32x4, FNe, 66)
+  case object Lt extends FVectorRelop(VectorFShape.f32x4, FLt, 67)
+  case object Gt extends FVectorRelop(VectorFShape.f32x4, FGt, 68)
+  case object Le extends FVectorRelop(VectorFShape.f32x4, FLe, 69)
+  case object Ge extends FVectorRelop(VectorFShape.f32x4, FGe, 70)
 
   case object Ceil extends FVectorUnop(VectorFShape.f32x4, FCeil, 103)
   case object Floor extends FVectorUnop(VectorFShape.f32x4, FFloor, 104)
@@ -1137,16 +1175,16 @@ object f32x4 {
 }
 
 object f64x2 {
-  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorFShape.f64x2, 33)
+  case class ExtractLane(lane: LaneIdx) extends VectorExtractLane(VectorFShape.f64x2, Extract, 33)
   case class ReplaceLane(lane: LaneIdx) extends VectorReplaceLane(VectorFShape.f64x2, 34)
 
   case object Splat extends VectorSplat(VectorFShape.f64x2, 20)
-  case object Eq extends FVectorRelop(VectorFShape.f64x2, 71)
-  case object Ne extends FVectorRelop(VectorFShape.f64x2, 72)
-  case object Lt extends FVectorRelop(VectorFShape.f64x2, 73)
-  case object Gt extends FVectorRelop(VectorFShape.f64x2, 74)
-  case object Le extends FVectorRelop(VectorFShape.f64x2, 75)
-  case object Ge extends FVectorRelop(VectorFShape.f64x2, 76)
+  case object Eq extends FVectorRelop(VectorFShape.f64x2, FEq, 71)
+  case object Ne extends FVectorRelop(VectorFShape.f64x2, FNe, 72)
+  case object Lt extends FVectorRelop(VectorFShape.f64x2, FLt, 73)
+  case object Gt extends FVectorRelop(VectorFShape.f64x2, FGt, 74)
+  case object Le extends FVectorRelop(VectorFShape.f64x2, FLe, 75)
+  case object Ge extends FVectorRelop(VectorFShape.f64x2, FGe, 76)
 
   case object Ceil extends FVectorUnop(VectorFShape.f64x2, FCeil, 116)
   case object Floor extends FVectorUnop(VectorFShape.f64x2, FFloor, 117)
