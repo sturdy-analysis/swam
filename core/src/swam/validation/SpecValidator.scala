@@ -612,18 +612,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case (ctx, LoadVectorLane(width, laneIdx, align, offset)) =>
         if (laneIdx >= 128 / width) {
           F.raiseError(new ValidationException(s"load_vector_lane lane index $laneIdx must be < ${128 / width}."))
-        }
-        ctx.mems.lift(0) match {
-          case Some(_) =>
-            if((BigInt(1)) << align <= (width / 8))
-              for {
-                ctx <- ctx.pop(VecType.V128)
-                ctx <- ctx.pop(NumType.I32)
-              } yield ctx.push(VecType.V128)
-            else
-              F.raiseError(new ValidationException(s"alignment must not be larger than ${width / 8}."))
-          case None =>
-            F.raiseError(new ValidationException("unknown memory 0."))
+        } else {
+          ctx.mems.lift(0) match {
+            case Some(_) =>
+              if ((BigInt(1)) << align <= (width / 8))
+                for {
+                  ctx <- ctx.pop(VecType.V128)
+                  ctx <- ctx.pop(NumType.I32)
+                } yield ctx.push(VecType.V128)
+              else
+                F.raiseError(new ValidationException(s"alignment must not be larger than ${width / 8}."))
+            case None =>
+              F.raiseError(new ValidationException("unknown memory 0."))
+          }
         }
     }
 

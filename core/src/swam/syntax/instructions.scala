@@ -620,11 +620,20 @@ object StoreN {
     Some((op.tpe, op.n, op.align, op.offset))
 }
 
+sealed abstract class VectorStoreInst(opcode: Int) extends VectorInst(opcode) {
+  val align: Int
+  val offset: Int
+}
+object VectorStoreInst {
+  def unapply(op: VectorStoreInst): Option[(Int, Int)] =
+    Some((op.align, op.offset))
+}
+
 /** A vector storing instruction.
   *
   * @group Category
   */
-sealed abstract class StoreVector(opcode: Int) extends VectorInst(opcode) {
+sealed abstract class StoreVector(opcode: Int) extends VectorStoreInst(opcode) {
   val align: Int
   val offset: Int
 }
@@ -637,7 +646,7 @@ object StoreVector {
   *
   * @group Category
   */
-sealed abstract class StoreVectorLane(val laneWidth: Int, opcode: Int) extends VectorInst(opcode) {
+sealed abstract class StoreVectorLane(val laneWidth: Int, opcode: Int) extends VectorStoreInst(opcode) {
   val lane: Byte
   val align: Int
   val offset: Int
