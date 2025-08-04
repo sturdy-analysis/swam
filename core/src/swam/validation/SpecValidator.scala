@@ -162,13 +162,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val i8x16ShuffleTraverse = {
       case (ctx, i8x16.Shuffle(lanes)) =>
-        if (lanes.exists(b => b >= 32)) {
+        if (lanes.exists(b => b >= 32 || b < 0)) {
           F.raiseError(new ValidationException(s"i8x16.shuffle lanes must be in the range [0, 31], but got $lanes."))
+        } else {
+          for {
+            ctx <- ctx.pop(VecType.V128)
+            ctx <- ctx.pop(VecType.V128)
+          } yield ctx.push(VecType.V128)
         }
-        for {
-          ctx <- ctx.pop(VecType.V128)
-          ctx <- ctx.pop(VecType.V128)
-        } yield ctx.push(VecType.V128)
     }
 
     override val vectorSplatTraverse = {
@@ -181,23 +182,25 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
 
     override val vectorExtractLaneTraverse = {
       case (ctx, inst @ VectorExtractLane(shape, _)) =>
-        if (inst.lane >= shape.dim) {
+        if (inst.lane >= shape.dim || inst.lane < 0) {
           F.raiseError(new ValidationException(s"extract_lane lane $inst.lane must be < shape.dim $shape.dim."))
+        } else {
+          for {
+            ctx <- ctx.pop(VecType.V128)
+          } yield ctx.push(shape.unpack)
         }
-        for {
-          ctx <- ctx.pop(VecType.V128)
-        } yield ctx.push(shape.unpack)
     }
 
     override val vectorReplaceLaneTraverse = {
       case (ctx, inst @ VectorReplaceLane(shape, _)) =>
-        if (inst.lane >= shape.dim) {
+        if (inst.lane >= shape.dim || inst.lane < 0) {
           F.raiseError(new ValidationException(s"replace_lane lane $inst.lane must be < shape.dim $shape.dim."))
+        } else {
+          for {
+            ctx <- ctx.pop(shape.unpack)
+            ctx <- ctx.pop(VecType.V128)
+          } yield ctx.push(VecType.V128)
         }
-        for {
-          ctx <- ctx.pop(shape.unpack)
-          ctx <- ctx.pop(VecType.V128)
-        } yield ctx.push(VecType.V128)
     }
 
     override val vectorUnopTraverse = {
