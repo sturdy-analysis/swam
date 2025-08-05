@@ -231,7 +231,7 @@ object VectorSplat {
     Some((op.shape, op.index))
 }
 
-sealed abstract class VectorNarrow(val shape: VectorShape, opcode: Int) extends VectorInst(opcode) {}
+sealed abstract class VectorNarrow(shape: VectorShape, opcode: Int) extends VectorConvertop(shape, opcode) {}
 object VectorNarrow {
   def unapply(op: VectorNarrow): Option[(VectorShape, Int)] =
     Some((op.shape, op.index))
