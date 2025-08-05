@@ -21,6 +21,7 @@ import swam.syntax.VecUnopType._
 import swam.syntax.VecBinopType._
 import swam.syntax.VecRelopType._
 import swam.syntax.VecExtractLaneType._
+import swam.syntax.VecShiftopType._
 
 sealed abstract class Inst(val opcode: OpCode)
 
@@ -210,7 +211,15 @@ object VectorSatBinop {
   *
   * @group Category
   */
-sealed abstract class VectorShiftop(val shape: VectorShape, opcode: Int) extends VectorInst(opcode)
+
+sealed abstract class VecShiftopType
+object VecShiftopType {
+  case object IShl extends VecShiftopType
+  case object IShrU extends VecShiftopType
+  case object IShrS extends VecShiftopType
+}
+
+sealed abstract class VectorShiftop(val shape: VectorShape, val operation: VecShiftopType, opcode: Int) extends VectorInst(opcode)
 object VectorShiftop {
   def unapply(op: VectorShiftop): Option[(VectorShape, Int)] =
     Some((op.shape, op.index))
@@ -480,7 +489,7 @@ sealed abstract class IVectorRelop(tpe: VectorIShape, operation: VecRelopType, o
 
 sealed abstract class IVectorMinMaxop(tpe: VectorIShape, operation: VecBinopType, opcode: Int) extends VectorMinMaxop(tpe, operation, opcode)
 
-sealed abstract class IVectorShiftop(tpe: VectorIShape, opcode: Int) extends VectorShiftop(tpe, opcode)
+sealed abstract class IVectorShiftop(tpe: VectorIShape, operation: VecShiftopType, opcode: Int) extends VectorShiftop(tpe, operation, opcode)
 /** A floating-point unary operator.
   *
   * @group Category
@@ -1007,9 +1016,9 @@ object i8x16 {
   case object Bitmask extends VectorBitmask(VectorIShape.i8x16, 100)
   case object NarrowI16x8S extends VectorNarrow(VectorIShape.i8x16, 101)
   case object NarrowI16x8U extends VectorNarrow(VectorIShape.i8x16, 102)
-  case object Shl extends IVectorShiftop(VectorIShape.i8x16, 107)
-  case object ShrS extends IVectorShiftop(VectorIShape.i8x16, 108)
-  case object ShrU extends IVectorShiftop(VectorIShape.i8x16, 109)
+  case object Shl extends IVectorShiftop(VectorIShape.i8x16, IShl, 107)
+  case object ShrS extends IVectorShiftop(VectorIShape.i8x16, IShrS, 108)
+  case object ShrU extends IVectorShiftop(VectorIShape.i8x16, IShrU, 109)
   case object Add extends IVectorBinop(VectorIShape.i8x16, IAdd, 110)
   case object AddSatS extends IVectorSatBinop(VectorIShape.i8x16, IAddSatS, 111)
   case object AddSatU extends IVectorSatBinop(VectorIShape.i8x16, IAddSatU, 112)
@@ -1052,9 +1061,9 @@ object i16x8 {
   case object ExtendHighI8x16S extends VectorConvertop(VectorIShape.i16x8, 136)
   case object ExtendLowI8x16U extends VectorConvertop(VectorIShape.i16x8, 137)
   case object ExtendHighI8x16U extends VectorConvertop(VectorIShape.i16x8, 138)
-  case object Shl extends IVectorShiftop(VectorIShape.i16x8, 139)
-  case object ShrS extends IVectorShiftop(VectorIShape.i16x8, 140)
-  case object ShrU extends IVectorShiftop(VectorIShape.i16x8, 141)
+  case object Shl extends IVectorShiftop(VectorIShape.i16x8, IShl, 139)
+  case object ShrS extends IVectorShiftop(VectorIShape.i16x8, IShrS, 140)
+  case object ShrU extends IVectorShiftop(VectorIShape.i16x8, IShrU, 141)
   case object Add extends IVectorBinop(VectorIShape.i16x8, IAdd, 142)
   case object AddSatS extends IVectorSatBinop(VectorIShape.i16x8, IAddSatS, 143)
   case object AddSatU extends IVectorSatBinop(VectorIShape.i16x8, IAddSatU, 144)
@@ -1098,9 +1107,9 @@ object i32x4 {
   case object ExtendHighI16x8S extends VectorConvertop(VectorIShape.i32x4, 168)
   case object ExtendLowI16x8U extends VectorConvertop(VectorIShape.i32x4, 169)
   case object ExtendHighI16x8U extends VectorConvertop(VectorIShape.i32x4, 170)
-  case object Shl extends IVectorShiftop(VectorIShape.i32x4, 171)
-  case object ShrS extends IVectorShiftop(VectorIShape.i32x4, 172)
-  case object ShrU extends IVectorShiftop(VectorIShape.i32x4, 173)
+  case object Shl extends IVectorShiftop(VectorIShape.i32x4, IShl, 171)
+  case object ShrS extends IVectorShiftop(VectorIShape.i32x4, IShrS, 172)
+  case object ShrU extends IVectorShiftop(VectorIShape.i32x4, IShrU, 173)
   case object Add extends IVectorBinop(VectorIShape.i32x4, IAdd, 174)
   case object Sub extends IVectorBinop(VectorIShape.i32x4, ISub, 177)
   case object Mul extends IVectorBinop(VectorIShape.i32x4, IMul, 181)
@@ -1139,9 +1148,9 @@ object i64x2 {
   case object ExtendHighI32x4S extends VectorConvertop(VectorIShape.i64x2, 200)
   case object ExtendLowI32x4U extends VectorConvertop(VectorIShape.i64x2, 201)
   case object ExtendHighI32x4U extends VectorConvertop(VectorIShape.i64x2, 202)
-  case object Shl extends IVectorShiftop(VectorIShape.i64x2, 203)
-  case object ShrS extends IVectorShiftop(VectorIShape.i64x2, 204)
-  case object ShrU extends IVectorShiftop(VectorIShape.i64x2, 205)
+  case object Shl extends IVectorShiftop(VectorIShape.i64x2, IShl, 203)
+  case object ShrS extends IVectorShiftop(VectorIShape.i64x2, IShrS, 204)
+  case object ShrU extends IVectorShiftop(VectorIShape.i64x2, IShrU, 205)
   case object Add extends IVectorBinop(VectorIShape.i64x2, IAdd, 206)
   case object Sub extends IVectorBinop(VectorIShape.i64x2, ISub, 209)
   case object Mul extends IVectorBinop(VectorIShape.i64x2, IMul, 213)
