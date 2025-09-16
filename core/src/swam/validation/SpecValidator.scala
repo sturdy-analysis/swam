@@ -271,32 +271,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       }
     }
 
-    override val vectorDotTraverse = {
-      case (ctx, VectorDot(_)) => {
-        for {
-          ctx <- ctx.pop(VecType.V128)
-          ctx <- ctx.pop(VecType.V128)
-        } yield ctx.push(VecType.V128)
-      }
-    }
-
-    override val vectorExtmulTraverse = {
-      case (ctx, VectorExtmul(_)) => {
-        for {
-          ctx <- ctx.pop(VecType.V128)
-          ctx <- ctx.pop(VecType.V128)
-        } yield ctx.push(VecType.V128)
-      }
-    }
-
-    override val vectorExtaddTraverse = {
-      case (ctx, VectorExtadd(_)) => {
-        for {
-          ctx <- ctx.pop(VecType.V128)
-        } yield ctx.push(VecType.V128)
-      }
-    }
-
     override val dropTraverse = {
       case (ctx, Drop) =>
         for {
