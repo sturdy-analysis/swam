@@ -65,6 +65,11 @@ object ModuleParsers {
   private def inlineexport[_: P]: P[String] =
     P("(" ~ word("export") ~/ string ~ ")")
 
+//  private def tag[_: P]: P[Tag] =
+//    P(Index ~ "(" ~ word("tag") ~/ id ~ typeuse ~ ")").map {
+//      case (idx, tagId, tpe) => Tag(tagId, tpe)(idx)
+//    }
+
   private def function[_: P]: P[Seq[Field]] =
     P(
       (Index ~ word("func") ~/ id.? ~ inlineexport.rep ~ (NoCut(typeuse ~ locals ~ instrs)
@@ -254,7 +259,7 @@ object ModuleParsers {
 
 
   private def field[_: P]: P[Seq[Field]] =
-    P("(" ~ (`type` | `import` | function | table | memory | global | export | start | elem | data))
+    P("(" ~ (`type` | `import` | function | table | memory | global | tag | export | start | elem | data))
 
   def fields[_: P]: P[Seq[Field]] =
     P(field.rep.map(_.flatten))
