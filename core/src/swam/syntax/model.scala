@@ -107,6 +107,7 @@ object Section {
   case class Code(bodies: Vector[FuncBody]) extends Section(10)
   case class Datas(data: Vector[Data]) extends Section(11)
   case class DataCount(count: Int) extends Section(12)
+  case class Tags(tags: Vector[TypeIdx]) extends Section(13)
 
   case class Custom(name: String, payload: BitVector) extends Section(0)
 }
@@ -125,6 +126,7 @@ object Import {
   case class Table(moduleName: String, fieldName: String, tpe: TableType) extends Import
   case class Memory(moduleName: String, fieldName: String, tpe: MemType) extends Import
   case class Global(moduleName: String, fieldName: String, tpe: GlobalType) extends Import
+  case class Tag(moduleName: String, fieldName: String, tpe: TypeIdx) extends Import
 }
 
 case class Export(fieldName: String, kind: ExternalKind, index: Int)

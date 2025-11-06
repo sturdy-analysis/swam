@@ -51,7 +51,20 @@ object Instructions {
               If(lbl, tpe, theni, elselbl, elsei, endlbl) _
             case (lbl, tpe, theni, None, endlbl) =>
               If(lbl, tpe, theni, NoId, Seq.empty, endlbl) _
-          })
+          }
+        | (word("try_table") ~/ label ~ blocktype ~ catchClause.rep(1) ~ instrs ~ word("end") ~ label)
+        .map {
+          case (lbl, tpe, catches, body, endlbl) =>
+            TryTable(lbl, tpe, catches.toVector, body, endlbl) _
+        })
+
+  private def catchClause[_: P]: P[CatchClause] =
+    P(Index ~ (
+      ("(" ~ word("catch") ~/ index ~ index ~ ")").map { case (tag, lbl) => CatchClause.Catch(tag, lbl) _ } |
+        ("(" ~ word("catch_ref") ~/ index ~ index ~ ")").map { case (tag, lbl) => CatchClause.CatchRef(tag, lbl) _ } |
+        ("(" ~ word("catch_all") ~/ index ~ ")").map(lbl => CatchClause.CatchAll(lbl) _) |
+        ("(" ~ word("catch_all_ref") ~/ index ~ ")").map(lbl => CatchClause.CatchAllRef(lbl) _)
+      )).map { case (idx, cc) => cc(idx) }
 
   private def noarginstr[_: P]: P[Int => Inst] =
     P(
@@ -785,6 +798,8 @@ object Instructions {
         | word("br") ~/ index.map(Br(_) _)
         | word("br_if") ~/ index.map(BrIf(_) _)
         | word("br_table") ~/ index.rep(1).map(ls => BrTable(ls.init.toVector, ls.last) _)
+        | word("throw") ~/ index.map(Throw(_) _)
+        | word("throw_ref").map(_ => ThrowRef() _)
         | word("call") ~/ index.map(Call(_) _)
         | word("call_indirect") ~/ (optionalIndex ~ typeuse).map((CallIndirect.apply  _).tupled)
         | word("local.get") ~/ index.map(LocalGet(_) _)

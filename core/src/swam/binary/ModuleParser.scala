@@ -42,6 +42,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
       // accept sections in order
       .fold(EmptyModule) { (mod, sec) =>
         sec match {
+          case Section.Tags(idxes) => mod.copy(tags = idxes)
           case Section.Types(functypes) =>
             mod.copy(types = functypes)
           case Section.Imports(imports) =>

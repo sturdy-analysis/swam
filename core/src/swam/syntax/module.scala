@@ -24,6 +24,7 @@ case class Module(types: Vector[FuncType],
                   globals: Vector[Global],
                   elem: Vector[Elem],
                   data: Vector[Data],
+                  tags: Vector[FuncIdx],
                   start: Option[FuncIdx],
                   imports: Vector[Import],
                   exports: Vector[Export],
@@ -47,6 +48,9 @@ case class Module(types: Vector[FuncType],
       case Import.Global(_, _, tpe) => tpe
     }
 
+    def tags: Vector[FuncType] = imports.collect {
+      case Import.Tag(_, _, idx) => types(idx)
+    }
   }
 
 }
@@ -54,6 +58,7 @@ case class Module(types: Vector[FuncType],
 object Module {
   val empty: Module =
     Module(Vector.empty,
+           Vector.empty,
            Vector.empty,
            Vector.empty,
            Vector.empty,

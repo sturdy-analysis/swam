@@ -290,6 +290,14 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case Br(label)                                   => resolveIndex(label, instr.pos, ctx.labels, "label").map(idx => (r.Br(idx), ctx))
       case BrIf(label)                                 => resolveIndex(label, instr.pos, ctx.labels, "label").map(idx => (r.BrIf(idx), ctx))
       case BrTable(table, lbl)                         => resolveBrTable(table, lbl, ctx, instr.pos)
+      case Throw(tag)                                  => resolveIndex(tag, instr.pos, ctx.tags, "tag").map(idx => (r.Throw(idx), ctx))
+      case ThrowRef()                                  => F.pure((r.ThrowRef, ctx))
+      case TryTable(label, TypeUse(tpe, params, results), catches, body, endlabel) =>
+        resolveTypeUse(tpe, params, results, ctx, instr.pos).flatMap {
+          case (idx, ctx1) =>
+            resolveTryTable(label, BlockType.FunctionType(idx), catches, body, endlabel,
+              ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs), instr.pos, debug)
+        }
       case Return()                                    => F.pure((r.Return, ctx))
       case Call(lbl)                                   => resolveCall(lbl, ctx, instr.pos)
       case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
@@ -302,6 +310,49 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case inst: v128.LoadLane => resolveVectorLoadLane(inst, ctx)
       case inst: v128.Store => resolveVectorStore(inst, ctx)
       case inst: v128.StoreLane => resolveVectorStoreLane(inst, ctx)
+    }
+
+  private def resolveTryTable(label: Id,
+                              tpe: BlockType,
+                              catches: Vector[CatchClause],
+                              body: Seq[Inst],
+                              endlabel: Id,
+                              ctx: ResolverContext,
+                              pos: Int,
+                              debug: Boolean): F[(r.Inst, ResolverContext)] =
+    checkLabels(label, endlabel, pos).flatMap { _ =>
+      // Resolve catch clauses
+      catches.toVector.foldLeftM(Vector.empty[r.CatchClause]) {
+        case (acc, catchClause) =>
+          resolveCatchClause(catchClause, ctx).map(acc :+ _)
+      }.flatMap { resolvedCatches =>
+        // Resolve body with label pushed
+        resolveAll(body, ctx.pushLabel(label, pos, debug), debug).map {
+          case (bodyInsts, ctx2) =>
+            (r.TryTable(tpe, resolvedCatches, bodyInsts), ctx2.popLabel)
+        }
+      }
+    }
+
+  private def resolveCatchClause(clause: CatchClause, ctx: ResolverContext): F[r.CatchClause] =
+    clause match {
+      case CatchClause.Catch(tag, lbl) =>
+        for {
+          tagIdx <- resolveIndex(tag, clause.pos, ctx.tags, "tag")
+          lblIdx <- resolveIndex(lbl, clause.pos, ctx.labels, "label")
+        } yield r.CatchClause.Catch(tagIdx, lblIdx)
+
+      case CatchClause.CatchRef(tag, lbl) =>
+        for {
+          tagIdx <- resolveIndex(tag, clause.pos, ctx.tags, "tag")
+          lblIdx <- resolveIndex(lbl, clause.pos, ctx.labels, "label")
+        } yield r.CatchClause.CatchRef(tagIdx, lblIdx)
+
+      case CatchClause.CatchAll(lbl) =>
+        resolveIndex(lbl, clause.pos, ctx.labels, "label").map(r.CatchClause.CatchAll(_))
+
+      case CatchClause.CatchAllRef(lbl) =>
+        resolveIndex(lbl, clause.pos, ctx.labels, "label").map(r.CatchClause.CatchAllRef(_))
     }
 
   private def resolveVectorInst(inst: ShapedVectorInst, ctx: ResolverContext): F[(r.Inst, ResolverContext)] = {
@@ -1017,6 +1068,10 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         ctx.copy(mems = ctx.mems :+ Def(id, fld.pos))
       case (ctx, fld @ Global(id, _, _)) =>
         ctx.copy(globals = ctx.globals :+ Def(id, fld.pos))
+      case (ctx, fld @ Import(_, _, ImportDesc.Tag(id, _))) =>
+        ctx.copy(tags = ctx.tags :+ Def(id, fld.pos))
+      case (ctx, fld @ Tag(id, _)) =>
+        ctx.copy(tags = ctx.tags :+ Def(id, fld.pos))
       case (ctx, fld @ Import(_, _, ImportDesc.Func(id, _))) =>
         ctx.copy(funcs = ctx.funcs :+ Def(id, fld.pos))
       case (ctx, fld @ Import(_, _, ImportDesc.Table(id, _))) =>

@@ -28,6 +28,7 @@ package object swam {
   type GlobalIdx = Int
   type LocalIdx = Int
   type LabelIdx = Int
+  type TagIdx = Int
 
   type Name = String
 

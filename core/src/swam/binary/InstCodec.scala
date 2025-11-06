@@ -18,7 +18,6 @@ package swam
 package binary
 
 import syntax._
-
 import scodec._
 import scodec.bits._
 import scodec.codecs._
@@ -41,6 +40,18 @@ trait InstCodec extends TypeCodec {
         Vector.empty
       ) <~ end
     )
+
+  private val catchClause: Codec[CatchClause] =
+    discriminated[CatchClause]
+      .by(byte)
+      .typecase(0x00, (varuint32 :: varuint32).as[CatchClause.Catch])
+      .typecase(0x01, (varuint32 :: varuint32).as[CatchClause.CatchRef])
+      .typecase(0x02, varuint32.as[CatchClause.CatchAll])
+      .typecase(0x03, varuint32.as[CatchClause.CatchAllRef])
+
+
+  private val tryTable: Codec[BlockType ~ Vector[CatchClause] ~ Vector[Inst]] =
+    blockType ~ vectorOfN(varuint32, catchClause) ~ instructions <~ end
 
   private val brtable: Codec[Vector[LabelIdx] ~ LabelIdx] =
     vectorOfN(varuint32, varuint32) ~ varuint32
@@ -346,6 +357,9 @@ trait InstCodec extends TypeCodec {
             case OpCode.Br      => varuint32.decode(remainder).map(_.map(Br))
             case OpCode.BrIf    => varuint32.decode(remainder).map(_.map(BrIf))
             case OpCode.BrTable => brtable.decode(remainder).map(_.map(BrTable))
+            case OpCode.Throw   => varuint32.decode(remainder).map(_.map(Throw))
+            case OpCode.ThrowRef => Attempt.successful(DecodeResult(ThrowRef, remainder))
+            case OpCode.TryTable => tryTable.decode(remainder).map(_.map(TryTable))
             case OpCode.RefNull => referenceType.decode(remainder).map(_.map(RefNull))
             case OpCode.RefIsNull =>
               Attempt.successful(DecodeResult(RefIsNull, remainder))

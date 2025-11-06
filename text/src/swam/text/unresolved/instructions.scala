@@ -528,3 +528,18 @@ case class Call(funcidx: Index)(val pos: Int) extends Inst
 case class CallIndirect(tableIdx: Index, typeuse: TypeUse)(val pos: Int) extends Inst
 
 case class TypeUse(tpe: Option[Index], params: Vector[Param], results: Vector[ValType])
+
+sealed trait CatchClause {
+  def lbl: Index
+  def pos: Int
+}
+object CatchClause {
+  case class Catch(tag: Index, lbl: Index)(val pos: Int) extends CatchClause
+  case class CatchRef(tag: Index, lbl: Index)(val pos: Int) extends CatchClause
+  case class CatchAll(lbl: Index)(val pos: Int) extends CatchClause
+  case class CatchAllRef(lbl: Index)(val pos: Int) extends CatchClause
+}
+
+case class TryTable(label: Id, tpe: TypeUse, catches: Vector[CatchClause], instr: Seq[Inst], endlabel: Id)(val pos: Int) extends Inst
+case class Throw(tag: Index)(val pos: Int) extends Inst
+case class ThrowRef()(val pos: Int) extends Inst

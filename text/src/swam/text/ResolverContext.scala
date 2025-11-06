@@ -23,6 +23,7 @@ case class Def(id: Id, pos: Int)
 
 case class ResolverContext(name: Id = NoId,
                            types: Vector[Def] = Vector.empty,
+                           tags: Vector[Def] = Vector.empty,
                            funcs: Vector[Def] = Vector.empty,
                            tables: Vector[Def] = Vector.empty,
                            elems: Vector[Def] = Vector.empty,

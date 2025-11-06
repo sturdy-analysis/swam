@@ -17,6 +17,7 @@
 package swam
 package syntax
 
+import swam.syntax
 import swam.syntax.VecUnopType._
 import swam.syntax.VecBinopType._
 import swam.syntax.VecRelopType._
@@ -35,6 +36,17 @@ object AConst {
     Some(const.tpe)
 }
 
+sealed trait CatchClause
+object CatchClause {
+  case class Catch(tag: TagIdx, lbl: LabelIdx) extends CatchClause
+  case class CatchRef(tag: TagIdx, lbl: LabelIdx) extends CatchClause
+  case class CatchAll(lbl: LabelIdx) extends CatchClause
+  case class CatchAllRef(lbl: LabelIdx) extends CatchClause
+}
+
+case class TryTable(tpe: BlockType, catches: Vector[CatchClause], instr: Vector[Inst]) extends Inst(OpCode.TryTable)
+case class Throw(tag: TagIdx) extends Inst(OpCode.Throw)
+case object ThrowRef extends Inst(OpCode.ThrowRef)
 /** A unary operator.
   *
   * @group Category

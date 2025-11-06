@@ -17,7 +17,6 @@
 package swam
 
 object OpCode {
-
   final val Unreachable = 0x00
   final val Nop = 0x01
   final val Block = 0x02
