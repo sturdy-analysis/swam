@@ -32,7 +32,7 @@ object ImportDesc {
   case class Table(id: Id, tpe: TableType)(val pos: Int) extends ImportDesc
   case class Memory(id: Id, tpe: MemType)(val pos: Int) extends ImportDesc
   case class Global(id: Id, tpe: GlobalType)(val pos: Int) extends ImportDesc
-  case class Tag(id: Id, tpe: TypeUse) extends ImportDesc
+  case class Tag(id: Id, tpe: TypeUse)(val pos: Int) extends ImportDesc
 }
 
 case class Function(id: Id, typeuse: TypeUse, locals: Seq[Local], is: Seq[Inst])(val pos: Int) extends Field
@@ -54,6 +54,7 @@ object ExportDesc {
   case class Table(index: Index)(val pos: Int) extends ExportDesc
   case class Memory(index: Index)(val pos: Int) extends ExportDesc
   case class Global(index: Index)(val pos: Int) extends ExportDesc
+  case class Tag(index: Index)(val pos: Int) extends ExportDesc
 }
 
 case class StartFunc(index: Index)(val pos: Int) extends Field

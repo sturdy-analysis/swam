@@ -1019,10 +1019,15 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val callTraverse: (Res, Call) => F[Res] = fst
   val callIndirectTraverse: (Res, CallIndirect) => F[Res] = fst
 
+  val tryTableTraverse: (Res, TryTable) => F[Res] = fst
+  val throwTraverse: (Res, Throw) => F[Res] = fst
+  val throwRefTraverse: (Res, ThrowRef.type) => F[Res] = fst
+
   val blockPrepare: (Res, Block) => F[Res] = fst
   val loopPrepare: (Res, Loop) => F[Res] = fst
   val thenPrepare: (Res, If) => F[Res] = fst
   val elsePrepare: (Res, If) => F[Res] = fst
+  val tryTablePrepare: (Res, TryTable) => F[Res] = fst
   val otherPrepare: (Res, Inst) => F[Res] = fst
 
   final def traverse(zero: Res, inst: Inst): F[Res] = inst match {
@@ -1059,6 +1064,9 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case inst @ Call(_)            => callTraverse(zero, inst)
     case inst @ CallIndirect(_,_)  => callIndirectTraverse(zero, inst)
     case inst @ VectorInst(_)      => vectorInstTraverse(zero, inst)
+    case inst @ TryTable(_, _, _)  => tryTableTraverse(zero, inst)
+    case inst @ Throw(_)           => throwTraverse(zero, inst)
+    case ThrowRef                  => throwRefTraverse(zero, ThrowRef)
   }
 
   final def run(zero: Res, inst: Inst): F[Res] =
@@ -1083,11 +1091,16 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
           res <- es.foldM(res)(run(_, _))
           res <- traverse(res, inst)
         } yield res
+      case t @ TryTable(_, _, is) =>
+        for {
+          res <- tryTablePrepare(zero, t)
+          res <- is.foldM(res)(run(_, _))
+          res <- traverse(res, inst)
+        } yield res
       case _ =>
         for {
           res <- otherPrepare(zero, inst)
           res <- traverse(res, inst)
         } yield res
     }
-
 }

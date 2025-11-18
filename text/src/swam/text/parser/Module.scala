@@ -43,9 +43,11 @@ object ModuleParsers {
         | (word("memory") ~/ id.?.map(makeId(_)) ~ memtype)
           .map((ImportDesc.Memory.apply _).tupled)
         | (word("global") ~/ id.?.map(makeId(_)) ~ globaltype)
-          .map((ImportDesc.Global.apply _).tupled))).map {
-        case (idx, d) => d(idx)
-      } ~ ")")
+          .map((ImportDesc.Global.apply _).tupled)
+        | (word("tag") ~/ id.?.map(makeId(_)) ~ typeuse)
+          .map((ImportDesc.Tag.apply _).tupled))).map {
+            case (idx, d) => d(idx)
+          } ~ ")")
 
   private def `import`[_: P]: P[Seq[Import]] =
     P((Index ~ word("import") ~/ string ~ string ~ importdesc ~ ")").map {
@@ -65,10 +67,23 @@ object ModuleParsers {
   private def inlineexport[_: P]: P[String] =
     P("(" ~ word("export") ~/ string ~ ")")
 
-//  private def tag[_: P]: P[Tag] =
-//    P(Index ~ "(" ~ word("tag") ~/ id ~ typeuse ~ ")").map {
-//      case (idx, tagId, tpe) => Tag(tagId, tpe)(idx)
-//    }
+  private def tag[_: P]: P[Seq[Field]] =
+    P((Index ~ word("tag") ~/ id.? ~ 
+      (("(" ~ word("import") ~/ string ~ string ~ ")" ~ typeuse).map {
+        case (name1, name2, tpe) =>
+          (idx: Int, id: Option[String]) => {
+            val id1 = makeId(id)
+            Seq(Import(name1, name2, ImportDesc.Tag(id1, tpe)(idx))(idx))
+          }
+      }
+      | (inlineexport.rep ~ typeuse).map { 
+        case (exports, tpe) =>
+          (idx: Int, id: Option[String]) => {
+            val id1 = if (exports.isEmpty) makeId(id) else idOrFresh(id, idx)
+            exports.map(name => Export(name, ExportDesc.Tag(Right(id1))(idx))(idx)) :+ 
+              unresolved.Tag(id1, tpe)(idx)
+          }
+    }) ~ ")").map { case (idx, id, f) => f(idx, id) })
 
   private def function[_: P]: P[Seq[Field]] =
     P(
@@ -188,7 +203,8 @@ object ModuleParsers {
       "(" ~ (Index ~ ((word("func") ~/ index.map(ExportDesc.Func.apply))
         | (word("table") ~/ index.map(ExportDesc.Table.apply))
         | (word("memory") ~/ index.map(ExportDesc.Memory.apply))
-        | (word("global") ~/ index.map(ExportDesc.Global.apply))))
+        | (word("global") ~/ index.map(ExportDesc.Global.apply))
+        | (word("tag") ~/ index.map(ExportDesc.Tag.apply))))
         .map { case (idx, e) => e(idx) } ~ ")")
 
   private def export[_: P]: P[Seq[Export]] =
@@ -259,7 +275,7 @@ object ModuleParsers {
 
 
   private def field[_: P]: P[Seq[Field]] =
-    P("(" ~ (`type` | `import` | function | table | memory | global | tag | export | start | elem | data))
+    P("(" ~ (`type` | `import` | function | table | memory | global | export | start | elem | data | tag))
 
   def fields[_: P]: P[Seq[Field]] =
     P(field.rep.map(_.flatten))

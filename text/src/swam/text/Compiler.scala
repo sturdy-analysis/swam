@@ -66,7 +66,6 @@ class Compiler[F[_]] private (validator: Validator[F])(implicit val F: Sync[F]) 
       case f @ Parsed.Failure(_, idx, _) => F.raiseError(new ParserException(f.msg, idx))
     }
   }
-
 }
 
 object Compiler {

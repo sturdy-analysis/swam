@@ -38,6 +38,7 @@ class SectionTraverser[F[_], Res](implicit F: Applicative[F]) {
   val datasTraverse: (Res, Section.Datas) => F[Res] = fst
   val dataCountTraverse: (Res, Section.DataCount) => F[Res] = fst
   val customTraverse: (Res, Section.Custom) => F[Res] = fst
+  val tagTraverse: (Res, Section.Tags) => F[Res] = fst
 
   final def traverse(outer: Res, sec: Section): F[Res] = sec match {
     case sec @ Section.Types(_)     => typesTraverse(outer, sec)
@@ -53,6 +54,7 @@ class SectionTraverser[F[_], Res](implicit F: Applicative[F]) {
     case sec @ Section.Datas(_)     => datasTraverse(outer, sec)
     case sec @ Section.Custom(_, _) => customTraverse(outer, sec)
     case sec @ Section.DataCount(_) => dataCountTraverse(outer, sec)
+    case sec @ Section.Tags(_)      => tagTraverse(outer, sec)
   }
 
 }

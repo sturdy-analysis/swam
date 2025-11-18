@@ -89,6 +89,14 @@ case class FuncType(params: Vector[ValType], t: Vector[ValType]) extends Type {
     }
 }
 
+case class TagType(t: TypeIdx) extends Type {
+  def <:<(that: Type): Boolean =
+    that match {
+      case TagType(t1) => t == t1
+      case _           => false
+    }
+}
+
 case class Limits(min: Int, max: Option[Int]) {
   def <:<(that: Limits): Boolean =
     (this, that) match {

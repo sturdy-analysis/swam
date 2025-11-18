@@ -1104,6 +1104,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
             ) ++
               Stream.emits(resolved1.start.toSeq.map(r.Section.Start(_))) ++
               Stream(r.Section.Elements(resolved1.elem)) ++
+              Stream(r.Section.Tags(resolved1.tags)) ++
               Stream(r.Section.Datas(resolved1.data))
               ++ Stream(r.Section.DataCount(resolved1.data.size))
               ++ Stream(
@@ -1275,6 +1276,13 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                 case swam.text.unresolved.DataMode.Passive() =>
                   F.pure(Left((ctx, fields, resolved.copy(data = resolved.data :+ r.Data(BitVector(data), Passive)))))
               }
+            case Tag(id, TypeUse(tpe, params, results)) =>
+              for {
+                (typeIdx, ctx1) <- resolveTypeUse(tpe, params, results, ctx, fld.pos)
+              } yield Left(
+                (ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs).noImport,
+                 fields,
+                 resolved.copy(tags = resolved.tags :+ typeIdx)))
           }
       }
     }

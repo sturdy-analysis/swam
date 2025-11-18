@@ -32,6 +32,7 @@ package object validation {
       None,
       Vector.empty[GlobalType],
       Vector.empty[GlobalType],
+      Vector.empty[TypeIdx],
       Vector.empty[ValType],
       Vector.empty[ResultType],
       None,

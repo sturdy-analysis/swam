@@ -22,6 +22,7 @@ import cats.implicits._
 import fs2._
 import swam.NumType
 import swam.NumType.I32
+import swam.binary.WasmCodec.globals
 import swam.syntax._
 import swam.traversal._
 
@@ -63,9 +64,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case Import.Global(_, _, tpe) => tpe
     }
 
+    def tags(imports: Vector[Import]): Vector[TypeIdx] = imports.collect {
+      case Import.Tag(_, _, idx) => idx
+    }
+
   }
 
-  private type Acc = (Int, Vector[Int], Vector[Import], Int, Context[F])
+  private type Acc = (Int, Vector[Int], Vector[Import], Int, Vector[TypeIdx], Context[F])
 
   private object ctraverser extends Traverser[F, Ctx] {
     override val constTraverse = {
@@ -959,6 +964,21 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             F.raiseError(new ValidationException(s"unknown table $tableIdx."))
         }
     }
+
+    override val throwTraverse = {
+      case (ctx, Throw(tagidx)) =>
+        ctx.tags.lift(tagidx) match {
+          case None => F.raiseError(new ValidationException(s"unknown tag $tagidx."))
+          case Some(typeidx) => ctx.types.lift(typeidx) match {
+            case Some(FuncType(params, results)) if results.isEmpty =>
+              for { ctx <- ctx.pop(params) } yield ctx.markUnreachable
+            case Some(FuncType(_, results)) =>
+                F.raiseError(new ValidationException(s"tag type must have no results, but has ${results.size}."))
+            case None =>
+                F.raiseError(new ValidationException(s"unknown type $typeidx."))
+          }
+      }
+    }
   }
 
   private object straverser extends SectionTraverser[F, Acc] {
@@ -1129,6 +1149,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       } yield ()
     }
 
+    def validateTag(tag: TypeIdx, ctx: Ctx): F[Unit] = {
+      ctx.types.lift(tag) match {
+        case Some(FuncType(params, results)) => F.pure(())
+        case None => F.raiseError(new ValidationException(s"unknown type $tag"))
+      }
+    }
+
     def validateInitExpr(expr: Expr, ctx: Ctx, expectedType: ValType): F[Unit] =
       for {
         _ <- validateConst(expr, ctx)
@@ -1199,67 +1226,69 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       }
 
     override val typesTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Types(functypes)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Types(functypes)) =>
         for (_ <- validateAll(functypes, validateFuncType))
-          yield (sec.id, tpes, imports, codes, ctx.copy[F](types = functypes))
+          yield (sec.id, tpes, imports, codes, tags, ctx.copy[F](types = functypes))
     }
 
     override val importsTraverse = {
-      case ((idx, tpes, _, codes, ctx), sec@Section.Imports(imports)) =>
+      case ((idx, tpes, _, codes, tags, ctx), sec@Section.Imports(imports)) =>
         for (_ <- validateAll(imports, ctx, validateImport))
           yield {
-            val ctx1 = ctx.copy[F](funcs = imported.funcs(ctx.types, imports),
+            val ctx1 = ctx.copy[F](
+              funcs = imported.funcs(ctx.types, imports),
               tables = imported.tables(imports),
               mems = imported.mems(imports),
               globals = imported.globals(imports),
-              importedGlobals = imported.globals(imports))
-            (sec.id, tpes, imports, codes, ctx1)
+              importedGlobals = imported.globals(imports),
+              tags = imported.tags(imports))
+            (sec.id, tpes, imports, codes, tags, ctx1)
           }
     }
 
     override val functionsTraverse = {
-      case ((idx, _, imports, codes, ctx), sec@Section.Functions(tpes)) =>
+      case ((idx, _, imports, codes, tags, ctx), sec@Section.Functions(tpes)) =>
         F.pure {
           val funcs = tpes.map(ctx.types(_))
-          (sec.id, tpes, imports, codes, ctx.copy[F](funcs = ctx.funcs ++ funcs))
+          (sec.id, tpes, imports, codes, tags, ctx.copy[F](funcs = ctx.funcs ++ funcs))
         }
     }
 
     override val tablesTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Tables(tables)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Tables(tables)) =>
         for (_ <- validateAll(tables, validateTableType))
-          yield (sec.id, tpes, imports, codes, ctx.copy[F](tables = ctx.tables ++ tables))
+          yield (sec.id, tpes, imports, codes, tags, ctx.copy[F](tables = ctx.tables ++ tables))
     }
 
     override val elementsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Elements(elems)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Elements(elems)) =>
         for (_ <- validateAll(elems, ctx, validateElem))
-          yield (sec.id, tpes, imports, codes, ctx.copy[F](elems = ctx.elems ++ elems))
+          yield (sec.id, tpes, imports, codes, tags, ctx.copy[F](elems = ctx.elems ++ elems))
     }
 
     override val memoriesTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Memories(mems)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Memories(mems)) =>
         if (ctx.mems.size + mems.size > 1)
           F.raiseError[Acc](new ValidationException("at most one memory is allowed."))
         else
           for (_ <- validateAll(mems, validateMemType))
-            yield (sec.id, tpes, imports, codes, ctx.copy[F](mems = ctx.mems ++ mems))
+            yield (sec.id, tpes, imports, codes, tags, ctx.copy[F](mems = ctx.mems ++ mems))
     }
 
     override val datasTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Datas(datas)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Datas(datas)) =>
         for (_ <- validateAll(datas, ctx, validateData))
-          yield (sec.id, tpes, imports, codes, ctx.copy[F](datas = ctx.datas ++ datas))
+          yield (sec.id, tpes, imports, codes, tags, ctx.copy[F](datas = ctx.datas ++ datas))
     }
 
     override val globalsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Globals(globals)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Globals(globals)) =>
         for (_ <- validateAll(globals, ctx.copy[F](globals = imported.globals(imports)), validateGlobal))
-          yield (sec.id, tpes, imports, codes, ctx.copy[F](globals = ctx.globals ++ globals.map(_.tpe)))
+          yield (sec.id, tpes, imports, codes, tags, ctx.copy[F](globals = ctx.globals ++ globals.map(_.tpe)))
     }
 
     override val exportsTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Exports(exports)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Exports(exports)) =>
         val duplicate = exports
           .groupBy(_.fieldName)
           .view
@@ -1270,23 +1299,24 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             F.raiseError[Acc](new ValidationException(s"duplicate export name $name."))
           case None =>
             for (_ <- validateAll(exports, ctx, validateExport))
-              yield (sec.id, tpes, imports, codes, ctx)
+              yield (sec.id, tpes, imports, codes, tags, ctx)
         }
     }
 
     override val startTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Start(start)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Start(start)) =>
         for (_ <- validateStart(start, ctx))
-          yield (sec.id, tpes, imports, codes, ctx)
+          yield (sec.id, tpes, imports, codes, tags, ctx)
     }
 
     override val codeTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.Code(code)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.Code(code)) =>
         if (code.size != tpes.size)
           F.raiseError[Acc](
             new ValidationException("code and function sections must have the same number of elements")
           )
         else {
+          val ctxWithTags = ctx.withTags(tags)
           var idx = 0
           val funcs = code.zip(tpes).map {
             case (FuncBody(locals, code), typeIdx) =>
@@ -1298,17 +1328,28 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               idx += 1
               f
           }
-          for (_ <- validateAll(funcs, ctx, validateFunction))
-            yield (sec.id, tpes, imports, code.size, ctx)
+          for (_ <- validateAll(funcs, ctxWithTags, validateFunction))
+            yield (sec.id, tpes, imports, code.size, tags, ctx)
         }
     }
 
     override val dataCountTraverse = {
-      case ((idx, tpes, imports, codes, ctx), sec@Section.DataCount(count)) =>
+      case ((idx, tpes, imports, codes, tags, ctx), sec@Section.DataCount(count)) =>
         if (ctx.datas.size != count)
           F.raiseError[Acc](new ValidationException(s"data count mismatch: expected $count, found ${ctx.datas.size}."))
         else
-          F.pure((sec.id, tpes, imports, codes, ctx.copy[F](dataCount = Some(count))))
+          F.pure((sec.id, tpes, imports, codes, tags, ctx.copy[F](dataCount = Some(count))))
+    }
+
+    override val tagTraverse = {
+      case ((idx, tpes, imports, codes, _, ctx), sec@Section.Tags(tags)) =>
+        for {
+          // Validate each tag type
+          _ <- validateAll(tags, ctx, (tag: TypeIdx, ctx: Ctx) => validateTag(tag, ctx))
+        } yield {
+          val ctx1 = ctx.withTags(tags)
+          (sec.id, tpes, imports, codes, tags, ctx1)
+        }
     }
 
   }
@@ -1316,8 +1357,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
   def validate(stream: Stream[F, Section]): Stream[F, Section] =
     // emit a `None` at the end to allow us to perform last checks
     stream.noneTerminate
-      .evalMapAccumulate((0, Vector.empty[Int], Vector.empty[Import], 0, EmptyContext[F])) {
-        case (acc@(idx, _, _, _, _), Some(sec)) =>
+      .evalMapAccumulate((0, Vector.empty[Int], Vector.empty[Import], 0, Vector.empty[TypeIdx], EmptyContext[F])) {
+        case (acc@(idx, _, _, _, _, _), Some(sec)) =>
 
           /** This check has broken with WASM2, where the sec.id does no longer match the order of evaluation required.
            * Currently, this order is implicitly supplied in the `Resolver` for text parsing, end explicitly in the ModuleLoader for binary parsing.
@@ -1330,7 +1371,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
            * else
            * */
           straverser.traverse(acc, sec).map(_ -> sec.some)
-        case (acc@(_, tpes, _, codes, _), None) =>
+        case (acc@(_, tpes, _, codes, _, _), None) =>
           if (tpes.size != codes)
             F.raiseError[(Acc, Option[Section])](
               new ValidationException("code and function sections must have the same number of elements"))
@@ -1360,6 +1401,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case 9 => "element"
       case 10 => "code"
       case 11 => "data"
+      case 13 => "tag"
       case _ => "unknown"
     }
 

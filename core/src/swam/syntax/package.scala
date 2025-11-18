@@ -31,7 +31,7 @@ package object syntax {
     Vector.empty[Global],
     Vector.empty[Elem],
     Vector.empty[Data],
-    Vector.empty[FuncIdx],
+    Vector.empty[TypeIdx],
     Option.empty[FuncIdx],
     Vector.empty[Import],
     Vector.empty[Export],

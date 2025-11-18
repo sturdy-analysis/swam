@@ -23,10 +23,7 @@ object OpCode {
   final val Loop = 0x03
   final val If = 0x04
   final val Else = 0x05
-  final val Try = 0x06
-  final val Catch = 0x07
   final val Throw = 0x08
-  final val Rethrow = 0x09
   final val ThrowRef = 0x0A
   final val End = 0x0b
   final val Br = 0x0c

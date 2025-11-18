@@ -39,24 +39,26 @@ object Instructions {
       case None     => NoId
     })
 
-  private def blockinstr[_: P]: P[Int => Inst] =
+  private def blockinstr[_: P]: P[Int => Inst] = {
     P(
       (word("block") ~/ label ~ blocktype ~ instrs ~ word("end") ~ label)
         .map((Block.apply _).tupled)
         | (word("loop") ~/ label ~ blocktype ~ instrs ~/ word("end") ~ label)
-          .map((Loop.apply _).tupled)
+        .map((Loop.apply _).tupled)
         | (word("if") ~/ label ~ blocktype ~ instrs ~ (word("else") ~/ label ~ instrs).? ~ word("end") ~ label)
-          .map {
-            case (lbl, tpe, theni, Some((elselbl, elsei)), endlbl) =>
-              If(lbl, tpe, theni, elselbl, elsei, endlbl) _
-            case (lbl, tpe, theni, None, endlbl) =>
-              If(lbl, tpe, theni, NoId, Seq.empty, endlbl) _
-          }
-        | (word("try_table") ~/ label ~ blocktype ~ catchClause.rep(1) ~ instrs ~ word("end") ~ label)
+        .map {
+          case (lbl, tpe, theni, Some((elselbl, elsei)), endlbl) =>
+            If(lbl, tpe, theni, elselbl, elsei, endlbl) _
+          case (lbl, tpe, theni, None, endlbl) =>
+            If(lbl, tpe, theni, NoId, Seq.empty, endlbl) _
+        }
+        | (word("try_table") ~/ label ~ blocktype ~ catchClause.rep ~ instrs ~/ word("end") ~ label)
         .map {
           case (lbl, tpe, catches, body, endlbl) =>
             TryTable(lbl, tpe, catches.toVector, body, endlbl) _
-        })
+        }
+    )
+  }
 
   private def catchClause[_: P]: P[CatchClause] =
     P(Index ~ (
@@ -943,6 +945,8 @@ object Instructions {
   def foldedinstr[_: P]: P[Seq[Inst]] =
     P(
       ("(" ~/ (Index ~ (NoCut(plaininstr ~ foldedinstr.rep.map(_.flatten))
+        | ((word("try_table") ~/ label ~ blocktype ~ catchClause.rep ~ instrs))
+          .map { case (lbl, tpe, catches, is) => TryTable(lbl, tpe, catches.toVector, is, NoId) _ } ~ Pass(Seq.empty)
         | ((word("block") ~/ label ~ blocktype ~ instrs)
           .map { case (lbl, tpe, is) => Block(lbl, tpe, is, NoId) _ } ~ Pass(Seq.empty))
         | ((word("loop") ~/ label ~ blocktype ~ instrs)
