@@ -48,9 +48,10 @@ case class Module(types: Vector[FuncType],
       case Import.Global(_, _, tpe) => tpe
     }
 
-    def tags: Vector[FuncType] = imports.collect {
-      case Import.Tag(_, _, idx) => types(idx)
-    }
+    // THis might be wrong
+//    def tags: Vector[FuncType] = imports.collect {
+//      case Import.Tag(_, _, idx) => types(idx)
+//    }
   }
 
 }

@@ -1022,6 +1022,11 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             F.pure(())
           else
             F.raiseError(new ValidationException(s"unknown function type $idx."))
+        case Import.Tag(_, _, idx) =>
+          if (ctx.types.isDefinedAt(idx))
+            F.pure(())
+          else
+            F.raiseError(new ValidationException(s"unknown tag type $idx."))
         case Import.Table(_, _, table) =>
           validateTableType(table)
         case Import.Memory(_, _, mem) =>
@@ -1049,10 +1054,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             F.raiseError(new ValidationException(s"unknown memory $idx."))
         case Export(_, ExternalKind.Global, idx) =>
           ctx.globals.lift(idx) match {
-            case Some(_) =>
-              F.pure(())
-            case None =>
-              F.raiseError(new ValidationException(s"unknown global $idx."))
+            case Some(_) => F.pure(())
+            case None => F.raiseError(new ValidationException(s"unknown global $idx."))
+          }
+        case Export(_, ExternalKind.Tag, idx) =>
+          ctx.types.lift(idx) match {
+            case Some(_) => F.pure(())
+            case None => F.raiseError(new ValidationException(s"unknown tag $idx."))
           }
       }
 

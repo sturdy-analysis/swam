@@ -89,6 +89,7 @@ object ExternalKind {
   case object Table extends ExternalKind
   case object Memory extends ExternalKind
   case object Global extends ExternalKind
+  case object Tag extends ExternalKind
 }
 
 

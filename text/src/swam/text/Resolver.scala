@@ -1104,7 +1104,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
             ) ++
               Stream.emits(resolved1.start.toSeq.map(r.Section.Start(_))) ++
               Stream(r.Section.Elements(resolved1.elem)) ++
-              Stream(r.Section.Tags(resolved1.tags)) ++
+              Stream(r.Section.Tags(resolved1.tags)) ++ // THIS MUST COME BEFORE CODE SECTION
               Stream(r.Section.Datas(resolved1.data))
               ++ Stream(r.Section.DataCount(resolved1.data.size))
               ++ Stream(
@@ -1130,6 +1130,17 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                        fields,
                        resolved.copy(imports = resolved.imports :+ r.Import
                          .Function(n1, n2, idx))))
+                  case ImportDesc.Tag(_, TypeUse(tpe, params, results)) =>
+                    for {
+                      (idx, ctx1) <- resolveTypeUse(tpe, params, results, ctx, fld.pos)
+                    } yield Left(
+                      (ctx
+                         .copy(typedefs = ctx.typedefs ++ ctx1.typedefs)
+                         .withLabelNames(debug)
+                         .withLocalNames(Vector(), debug),
+                       fields,
+                       resolved.copy(imports = resolved.imports :+ r.Import
+                         .Tag(n1, n2, idx))))
                   case ImportDesc.Table(_, tt) =>
                     F.pure(
                       Left(
@@ -1191,6 +1202,13 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                        fields,
                        resolved.copy(exports = resolved.exports :+ r
                          .Export(n, r.ExternalKind.Function, idx))))
+                case ExportDesc.Tag(idx) =>
+                  for (idx <- resolveIndex(idx, fld.pos, ctx.tags, "tag"))
+                    yield Left(
+                      (ctx,
+                        fields,
+                        resolved.copy(exports = resolved.exports :+ r
+                          .Export(n, r.ExternalKind.Tag, idx))))
                 case ExportDesc.Table(idx) =>
                   for (idx <- resolveIndex(idx, fld.pos, ctx.tables, "table"))
                     yield Left(
