@@ -473,7 +473,12 @@ sealed abstract class IVectorSatBinop(shape: VectorIShape, operation: VecBinopTy
   */
 sealed abstract class ITestop(tpe: NumType, opcode: OpCode) extends Testop(tpe, opcode)
 
-sealed abstract class IVectorTestop(shape: VectorIShape, opcode: Int) extends VectorTestop(shape, opcode)
+sealed abstract class IVectorTestop(shape: VectorIShape, val operation: VecTestopType, opcode: Int) extends VectorTestop(shape, opcode)
+
+sealed trait VecTestopType
+object VecTestopType {
+  case object AllTrue extends VecTestopType
+}
 
 /** A integer relation operator.
   *
@@ -1007,7 +1012,7 @@ object i8x16 {
   case object Abs extends IVectorUnop(VectorIShape.i8x16, IAbs, 96)
   case object Neg extends IVectorUnop(VectorIShape.i8x16, INeg, 97)
   case object Popcnt extends VectorUnop(VectorIShape.i8x16, IPopCnt, 98)
-  case object AllTrue extends IVectorTestop(VectorIShape.i8x16, 99)
+  case object AllTrue extends IVectorTestop(VectorIShape.i8x16, VecTestopType.AllTrue, 99)
   case object Bitmask extends VectorBitmask(VectorIShape.i8x16, 100)
   case object NarrowI16x8S extends VectorNarrow(VectorIShape.i8x16, 101)
   case object NarrowI16x8U extends VectorNarrow(VectorIShape.i8x16, 102)
@@ -1048,7 +1053,7 @@ object i16x8 {
   case object Abs extends IVectorUnop(VectorIShape.i16x8, IAbs, 128)
   case object Neg extends IVectorUnop(VectorIShape.i16x8, INeg, 129)
   case object Q15MulrSatS extends IVectorBinop(VectorIShape.i16x8, IQ15MulrSatS, 130)
-  case object AllTrue extends IVectorTestop(VectorIShape.i16x8, 131)
+  case object AllTrue extends IVectorTestop(VectorIShape.i16x8, VecTestopType.AllTrue, 131)
   case object Bitmask extends VectorBitmask(VectorIShape.i16x8, 132)
   case object NarrowI32x4S extends VectorNarrow(VectorIShape.i16x8, 133)
   case object NarrowI32x4U extends VectorNarrow(VectorIShape.i16x8, 134)
@@ -1096,7 +1101,7 @@ object i32x4 {
   case object ExtaddPairwiseI16x8U extends IVectorUnop(VectorIShape.i16x8, IExtaddU, 127)
   case object Abs extends IVectorUnop(VectorIShape.i32x4, IAbs, 160)
   case object Neg extends IVectorUnop(VectorIShape.i32x4, INeg, 161)
-  case object AllTrue extends IVectorTestop(VectorIShape.i32x4, 163)
+  case object AllTrue extends IVectorTestop(VectorIShape.i32x4, VecTestopType.AllTrue, 163)
   case object Bitmask extends VectorBitmask(VectorIShape.i32x4, 164)
   case object ExtendLowI16x8S extends VectorConvertop(VectorIShape.i32x4, 167)
   case object ExtendHighI16x8S extends VectorConvertop(VectorIShape.i32x4, 168)
@@ -1137,7 +1142,7 @@ object i64x2 {
   case object GeS  extends IVectorRelop(VectorIShape.i64x2, IGeS, 219)
   case object Abs extends IVectorUnop(VectorIShape.i64x2, IAbs, 192)
   case object Neg extends IVectorUnop(VectorIShape.i64x2, INeg, 193)
-  case object AllTrue extends IVectorTestop(VectorIShape.i64x2, 195)
+  case object AllTrue extends IVectorTestop(VectorIShape.i64x2, VecTestopType.AllTrue, 195)
   case object Bitmask extends VectorBitmask(VectorIShape.i64x2, 196)
   case object ExtendLowI32x4S extends VectorConvertop(VectorIShape.i64x2, 199)
   case object ExtendHighI32x4S extends VectorConvertop(VectorIShape.i64x2, 200)
