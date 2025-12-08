@@ -1140,7 +1140,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
                          .withLocalNames(Vector(), debug),
                        fields,
                        resolved.copy(imports = resolved.imports :+ r.Import
-                         .Tag(n1, n2, idx))))
+                         .Tag(n1, n2, TagType(idx)))))
                   case ImportDesc.Table(_, tt) =>
                     F.pure(
                       Left(
@@ -1300,7 +1300,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
               } yield Left(
                 (ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs).noImport,
                  fields,
-                 resolved.copy(tags = resolved.tags :+ typeIdx)))
+                 resolved.copy(tags = resolved.tags :+ TagType(typeIdx))))
           }
       }
     }

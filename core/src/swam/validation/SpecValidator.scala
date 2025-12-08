@@ -64,13 +64,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case Import.Global(_, _, tpe) => tpe
     }
 
-    def tags(imports: Vector[Import]): Vector[TypeIdx] = imports.collect {
-      case Import.Tag(_, _, idx) => idx
+    def tags(imports: Vector[Import]): Vector[TagType] = imports.collect {
+      case Import.Tag(_, _, tag) => tag
     }
 
   }
 
-  private type Acc = (Int, Vector[Int], Vector[Import], Int, Vector[TypeIdx], Context[F])
+  private type Acc = (Int, Vector[Int], Vector[Import], Int, Vector[TagType], Context[F])
 
   private object ctraverser extends Traverser[F, Ctx] {
     override val constTraverse = {
@@ -969,7 +969,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case (ctx, Throw(tagidx)) =>
         ctx.tags.lift(tagidx) match {
           case None => F.raiseError(new ValidationException(s"unknown tag $tagidx."))
-          case Some(typeidx) => ctx.types.lift(typeidx) match {
+          case Some(TagType(typeidx)) => ctx.types.lift(typeidx) match {
             case Some(FuncType(params, results)) if results.isEmpty =>
               for { ctx <- ctx.pop(params) } yield ctx.markUnreachable
             case Some(FuncType(_, results)) =>
@@ -1022,7 +1022,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             F.pure(())
           else
             F.raiseError(new ValidationException(s"unknown function type $idx."))
-        case Import.Tag(_, _, idx) =>
+        case Import.Tag(_, _, TagType(idx)) =>
           if (ctx.types.isDefinedAt(idx))
             F.pure(())
           else
@@ -1157,10 +1157,16 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       } yield ()
     }
 
-    def validateTag(tag: TypeIdx, ctx: Ctx): F[Unit] = {
-      ctx.types.lift(tag) match {
-        case Some(FuncType(params, results)) => F.pure(())
-        case None => F.raiseError(new ValidationException(s"unknown type $tag"))
+    def validateTag(tag: TagType, ctx: Ctx): F[Unit] = {
+      // Extract idx from tag and check if it can index into ctx.types
+      val TagType(idx) = tag
+      ctx.types.lift(idx) match {
+        case Some(FuncType(_, results)) if results.isEmpty =>
+          F.pure(())
+        case Some(FuncType(_, results)) =>
+          F.raiseError(new ValidationException(s"tag type must have no results, but has ${results.size}."))
+        case None =>
+          F.raiseError(new ValidationException(s"unknown type $idx."))
       }
     }
 
@@ -1353,7 +1359,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       case ((idx, tpes, imports, codes, _, ctx), sec@Section.Tags(tags)) =>
         for {
           // Validate each tag type
-          _ <- validateAll(tags, ctx, (tag: TypeIdx, ctx: Ctx) => validateTag(tag, ctx))
+          _ <- validateAll(tags, ctx, (tag: TagType, ctx: Ctx) => validateTag(tag, ctx))
         } yield {
           val ctx1 = ctx.withTags(tags)
           (sec.id, tpes, imports, codes, tags, ctx1)
@@ -1365,7 +1371,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
   def validate(stream: Stream[F, Section]): Stream[F, Section] =
     // emit a `None` at the end to allow us to perform last checks
     stream.noneTerminate
-      .evalMapAccumulate((0, Vector.empty[Int], Vector.empty[Import], 0, Vector.empty[TypeIdx], EmptyContext[F])) {
+      .evalMapAccumulate((0, Vector.empty[Int], Vector.empty[Import], 0, Vector.empty[TagType], EmptyContext[F])) {
         case (acc@(idx, _, _, _, _, _), Some(sec)) =>
 
           /** This check has broken with WASM2, where the sec.id does no longer match the order of evaluation required.

@@ -32,7 +32,7 @@ case class Context[F[_]](types: Vector[FuncType],
                          dataCount: Option[Int],
                          globals: Vector[GlobalType],
                          importedGlobals: Vector[GlobalType],
-                         tags: Vector[TypeIdx],
+                         tags: Vector[TagType],
                          locals: Vector[ValType],
                          labels: Vector[ResultType],
                          ret: Option[ResultType],
@@ -48,7 +48,7 @@ case class Context[F[_]](types: Vector[FuncType],
       funcs.lift(idx)
     }
 
-  def withTags(tps: Vector[TypeIdx]): Context[F] =
+  def withTags(tps: Vector[TagType]): Context[F] =
     copy(tags = tps ++ tags)
 
   def withTypes(tps: Vector[FuncType]): Context[F] =
