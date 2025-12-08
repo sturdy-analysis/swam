@@ -19,9 +19,10 @@ package text
 package parser
 
 import unresolved._
-
 import fastparse._
 import WastWhitespace._
+
+import java.nio.charset.StandardCharsets
 
 object TestScriptParser {
 
@@ -32,8 +33,9 @@ object TestScriptParser {
     P(
       NoCut(
         ("(" ~ Index ~ word("module") ~ (id.? ~ ((word("binary") ~/ bstring.rep
-          .map(ss => (idx: Int, id: Option[String]) => BinaryModule(id, ss.flatten.toArray)(idx))) | (word("quote") ~/ string.rep
-          .map(ss => (idx: Int, id: Option[String]) => QuotedModule(id, ss.mkString("", "", ""))(idx))))))
+          .map(ss => (idx: Int, id: Option[String]) => BinaryModule(id, ss.flatten.toArray)(idx)))
+        | (word("quote") ~/ bstring.rep
+          .map(ss => (idx: Int, id: Option[String]) => QuotedModule(id, ss.map(new String(_, StandardCharsets.UTF_8)).mkString(""))(idx))))))
           .map { case (idx, (id, f)) => f(idx, id) } ~ ")")
         | ModuleParsers.module.map(ValidModule(_)))
 

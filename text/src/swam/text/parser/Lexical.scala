@@ -30,8 +30,11 @@ object Lexical {
   def comment[_: P]: P0 =
     P(linecomment | blockcomment)
 
+  def lineTerminator[_: P]: P0 = P("\r\n" | "\n" | "\r")
+  def noneLineTerminator[_: P]: P0 = P(CharsWhile(c => c != '\n' && c != '\r', 0))
+
   def linecomment[_: P]: P0 =
-    P(";;" ~/ CharsWhile(_ != '\u000a', 0))
+    P(";;" ~/ noneLineTerminator ~/ lineTerminator)
 
   def blockcomment[_: P]: P0 =
     P("(;" ~/ (CharsWhile(!";(".contains(_)) | !";)" ~ ";" | !"(;" ~ "(" | blockcomment).rep ~ ";)")

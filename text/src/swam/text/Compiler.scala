@@ -40,10 +40,15 @@ class Compiler[F[_]] private (validator: Validator[F])(implicit val F: Sync[F]) 
   def compile(file: Path, blocker: Blocker, chunkSize: Int = 1024)(implicit cs: ContextShift[F]): F[Module] =
     for {
       input <- readFile(file, blocker, chunkSize)
+      mod <- compile(input)
+    } yield mod
+
+  def compile(input: String): F[Module] =
+    for {
       unresolved <- parse(input)
       mod <- compile(unresolved)
     } yield mod
-
+  
   def compile(module: unresolved.Module): F[Module] =
     for {
       resolved <- resolver.resolve(module)

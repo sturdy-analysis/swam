@@ -432,7 +432,6 @@ object v128 {
   case class Xor()(val pos: Int) extends VVectorBinop()
   case class BitSelect()(val pos: Int) extends VVectorTernop()
   case class AnyTrue()(val pos: Int) extends VVectorTestop()
-
   case class AllTrue(s: VectorIShape)(val pos: Int) extends IVectorTestop(s)
   case class IEq(s: VectorIShape)(val pos: Int) extends IVectorRelop(s)
   case class INe(s: VectorIShape)(val pos: Int) extends IVectorRelop(s)
