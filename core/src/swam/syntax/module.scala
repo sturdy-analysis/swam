@@ -17,6 +17,8 @@
 package swam
 package syntax
 
+import lvm
+
 case class Module(types: Vector[FuncType],
                   funcs: Vector[Func],
                   tables: Vector[TableType],
@@ -27,7 +29,8 @@ case class Module(types: Vector[FuncType],
                   start: Option[FuncIdx],
                   imports: Vector[Import],
                   exports: Vector[Export],
-                  dataCount: Option[Int]) {
+                  dataCount: Option[Int],
+                  dwarfContext: Option[DWARFContext]) {
 
   object imported {
 

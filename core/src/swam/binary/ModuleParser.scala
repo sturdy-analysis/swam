@@ -19,10 +19,9 @@ package binary
 
 import syntax._
 import validation._
-
 import cats.effect._
-
 import fs2._
+import swam.binary.custom.dwarf.llvm.DWARFContext
 
 /** A binary section stream parser.
   * The parser uses the validator to validate the stream.
@@ -33,8 +32,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
     *  When this method returns, the stream has not been begin execution,
     *  you must call one of the `Sync` run method on the result to start actual parsing.
     */
-  def parse(stream: Stream[F, Section]): F[Module] =
-  
+  def parse(stream: Stream[F, Section], absoluteFilePath: Option[String] = None): F[Module] =
     stream
       .through(validator.validate)
       // compile the section stream
@@ -74,9 +72,16 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
             mod.copy(funcs = funcs)
           case Section.DataCount(count) =>
             mod.copy(dataCount = Some(count))
-          case Section.Custom(_, _) =>
-            // ignore the custom sections
-            mod
+          case Section.Custom(sectionName, sectionContent) => sectionName match {
+            case ".debug_info" => // "main" DWARF section
+              absoluteFilePath match {
+                case Some(value) => mod.copy(dwarfContext = Some(new DWARFContext(value)))
+                case None => mod // no path was passed so we cannot create a DWARFContext object
+              }
+            case _ => //ignore other sections
+              println("Ignored Section: " + sectionName)
+              mod
+          }
         }
       }
 
