@@ -17,7 +17,7 @@
 package swam
 package syntax
 
-import lvm
+import swam.binary.custom.dwarf.llvm.DWARFContext
 
 case class Module(types: Vector[FuncType],
                   funcs: Vector[Func],
@@ -57,16 +57,18 @@ case class Module(types: Vector[FuncType],
 object Module {
   val empty: Module =
     Module(Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           None,
-           Vector.empty,
-           Vector.empty,
-           None)
+      Vector.empty,
+      Vector.empty,
+      Vector.empty,
+      Vector.empty,
+      Vector.empty,
+      Vector.empty,
+      None,
+      Vector.empty,
+      Vector.empty,
+      None,
+      None
+    )
 }
 
 case class Func(idx: FuncIdx, tpe: TypeIdx, locals: Vector[ValType], body: Expr)

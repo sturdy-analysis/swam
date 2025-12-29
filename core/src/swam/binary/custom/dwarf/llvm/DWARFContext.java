@@ -64,7 +64,16 @@ public class DWARFContext implements AutoCloseable {
     static {
         String sep = File.separator;
         String cwd = System.getProperty("user.dir");
-        String pathToBuild = "sturdy-wasm" + sep + "src" + sep + "main" + sep + "build";
+        // /home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build
+        String pathToBuild = "sturdy-wasm" + sep + 
+                "swam" + sep +
+                "core" + sep +
+                "src" + sep +
+                "swam" + sep +
+                "binary" + sep +
+                "custom" + sep +
+                "dwarf" + sep +
+                "build";
         String libname = "libLLVMDWARFAPI.so";
         String fullpath = cwd + sep + pathToBuild + sep + libname;
         try {

@@ -16,6 +16,8 @@
 
 package swam
 
+import swam.binary.custom.dwarf.llvm.DWARFContext
+
 /** Instructions in this package are grouped by category as described [[https://webassembly.github.io/spec/core/syntax/instructions.html#numeric-instructions in the specification]].
   *
   * @groupdesc Category Groups instructions by category to be handled uniformly.
@@ -34,7 +36,8 @@ package object syntax {
     Option.empty[FuncIdx],
     Vector.empty[Import],
     Vector.empty[Export],
-    Option.empty[Int]
+    Option.empty[Int],
+    Option.empty[DWARFContext]
   )
 
   type Expr = Vector[Inst]
