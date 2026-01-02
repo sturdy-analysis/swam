@@ -3,7 +3,8 @@ package swam.binary.custom.dwarf.llvm;
 import java.util.Set;
 
 /**
- * enum containing all possible values for llvm::dwarf::Tag. Full list can be obtained using printAllTags in the JNIHelpers.cpp file
+ * enum that represents all possible tags a DWARFDie can have. Generated using LLVM-19
+ * (see ../build/src/JNIHelpers.cpp for a functions that outputs a mostly copy-pasteable list)
  */
 public enum DwarfTag {
     //added _ to null manually because 'null' is a keyword in java
@@ -53,7 +54,10 @@ public enum DwarfTag {
     thrown_type(0x31),
     try_block(0x32),
     variant_part(0x33),
-    variable(0x34),
+    variable(0x34),/**
+ * enum that represents all possible attributes a DWARFDie can have. Generated using LLVM-19
+ * (see ../build/src/JNIHelpers.cpp for a functions that outputs a mostly copy-pasteable list)
+ */
     volatile_type(0x35),
     dwarf_procedure(0x36),
     restrict_type(0x37),

@@ -1,5 +1,9 @@
 package swam.binary.custom.dwarf.llvm;
 
+/**
+ * enum that represents all possible attributes a DWARFDie can have. Generated using LLVM-19
+ * (see ../build/src/JNIHelpers.cpp for a functions that outputs a mostly copy-pasteable list)
+ */
 public enum DwarfAttr {
     sibling(0x1),
     location(0x2),

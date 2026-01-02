@@ -7,6 +7,6 @@ if ! command -v javac >/dev/null 2>&1; then
     exit 1
 fi
 
-echo "generating JNI .h files into /src/main/build/"
-javac -h ../build/src NativeCleaner.java DWARFContext.java DWARFUnit.java DWARFDie.java DwarfTag.java DwarfAttr.java
-echo "generated JNI .h files into /src/main/build/"
+echo "generating JNI .h files into /../build/src/"
+javac -h ../build/src NativeCleaner.java DWARFContext.java DWARFUnit.java DWARFDie.java DWARFLocationExpression.java DWARFAddressRange.java DwarfTag.java DwarfAttr.java
+echo "generated JNI .h files into /../build/src/"

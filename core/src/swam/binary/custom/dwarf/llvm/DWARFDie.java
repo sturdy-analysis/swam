@@ -35,12 +35,34 @@ public class DWARFDie implements AutoCloseable {
     private native long[] getChildHandles();
     private native int getAddrSizeFromUnit();
     /**
-     * @return returns an int representing a
+     * @return returns an int representing a Dwarf Tag
      */
     private native int getTagAsInteger();
+
+    /**
+     * @param dwarfAttr attribute to be extracted
+     * @return a string containing the value of the targeted attribute
+     */
     private native String getAttrAsString(int dwarfAttr); /*DwarfAttr.value*/
+
+    /**
+     * @param dwarfAttr attribute to be extracted
+     * @return a pointer to a DWARFDieHandle Object containing the DWARFDie at the targeted attribute (if the attribute
+     * does not contain a DWARFDie a nullpointer is returned
+     */
     private native long getAttrAsDWARFDieHandle(int dwarfAttr); /*DwarfAttr.value*/
+
+    /**
+     * @param dwarfAttr attribute to be extracted
+     * @return a 64-bit integer since java has no unsigned types the signed long is used. Usually anything returned
+     * should be treated as if it were an unsigned integer.
+     */
     private native long getAttrAsLong(int dwarfAttr); /*DwarfAttr.value*/
+
+    private native List<DWARFLocationExpression> getLocations(int dwarfAttr);
+    /**
+     * @return the offset of this DWARFDie with respect to the DWARFUnit it is contained in
+     */
     public native long getOffset();
     /**
      * just a function to have to be able to quickly test stuff without having to regenerate the JNI headers
@@ -79,28 +101,46 @@ public class DWARFDie implements AutoCloseable {
         if (attrVal == null) return Optional.empty();
         return Optional.of(attrVal);
     }
+
+    /**
+     * tries to get the DW_AT_type attribute.
+     */
     public Optional<DWARFDie> getTypeAttr() {
         long handle = getAttrAsDWARFDieHandle(DwarfAttr.type.getValue());
         if (handle == 0) return Optional.empty();
         return Optional.of(new DWARFDie(handle));
     }
+    /**
+     * tries to get the DW_AT_byte_size attribute.
+     */
     public Optional<Long> getByteSizeAttr() {
         long attrVal = getAttrAsLong(DwarfAttr.byte_size.getValue());
         if (attrVal == Long.MAX_VALUE) return Optional.empty();
         return Optional.of(attrVal);
     }
+    /**
+     * tries to get the DW_AT_count attribute.
+     */
     public Optional<Long> getCountAttr() {
         long attrVal = getAttrAsLong(DwarfAttr.count.getValue());
         if (attrVal == Long.MAX_VALUE) return Optional.empty();
         return Optional.of(attrVal);
     }
+
+    /**
+     * gets the AddressByteSize of the owning unit in Bytes. This is important for the size of pointer types.
+     * (usually a pointer should always have 8 bytes)
+     */
     public int getAddrSize() {
         return getAddrSizeFromUnit();
     }
-    public Optional<Long> getLocationAttr() {
-        throw new RuntimeException("getLocationAttr does not work at the moment");
-        //long attrVal = getAttrAsLong(DwarfAttr.location.getValue());
-        //if (attrVal == Long.MAX_VALUE) return Optional.empty();
-        //return Optional.of(attrVal);
+
+    /**
+     * returns the value of the DW_AT_location attribute if it exists for this DWARFDie.
+     * @return list containing the possible location descriptions of this DWARFDie. If the DW_AT_location attribute is
+     * missing the list will be empty.
+     */
+    public List<DWARFLocationExpression> getLocationAttr() {
+        return getLocations(DwarfAttr.location.getValue()); /* can return an empty list */
     }
 }

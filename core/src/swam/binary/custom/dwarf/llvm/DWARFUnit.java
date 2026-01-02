@@ -1,5 +1,10 @@
 package swam.binary.custom.dwarf.llvm;
 
+/**
+ * represents a unit owned by a DWARFContext
+ * does not need to have a cleaner for freeing memory as once the DWARFContext is cleaned all DWARFUnits owned by that
+ * context will also be freed on the native side.
+ */
 public class DWARFUnit {
     private final long handle;          // DWARFUnit*
     private final DWARFContext owner;   // keeps context alive
