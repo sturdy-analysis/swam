@@ -15,7 +15,6 @@ public class DWARFContext implements AutoCloseable {
     private final long handle; //DWARFContextHandle*
     /*It can NOT be converted to a local variable in the constructor because the C++ code accesses it!*/
     public DWARFContext(String path) {
-        //TODO: fix absolute/relative path issues
         handle = createFromFile(path);
         //System.out.println("Current working dierectory (scala):\t" + System.getProperty("user.dir"));
         if (handle == 0) { throw new RuntimeException("Failed to create DWARFContext"); }
@@ -33,7 +32,6 @@ public class DWARFContext implements AutoCloseable {
      *             -> System.getProperty("user.dir")
      *             If using a relative path do not use a starting '/'
      *             so instead of '/src/test/...' use 'src/test'
-     *             TODO: detect whether path is relative or absolute
      *             I don't know why llvm does not like the starting '/' of a relative path.
      * @return pointer to a WrappedContext struct allocated on the native heap (C++ pointer)
      */
@@ -64,7 +62,7 @@ public class DWARFContext implements AutoCloseable {
     static {
         String sep = File.separator;
         String cwd = System.getProperty("user.dir");
-        // /home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build
+        // should be under /sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build
         String pathToBuild = "sturdy-wasm" + sep + 
                 "swam" + sep +
                 "core" + sep +
@@ -82,12 +80,7 @@ public class DWARFContext implements AutoCloseable {
         } catch (UnsatisfiedLinkError e) {
             System.err.println("ERROR: Could not load " + libname +". " +
                     "Make sure the library exists under '"+ fullpath +"'.\n" +
-                    "It should exist under '<project-root>/src/main/build/'\n" +
-                    "and be included in the following list:\n" +
-                    "\nCurrent 'java.library.path':");
-            for (String path : System.getProperty("java.library.path").split(":")) {
-                System.err.println("  " + path);
-            }
+                    "It should exist under '<path-to-sturdy-project>/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build'\n");
             // Optionally, exit the program
             System.exit(1);
         }

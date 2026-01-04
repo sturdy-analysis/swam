@@ -38,7 +38,6 @@ public class DWARFDie implements AutoCloseable {
      * @return returns an int representing a Dwarf Tag
      */
     private native int getTagAsInteger();
-
     /**
      * @param dwarfAttr attribute to be extracted
      * @return a string containing the value of the targeted attribute
@@ -59,6 +58,11 @@ public class DWARFDie implements AutoCloseable {
      */
     private native long getAttrAsLong(int dwarfAttr); /*DwarfAttr.value*/
 
+    /**
+     * wraps the getLocations function of the DWARFDie C++ class 
+     * @param dwarfAttr attribute expected to contain a DWARFLocationExpression value or a Location list
+     * @return a list containing the possible locations of the variable
+     */
     private native List<DWARFLocationExpression> getLocations(int dwarfAttr);
     /**
      * @return the offset of this DWARFDie with respect to the DWARFUnit it is contained in
@@ -109,6 +113,11 @@ public class DWARFDie implements AutoCloseable {
         long handle = getAttrAsDWARFDieHandle(DwarfAttr.type.getValue());
         if (handle == 0) return Optional.empty();
         return Optional.of(new DWARFDie(handle));
+    }
+    public Optional<Long> getEncodingAttr() {
+        long attrVal = getAttrAsLong(DwarfAttr.encoding.getValue());
+        if (attrVal == Long.MAX_VALUE) return Optional.empty();
+        return Optional.of(attrVal);
     }
     /**
      * tries to get the DW_AT_byte_size attribute.
