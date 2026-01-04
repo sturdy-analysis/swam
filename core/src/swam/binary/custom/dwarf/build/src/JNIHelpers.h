@@ -40,6 +40,7 @@ void throwJavaRuntimeException(JNIEnv*,const char*);
 jlong getjlongFromHandleField(JNIEnv *environment, jobject object, const char* fieldname);
 void printAllTags();
 void printAllAttributes();
+void printAllEncodings();
 void printDwarfLocExpr(const llvm::DWARFLocationExpression& expr, size_t addr_size);
 llvm::DWARFUnit* getAsDWARFUnit(JNIEnv *environment, jobject object);
 DWARFContextHandle* getAsDWARFContextHandle(JNIEnv *environment, jobject object);

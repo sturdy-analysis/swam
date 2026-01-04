@@ -20,7 +20,7 @@ public enum DwarfAttr {
     discr_value(0x16),
     visibility(0x17),
     //manually added _ to import because import is a java keyword
-    _import(0x18),
+    import_(0x18),
     string_length(0x19),
     common_reference(0x1a),
     comp_dir(0x1b),
@@ -322,7 +322,6 @@ public enum DwarfAttr {
 
     // Optional: lookup by value
     public static DwarfAttr fromValue(int v) {
-        //TODO: make this more efficient
         for (DwarfAttr attr : values()) {
             if (attr.value == v) return attr;
         }

@@ -65,6 +65,6 @@ extern "C" {
     JNIEXPORT void JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFContext_devTest(JNIEnv *env, jobject obj) {
         //const auto ptr = getAsDWARFContextHandle(env, obj);
         //const auto &ctx = ptr->context;
-        printAllAttributes();
+        printAllEncodings();
     }
 } /* extern "C" */

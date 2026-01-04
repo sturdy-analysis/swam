@@ -81,7 +81,16 @@ const char *attrToString(unsigned int attr) {
     }
 }
 
+void printAllEncodings() {
+#define HANDLE_DW_ATE(ID, NAME, VERSION, VENDOR) \
+std::cout << #NAME << "(0x" << std::hex << ID << std::dec << "),\n";
+#include "llvm/BinaryFormat/Dwarf.def"
+    // User ranges, optional
+    std::cout << "lo_user(0x80),\n";
+    std::cout << "hi_user(0xff),\n";
 
+#undef HANDLE_DW_ATE
+}
 
 void printAllAttributes() {
     #define HANDLE_DW_AT(ID, NAME, VERSION, VENDOR) \

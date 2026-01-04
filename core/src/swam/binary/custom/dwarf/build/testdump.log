@@ -56,7 +56,7 @@ test.o:	file format WASM
                 DW_AT_type	(0x00000053 "_Bool")
                 DW_AT_external	(true)
                 DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                DW_AT_decl_line	(120)
+                DW_AT_decl_line	(122)
                 DW_AT_location	(DW_OP_addrx 0x1)
 
 0x00000053:   DW_TAG_base_type
@@ -69,7 +69,7 @@ test.o:	file format WASM
                 DW_AT_type	(0x00000062 "complex")
                 DW_AT_external	(true)
                 DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                DW_AT_decl_line	(121)
+                DW_AT_decl_line	(123)
                 DW_AT_location	(DW_OP_addrx 0x2)
 
 0x00000062:   DW_TAG_base_type
@@ -82,7 +82,7 @@ test.o:	file format WASM
                 DW_AT_type	(0x00000071 "const char *")
                 DW_AT_external	(true)
                 DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                DW_AT_decl_line	(123)
+                DW_AT_decl_line	(125)
                 DW_AT_location	(DW_OP_addrx 0x3)
 
 0x00000071:   DW_TAG_pointer_type
@@ -333,20 +333,20 @@ test.o:	file format WASM
                 DW_AT_call_all_calls	(true)
                 DW_AT_name	("vla_example")
                 DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                DW_AT_decl_line	(125)
+                DW_AT_decl_line	(128)
                 DW_AT_prototyped	(true)
                 DW_AT_external	(true)
 
 0x000001bc:     DW_TAG_formal_parameter
                   DW_AT_name	("n")
                   DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                  DW_AT_decl_line	(125)
+                  DW_AT_decl_line	(128)
                   DW_AT_type	(0x000001e3 "int")
 
 0x000001c4:     DW_TAG_variable
                   DW_AT_name	("fla")
                   DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                  DW_AT_decl_line	(126)
+                  DW_AT_decl_line	(129)
                   DW_AT_type	(0x0000021b "int[10]")
 
 0x000001cc:     DW_TAG_variable
@@ -357,7 +357,7 @@ test.o:	file format WASM
 0x000001d2:     DW_TAG_variable
                   DW_AT_name	("vla")
                   DW_AT_decl_file	("/home/flo/programming/sturdy.scala/sturdy-wasm/swam/core/src/swam/binary/custom/dwarf/build/src/test.c")
-                  DW_AT_decl_line	(127)
+                  DW_AT_decl_line	(130)
                   DW_AT_type	(0x0000022b "int[]")
 
 0x000001da:     NULL

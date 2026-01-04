@@ -112,6 +112,8 @@ struct Flex { /*flexible array member*/
     char data[];   /* standard C99+ */
 };
 
+//struct Flex* flex = malloc(sizeof(struct Flex) + 5 * sizeof(char));
+
 /* ============================= */
 /* 6. 'EXOTIC' TYPES AND KEYWORDS */
 /* ============================= */

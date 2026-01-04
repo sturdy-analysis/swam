@@ -8,7 +8,7 @@ import java.util.Set;
  */
 public enum DwarfTag {
     //added _ to null manually because 'null' is a keyword in java
-    _null(0x0),
+    null_(0x0),
     array_type(0x1),
     class_type(0x2),
     entry_point(0x3),
@@ -54,10 +54,7 @@ public enum DwarfTag {
     thrown_type(0x31),
     try_block(0x32),
     variant_part(0x33),
-    variable(0x34),/**
- * enum that represents all possible attributes a DWARFDie can have. Generated using LLVM-19
- * (see ../build/src/JNIHelpers.cpp for a functions that outputs a mostly copy-pasteable list)
- */
+    variable(0x34),
     volatile_type(0x35),
     dwarf_procedure(0x36),
     restrict_type(0x37),
