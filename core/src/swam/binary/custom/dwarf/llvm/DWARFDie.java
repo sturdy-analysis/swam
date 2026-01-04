@@ -152,4 +152,23 @@ public class DWARFDie implements AutoCloseable {
     public List<DWARFLocationExpression> getLocationAttr() {
         return getLocations(DwarfAttr.location.getValue()); /* can return an empty list */
     }
+
+    /**
+     * returns the DW_AT_data_member_location attribute if it exists for this DWARFDie.
+     * @return optional containing the value or an empty optional if attribute is not present
+     */
+    public Optional<Long> getDataMemberLocation() {
+        long attrVal = getAttrAsLong(DwarfAttr.data_member_location.getValue());
+        if (attrVal == Long.MAX_VALUE) return Optional.empty();
+        return Optional.of(attrVal);
+    }
+    /**
+     * returns the DW_AT_const_value attribute if it exists for this DWARFDie.
+     * @return optional containing the value or an empty optional if attribute is not present
+     */
+    public Optional<Long> getConstValue() {
+        long attrVal = getAttrAsLong(DwarfAttr.const_value.getValue());
+        if (attrVal == Long.MAX_VALUE) return Optional.empty();
+        return Optional.of(attrVal);
+    }
 }

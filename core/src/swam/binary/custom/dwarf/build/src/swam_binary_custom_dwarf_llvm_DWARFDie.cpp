@@ -62,6 +62,7 @@ extern "C" {
     JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getLocations(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);
         const auto attr = intToAttribute(attrVal);
+        auto LocationVectorOrErr = die.getLocations(attr);
 
         return nullptr;
     }

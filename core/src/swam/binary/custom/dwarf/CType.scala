@@ -14,10 +14,11 @@ object fileTypeRef {
 import fileTypeRef._
 
 case class baseType(name: String, bytesize: Int, encoding: DwarfEncoding) extends CType
-case class typeDef(name: String, typeRef: TypeRef) extends CType
+case class typeDef(aliasName: String, typeRef: TypeRef) extends CType
 case class arrayType(elemTypeRef: TypeRef, subrangeTypeRef: TypeRef, subrangeVal: Option[Int]) extends CType //subrangeVal is optional in case the size of the array is unknown
-case class structureType(members: Seq[(String, TypeRef)]) extends CType
-case class enumType(elemTypeRef: TypeRef, elems: Seq[(String, Int)]) extends CType
+case class structureType(name: String, byteSize: Int, members: Seq[memberType]) extends CType
+case class memberType(name: String, memberLocation: Int, memberType: TypeRef) extends CType
+case class enumType(name: String, byteSize: Int, elemTypeRef: TypeRef, elems: Seq[(String, Int)]) extends CType
 case class pointerType(typeRef: TypeRef) extends CType
 case class constType(typeRef: TypeRef) extends CType
 case class volatileType(typeRef: TypeRef) extends CType

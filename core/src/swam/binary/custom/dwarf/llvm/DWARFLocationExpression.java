@@ -4,7 +4,7 @@ import java.util.Optional;
 
 public final class DWARFLocationExpression {
     private final byte[] expression;   // raw DWARF expression bytes
-    private final DWARFAddressRange pcRange; // [lowPC, highPC], empty if no range
+    private final DWARFAddressRange pcRange;
 
     public DWARFLocationExpression(byte[] expression, DWARFAddressRange pcRange) {
         this.expression = expression;
@@ -13,7 +13,6 @@ public final class DWARFLocationExpression {
 
     public byte[] getExpression() { return expression; }
 
-    /** Returns Optional containing {lowPC, highPC} */
     public Optional<DWARFAddressRange> getPcRange() {
         return Optional.ofNullable(pcRange);
     }

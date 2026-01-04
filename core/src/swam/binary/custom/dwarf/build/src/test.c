@@ -104,6 +104,13 @@ void g2(void) { g1(); }
 struct A;
 struct B { struct A *a; }; /* allowed: pointer to incomplete type */
 
+/*enable/disable forward declaration*/
+/*
+struct A {
+   int a;
+    int b;
+};
+*/
 struct B instB;
 
 
