@@ -63,8 +63,75 @@ extern "C" {
         const auto die = getDie(env, obj);
         const auto attr = intToAttribute(attrVal);
         auto LocationVectorOrErr = die.getLocations(attr);
+        jclass arrayListClass = env->FindClass("java/util/ArrayList");
+        if (!arrayListClass) {
+            throwJavaRuntimeException(env, "could not find class java/util/ArrayList");
+            return nullptr;
+        }
+        jmethodID arrayListConstructor = env->GetMethodID(arrayListClass, "<init>", "()V");
+        if (!arrayListConstructor) {
+            throwJavaRuntimeException(env, "could not find constructor for class java/util/ArrayList");
+            return nullptr;
+        }
+        jmethodID arrayListAdd = env->GetMethodID(arrayListClass, "add", "(Ljava/lang/Object;)Z");
+        if (!arrayListAdd) {
+            throwJavaRuntimeException(env, "coult not find 'add' method for java/util/ArrayList");
+            return nullptr;
+        }
+        jobject list = env->NewObject(arrayListClass, arrayListConstructor); /*creates an empty list*/
+        if (!list) {
+            throwJavaRuntimeException(env, "could not create java/util/ArrayList");
+            return nullptr;
+        }
+        if (!LocationVectorOrErr) return list; /*return the empty list*/
 
-        return nullptr;
+        jclass rangeClass = env->FindClass("swam/binary/custom/dwarf/llvm/DWARFAddressRange");
+        jmethodID rangeConstructor = env->GetMethodID(
+            rangeClass,
+            "<init>",
+            "(JJ)V");
+
+        jclass locExprClass = env->FindClass("swam/binary/custom/dwarf/llvm/DWARFLocationExpression");
+        jmethodID locExprConstructor = env->GetMethodID(
+            locExprClass,
+            "<init>",
+            "([BLswam/binary/custom/dwarf/llvm/DWARFAddressRange;)V");
+
+        for (const auto& loc : LocationVectorOrErr.get()) {
+            const auto &expr = loc.Expr;
+            assert(expr.size() <= static_cast<size_t>(std::numeric_limits<jsize>::max()));
+            jbyteArray exprArray = env->NewByteArray(static_cast<jsize>(expr.size()));
+            env->SetByteArrayRegion(
+                exprArray,
+                0,
+                static_cast<jsize>(expr.size()),
+                reinterpret_cast<const jbyte *>(expr.data()));
+
+            jobject rangeObj = nullptr;
+            if (loc.Range.has_value())
+            {
+                rangeObj = env->NewObject(
+                    rangeClass,
+                    rangeConstructor,
+                    static_cast<jlong>(loc.Range->LowPC),
+                    static_cast<jlong>(loc.Range->HighPC));
+            }
+
+            jobject locExprObj = env->NewObject(
+                locExprClass,
+                locExprConstructor,
+                exprArray,
+                rangeObj);
+
+            env->CallBooleanMethod(list, arrayListAdd, locExprObj);
+
+            env->DeleteLocalRef(exprArray);
+            if (rangeObj != nullptr) {
+                env->DeleteLocalRef(rangeObj);
+            }
+            env->DeleteLocalRef(locExprObj);
+        }
+        return list;
     }
 
     JNIEXPORT jlong JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsDWARFDieHandle(JNIEnv *env, jobject obj, jint attrVal) {
@@ -75,26 +142,26 @@ extern "C" {
         return std::bit_cast<jlong>(new DWARFDieHandle(refDie));
     }
 
-    JNIEXPORT jlong JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsLong(JNIEnv *env, jobject obj, jint attrVal) {
+    JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsLong(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);
         const auto attr = intToAttribute(attrVal);
         const auto foundAttr = die.find(attr);
 
         //if attribute does not exist
         if (!foundAttr) {
-            throwJavaRuntimeException(env, "Attribute not found");
-            return std::numeric_limits<jlong>::max();
+            //throwJavaRuntimeException(env, "Attribute not found");
+            return nullptr;
         }
 
         const auto unsignedConst = foundAttr.value().getAsUnsignedConstant();
         if (!unsignedConst) {
-            throwJavaRuntimeException(env, "UnsignedConstant could not be extracted");
-            return std::numeric_limits<jlong>::max();
+            throwJavaRuntimeException(env, "UnsignedConstant could not be extracted.");
+            return nullptr;
         }
         if (attr == llvm::dwarf::Attribute::DW_AT_encoding) {
             //foundAttr.value().
         }
-        return toJLong(unsignedConst.value());
+        return longToLongObject(env, toJLong(unsignedConst.value()));
     }
 
     JNIEXPORT jstring JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsString(JNIEnv *env, jobject obj, jint attrVal) {

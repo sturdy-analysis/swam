@@ -66,9 +66,9 @@ JNIEXPORT jlong JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsDWA
 /*
  * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
  * Method:    getAttrAsLong
- * Signature: (I)J
+ * Signature: (I)Ljava/lang/Long;
  */
-JNIEXPORT jlong JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsLong
+JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsLong
   (JNIEnv *, jobject, jint);
 
 /*

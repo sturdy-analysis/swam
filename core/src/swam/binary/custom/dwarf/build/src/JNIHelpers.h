@@ -37,10 +37,32 @@ std::string jStringToStdString(JNIEnv* env, jstring source);
  * message: the error message
  */
 void throwJavaRuntimeException(JNIEnv*,const char*);
+/**
+ *
+ * @param environment passed by JNI
+ * @param object containing the field named <fieldname>
+ * @param fieldname name of the field of type 'long' containing a pointer to a native allocated memory
+ * @return pointer to some object (caller has to know the type of the pointer and cast accordingly)
+ */
 jlong getjlongFromHandleField(JNIEnv *environment, jobject object, const char* fieldname);
+/**
+ *
+ * @param env passed by JNI
+ * @param value 64bit integer to be converted to a Long object
+ * @return Long object containing the value
+ */
+jobject longToLongObject(JNIEnv *env, jlong value);
+/**
+ * helper functions to generate a list that can be used for an enum definition in java
+ */
 void printAllTags();
 void printAllAttributes();
 void printAllEncodings();
+/**
+ * helper function to be able to print out DWARFLocationExpressions
+ * @param expr to be printed
+ * @param addr_size pointer size of the target platform. Important because otherwise there is no way to tell how much memory belongs to the expression
+ */
 void printDwarfLocExpr(const llvm::DWARFLocationExpression& expr, size_t addr_size);
 llvm::DWARFUnit* getAsDWARFUnit(JNIEnv *environment, jobject object);
 DWARFContextHandle* getAsDWARFContextHandle(JNIEnv *environment, jobject object);

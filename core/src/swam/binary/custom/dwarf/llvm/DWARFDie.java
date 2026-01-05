@@ -53,10 +53,10 @@ public class DWARFDie implements AutoCloseable {
 
     /**
      * @param dwarfAttr attribute to be extracted
-     * @return a 64-bit integer since java has no unsigned types the signed long is used. Usually anything returned
+     * @return a 64-bit integer since java has no unsigned types the signed Long is used. Usually anything returned
      * should be treated as if it were an unsigned integer.
      */
-    private native long getAttrAsLong(int dwarfAttr); /*DwarfAttr.value*/
+    private native Long getAttrAsLong(int dwarfAttr); /*DwarfAttr.value*/
 
     /**
      * wraps the getLocations function of the DWARFDie C++ class 
@@ -115,25 +115,22 @@ public class DWARFDie implements AutoCloseable {
         return Optional.of(new DWARFDie(handle));
     }
     public Optional<Long> getEncodingAttr() {
-        long attrVal = getAttrAsLong(DwarfAttr.encoding.getValue());
-        if (attrVal == Long.MAX_VALUE) return Optional.empty();
-        return Optional.of(attrVal);
+        Long attrVal = getAttrAsLong(DwarfAttr.encoding.getValue());
+        return Optional.ofNullable(attrVal);
     }
     /**
      * tries to get the DW_AT_byte_size attribute.
      */
     public Optional<Long> getByteSizeAttr() {
-        long attrVal = getAttrAsLong(DwarfAttr.byte_size.getValue());
-        if (attrVal == Long.MAX_VALUE) return Optional.empty();
-        return Optional.of(attrVal);
+        Long attrVal = getAttrAsLong(DwarfAttr.byte_size.getValue());
+        return Optional.ofNullable(attrVal);
     }
     /**
      * tries to get the DW_AT_count attribute.
      */
     public Optional<Long> getCountAttr() {
-        long attrVal = getAttrAsLong(DwarfAttr.count.getValue());
-        if (attrVal == Long.MAX_VALUE) return Optional.empty();
-        return Optional.of(attrVal);
+        Long attrVal = getAttrAsLong(DwarfAttr.count.getValue());
+        return Optional.ofNullable(attrVal);
     }
 
     /**
@@ -158,17 +155,15 @@ public class DWARFDie implements AutoCloseable {
      * @return optional containing the value or an empty optional if attribute is not present
      */
     public Optional<Long> getDataMemberLocation() {
-        long attrVal = getAttrAsLong(DwarfAttr.data_member_location.getValue());
-        if (attrVal == Long.MAX_VALUE) return Optional.empty();
-        return Optional.of(attrVal);
+        Long attrVal = getAttrAsLong(DwarfAttr.data_member_location.getValue());
+        return Optional.ofNullable(attrVal);
     }
     /**
      * returns the DW_AT_const_value attribute if it exists for this DWARFDie.
      * @return optional containing the value or an empty optional if attribute is not present
      */
     public Optional<Long> getConstValue() {
-        long attrVal = getAttrAsLong(DwarfAttr.const_value.getValue());
-        if (attrVal == Long.MAX_VALUE) return Optional.empty();
-        return Optional.of(attrVal);
+        Long attrVal = getAttrAsLong(DwarfAttr.const_value.getValue());
+        return Optional.ofNullable(attrVal);
     }
 }

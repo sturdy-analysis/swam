@@ -18,4 +18,17 @@ public final class DWARFLocationExpression {
     }
 
     public boolean hasRange() { return pcRange != null; }
+
+    @Override
+    public String toString() {
+        StringBuilder exprStr = new StringBuilder();
+        for (byte b : expression) {
+            exprStr.append(String.format("%02x ", b));
+        }
+        String pcStr = pcRange != null
+                ? String.format("[0x%x, 0x%x)", pcRange.lowPC(), pcRange.highPC())
+                : "unknown";
+        return String.format("(expression=%s, pcRange=%s)",
+                exprStr.toString().trim(), pcStr);
+    }
 }

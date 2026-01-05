@@ -81,6 +81,30 @@ const char *attrToString(unsigned int attr) {
     }
 }
 
+jobject longToLongObject(JNIEnv *env, jlong value) {
+    jclass longClass = env->FindClass("java/lang/Long");
+    if (longClass == nullptr) {
+        return nullptr; // ClassNotFoundException thrown
+    }
+
+    jmethodID valueOfMethod = env->GetStaticMethodID(
+        longClass,
+        "valueOf",
+        "(J)Ljava/lang/Long;"
+    );
+    if (valueOfMethod == nullptr) {
+        return nullptr; // NoSuchMethodError thrown
+    }
+
+    jobject longObject = env->CallStaticObjectMethod(
+        longClass,
+        valueOfMethod,
+        value
+    );
+
+    return longObject;
+}
+
 void printAllEncodings() {
 #define HANDLE_DW_ATE(ID, NAME, VERSION, VENDOR) \
 std::cout << #NAME << "(0x" << std::hex << ID << std::dec << "),\n";
@@ -182,7 +206,7 @@ jsize toJSize(const std::size_t n) {
     return static_cast<jsize>(n);
 }
 
-jlong toJLong(uint64_t n) {
+jlong toJLong(const uint64_t n) {
     if (n > static_cast<uint64_t>(std::numeric_limits<jlong>::max())) {
         throw std::overflow_error("jlong overflow");
     }
