@@ -57,7 +57,8 @@ extern "C" {
         for (const auto& loc : LocationVectorOrErr.get()) {
             printDwarfLocExpr(loc, die.getDwarfUnit()->getAddressByteSize());
         }
-
+        //
+        //die.getParent();
     }
     JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getLocations(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);

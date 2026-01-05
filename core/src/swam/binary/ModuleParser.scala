@@ -79,7 +79,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
                 case None => mod // no path was passed so we cannot create a DWARFContext object
               }
             case _ => //ignore other sections
-              println("Ignored Section: " + sectionName)
+              //println("Ignored Section: " + sectionName)
               mod
           }
         }
