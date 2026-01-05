@@ -1,13 +1,12 @@
 package swam.binary.custom.dwarf
 
-object DWARFLogging {
+object DwarfLogging {
   /**
-   *
-   * @param die
-   * @param indent
-   * @return
+   * @param concept to be formated
+   * @param indent indentation for easier readability
+   * @return 'nicely' formated String of a textual representation of the concept
    */
-  def formatCConcept(die: CConcept, indent: String = ""): String = die match {
+  def formatCConcept(concept: CConcept, indent: String = ""): String = concept match {
     case GlobalVariable(name, varType, location) =>
       s"${indent}GlobalVariable(" +
         s"\n$indent  name=$name," +
