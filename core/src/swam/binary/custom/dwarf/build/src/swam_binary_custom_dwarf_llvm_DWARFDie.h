@@ -81,6 +81,14 @@ JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getLocatio
 
 /*
  * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
+ * Method:    getAttrAsBoolean
+ * Signature: (I)Z
+ */
+JNIEXPORT jboolean JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsBoolean
+  (JNIEnv *, jobject, jint);
+
+/*
+ * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
  * Method:    getOffset
  * Signature: ()J
  */

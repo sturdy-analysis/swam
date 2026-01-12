@@ -64,6 +64,13 @@ public class DWARFDie implements AutoCloseable {
      * @return a list containing the possible locations of the variable
      */
     private native List<DWARFLocationExpression> getLocations(int dwarfAttr);
+
+    /**
+     * returns a boolean representing the value found at the passed dwarfAttr
+     * @param dwarfFlagAttr to be extracted
+     * @return true if flag is set; false if flag is not set
+     */
+    private native boolean getAttrAsBoolean(int dwarfFlagAttr);
     /**
      * @return the offset of this DWARFDie with respect to the DWARFUnit it is contained in
      */
@@ -165,5 +172,23 @@ public class DWARFDie implements AutoCloseable {
     public Optional<Long> getConstValue() {
         Long attrVal = getAttrAsLong(DwarfAttr.const_value.getValue());
         return Optional.ofNullable(attrVal);
+    }
+
+    /**
+     * returns the Die pointed at by DW_AT_abstract_origin if the attribute is present
+     * @return DWARFDie of the abstract origin of this
+     */
+    public Optional<DWARFDie> getAbstractOrigin() {
+        long handle = getAttrAsDWARFDieHandle(DwarfAttr.abstract_origin.getValue());
+        if (handle == 0) return Optional.empty();
+        return Optional.of(new DWARFDie(handle));
+    }
+
+    /**
+     * check whether a die is only a declaration or a full representation of the die
+     * @return true if die is only a declaration (e.g. of a function or type), false if it is the full die
+     */
+    public boolean getDeclaration() {
+        return getAttrAsBoolean(DwarfAttr.declaration.getValue());
     }
 }

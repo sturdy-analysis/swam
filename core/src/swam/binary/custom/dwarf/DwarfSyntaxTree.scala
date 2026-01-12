@@ -1,12 +1,14 @@
 package swam.binary.custom.dwarf
 
 import scala.jdk.CollectionConverters._
+import scala.jdk.OptionConverters.RichOptional
+
 import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFUnit, DwarfEncoding, DwarfTag}
 
 case class DwarfSyntaxTree(globals: Seq[GlobalVariable], functions: Seq[Subprogram])
 
 object DwarfTreeBuilder {
-  var dieCache: Map[Long, CType] = Map()
+  private var dieCache: Map[Long, CConcept] = Map()
 
   def makeAST(DWARFUnit: DWARFUnit): DwarfSyntaxTree = {
     var globals: Seq[GlobalVariable] = Nil
@@ -25,30 +27,34 @@ object DwarfTreeBuilder {
             )
             println(LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), die.getAddrSize))
           } else
-            println(s"ignoring variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
+            println(s"ignoring global variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
 
         case DwarfTag.subprogram =>
-        //TODO: handle inlined subprograms with DW_AT_inlined: (true)
-
-          if (die.getNameAttr.isEmpty) println("function without name at: 0x" + die.getOffset.toHexString)
-          functions = functions.appended(
-            Subprogram(
-              die.getNameAttr.orElseGet(() => "<unknown function name>"),
-              die
-                .children().asScala.toList
-                .filter(die => die.hasTag(DwarfTag.formal_parameter))
-                .map { parameterDie =>
-                  if (parameterDie.getNameAttr.isEmpty) println("unknown paramname at offset: 0x" + parameterDie.getOffset.toHexString)
-                  FormalParameter(
-                    parameterDie.getNameAttr.orElseGet(() => "<unknown parameter name>"),
-                    makeTypeAST(parameterDie.getTypeAttr.get()),
-                    parameterDie.getLocationAttr.asScala.toList
-                  )
-                },
-              Seq(), //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
-              isInline = false
-            )
-          )
+          die.getAbstractOrigin.toScala match {
+            case Some(originDie) =>
+              //TODO: store information of these types of subprogram dies...
+              println("ignoring subprogram at: " + die.getOffset + " because it has abstract origin attribute")
+            case None =>
+              if (die.getNameAttr.isEmpty) println("function without name at: 0x" + die.getOffset.toHexString)
+              functions = functions.appended(
+                Subprogram(
+                  die.getNameAttr.orElseGet(() => "<unknown function name>"),
+                  die
+                    .children().asScala.toList
+                    .filter(die => die.hasTag(DwarfTag.formal_parameter))
+                    .map { parameterDie =>
+                      if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
+                      FormalParameter(
+                        parameterDie.getNameAttr.orElseGet(() => "<unknown parameter name>"),
+                        makeTypeAST(parameterDie.getTypeAttr.get()),
+                        parameterDie.getLocationAttr.asScala.toList
+                      )
+                    },
+                  Seq(), //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
+                  isInline = false
+                )
+              )
+          }
         case tag@_ => //println("ignoring Die with tag: " + tag)
       }
     }
@@ -59,10 +65,21 @@ object DwarfTreeBuilder {
     assert(die.getTag.isTypeTag)
 
     val offset = die.getOffset
+    println("Die: " + die.getTag + " at: 0x" + offset.toHexString)
     dieCache.get(offset) match {
-      case Some(cached) => cached
+      case Some(cached) => cached match {
+        case cType: CType => cType
+        case _ => sys.error("expecting only DIEs containing type information in makeTypeAST but got a die with" + die.getTag + "and offset: 0x" + offset.toHexString)
+      }
       case None =>
-        dieCache = dieCache.updated(offset, UnknownType())
+        if (die.getDeclaration) {
+          val typeDecl = typeDeclaration(die)
+          dieCache = dieCache.updated(offset, typeDecl)
+
+          return typeDecl
+        }
+
+        dieCache = dieCache.updated(offset, unknownType())
         val cType = die.getTag match {
           case DwarfTag.base_type =>
             baseType(
@@ -110,13 +127,21 @@ object DwarfTreeBuilder {
               }
             )
           case DwarfTag.pointer_type =>
-            pointerType(
-              makeTypeAST(die.getTypeAttr.get())
-            )
+            die.getTypeAttr.toScala match {
+              case Some(typeDie) =>
+                pointerType(
+                  makeTypeAST(typeDie)
+                )
+              case None => voidType()
+            }
           case DwarfTag.const_type =>
-            constType(
-              makeTypeAST(die.getTypeAttr.get())
-            )
+            die.getTypeAttr.toScala match {
+              case Some(typeDie) =>
+                constType(
+                  makeTypeAST(typeDie)
+                )
+              case None => voidType()
+            }
           case DwarfTag.volatile_type =>
             volatileType(
               makeTypeAST(die.getTypeAttr.get())
@@ -125,7 +150,7 @@ object DwarfTreeBuilder {
             atomicType(
               makeTypeAST(die.getTypeAttr.get())
             )
-          case _ => sys.error("type tag " + die.getTag + " is not supported.")
+          case _ => sys.error("type tag " + die.getTag + " (offset: 0x" + die.getOffset.toHexString + ")is not supported.")
         }
         dieCache = dieCache.updated(offset, cType)
         cType

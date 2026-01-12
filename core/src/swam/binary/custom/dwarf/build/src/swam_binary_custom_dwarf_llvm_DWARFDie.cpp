@@ -183,4 +183,13 @@ extern "C" {
         const auto die = getDie(env, obj);
         return toJLong(die.getOffset());
     }
+    JNIEXPORT jboolean JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsBoolean(JNIEnv *env, jobject obj, jint attrVal) {
+        const auto die = getDie(env, obj);
+        const auto attr = intToAttribute(attrVal);
+        if (const auto value = die.find(attr);
+            value.has_value()) {
+            return true;
+        }
+        return false;
+    }
 } /* extern "C" */

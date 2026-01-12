@@ -1,6 +1,6 @@
 package swam.binary.custom.dwarf
 
-import swam.binary.custom.dwarf.llvm.DwarfEncoding
+import swam.binary.custom.dwarf.llvm.{DWARFDie, DwarfEncoding}
 
 /**
  * AST representation of C types
@@ -9,9 +9,11 @@ import swam.binary.custom.dwarf.llvm.DwarfEncoding
  * 
  * baseType can vary depending on the encoding. It can be a float, integer or even complex number.
  */
-abstract class CType
+abstract class CType extends CConcept
 
-case class UnknownType() extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
+case class unknownType() extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
+case class voidType() extends CType
+case class typeDeclaration(die: DWARFDie) extends CType
 case class baseType(name: String, bytesize: Int, encoding: DwarfEncoding) extends CType
 case class typeDef(aliasName: String, type_ : CType) extends CType
 case class arrayType(elemType: CType, subrangeTypeRef: CType, subrangeVal: Option[Int]) extends CType //subrangeVal is optional in case the size of the array is unknown
