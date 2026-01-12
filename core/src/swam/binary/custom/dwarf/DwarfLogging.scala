@@ -1,10 +1,9 @@
 package swam.binary.custom.dwarf
 
 object DwarfLogging {
+
   /**
-   * @param concept to be formated
-   * @param indent indentation for easier readability
-   * @return 'nicely' formated String of a textual representation of the concept
+   * Nicely formats a CConcept for logging/inspection.
    */
   def formatCConcept(concept: CConcept, indent: String = ""): String = concept match {
     case GlobalVariable(name, varType, location) =>
@@ -17,33 +16,54 @@ object DwarfLogging {
       s"${indent}Variable(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(varType, indent + "    ")}," +
-        s"\n$indent  location=$location)"
+        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
 
-    case Parameter(name, paraType) =>
-      s"${indent}Parameter(" +
+    case VariableOrigin(name, varType) =>
+      s"${indent}VariableOrigin(" +
         s"\n$indent  name=$name," +
-        s"\n$indent  type=\n${formatCType(paraType, indent + "    ")})"
+        s"\n$indent  type=\n${formatCType(varType, indent + "    ")})"
 
-    case Subprogram(name, parameters, body) =>
+    case VariableInlined(origin, location) =>
+      s"${indent}VariableInlined(" +
+        s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
+        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+
+    case FormalParameter(name, paramType, location) =>
+      s"${indent}FormalParameter(" +
+        s"\n$indent  name=$name," +
+        s"\n$indent  type=\n${formatCType(paramType, indent + "    ")}," +
+        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+
+    case FormalParameterOrigin(name, paramType) =>
+      s"${indent}FormalParameterOrigin(" +
+        s"\n$indent  name=$name," +
+        s"\n$indent  type=\n${formatCType(paramType, indent + "    ")})"
+
+    case FormalParameterInlined(origin, location) =>
+      s"${indent}FormalParameterInlined(" +
+        s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
+        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+
+    case Subprogram(name, parameters, body, isInline) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "  ")).mkString("\n")
       val bodyStr = body.map(b => formatCConcept(b, indent + "  ")).mkString("\n")
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
-        s"\n$indent  parameters=$paramsStr," +
+        s"\n$indent  isInline=$isInline," +
+        s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"
 
-    case InlinedVariable(origin, location) =>
-      s"${indent}InlinedVariable(origin=\n${formatCConcept(origin, indent + "  ")}, location=$location)"
-
-    case InlinedSubroutine(subprogram, body) =>
+    case InlinedSubroutine(name, parameters, body) =>
+      val paramsStr = parameters.map(p => formatCConcept(p, indent + "  ")).mkString("\n")
       val bodyStr = body.map(b => formatCConcept(b, indent + "  ")).mkString("\n")
-      s"${indent}InlinedSubroutine(subprogram=\n${formatCConcept(subprogram, indent + "  ")})\n$bodyStr"
+      s"${indent}InlinedSubroutine(" +
+        s"\n$indent  name=$name," +
+        s"\n$indent  parameters=\n$paramsStr," +
+        s"\n$indent  body=\n$bodyStr)"
   }
 
   /**
-   * @param ctype type to be printed
-   * @param indent indentation used to indent nested types for easier reading
-   * @return 'nicely' formatted String containing a textual representation of the ctype passed
+   * Nicely formats a CType for logging/inspection.
    */
   def formatCType(ctype: CType, indent: String = ""): String = ctype match {
     case baseType(name, bytesize, encoding) =>
@@ -81,5 +101,4 @@ object DwarfLogging {
     case atomicType(inner) =>
       s"${indent}atomicType(\n${formatCType(inner, indent + "  ")}\n$indent)"
   }
-
 }

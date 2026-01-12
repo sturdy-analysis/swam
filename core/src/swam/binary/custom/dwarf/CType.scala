@@ -11,10 +11,11 @@ import swam.binary.custom.dwarf.llvm.DwarfEncoding
  */
 abstract class CType
 
+case class UnknownType() extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
 case class baseType(name: String, bytesize: Int, encoding: DwarfEncoding) extends CType
 case class typeDef(aliasName: String, type_ : CType) extends CType
 case class arrayType(elemType: CType, subrangeTypeRef: CType, subrangeVal: Option[Int]) extends CType //subrangeVal is optional in case the size of the array is unknown
-case class structureType(name: String, byteSize: Int, members: Seq[(String, Int, CType)]) extends CType
+case class structureType(name: String, byteSize: Int, members: Seq[(String, /*offset: */ Int, CType)]) extends CType
 //memberType moved directly into structureType definition because memberType does not directly exist as a Type
 //case class memberType(name: String, memberLocation: Int, memberType: CType) extends CType
 case class enumType(name: String, byteSize: Int, elemType: CType, elems: Seq[(String, Int)]) extends CType

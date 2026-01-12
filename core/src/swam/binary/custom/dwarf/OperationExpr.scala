@@ -5,11 +5,13 @@ import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
 
 abstract class OperationExpr
 
-case class DW_OP_addr(addr: Long) extends OperationExpr
+case class /*opcode: 0x03*/ DW_OP_addr(addr: Long) extends OperationExpr
 
 object LocationExpressionParser {
   def parseLocationExpression(locExpr: DWARFLocationExpression, addressSize: Int): OperationExpr = {
-    assert(addressSize.equals(4)) //ASSUMES 32BIT ADDRESSES
+    if (!addressSize.equals(4)) sys.error("only parsing for LocationExpressions for the Target WASM32 are supported.")
+    //ASSUMES 32BIT/4BYTE ADDRESSES
+
     locExpr.getExpression.toList match {
       // 0x03 = DW_OP_addr followed by 4 bytes
       case 0x03 :: b0 :: b1 :: b2 :: b3 :: Nil =>

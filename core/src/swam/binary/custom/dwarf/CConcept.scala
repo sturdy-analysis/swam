@@ -5,11 +5,19 @@ import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
 
 //TODO: support inlined functions properly
 abstract class CConcept
-case class GlobalVariable(name: String, varType: CType, location: DWARFLocationExpression) extends CConcept
-case class Variable(name: String, varType: CType, location: DWARFLocationExpression) extends CConcept
-case class Parameter(name: String, paramType: CType) extends CConcept
-case class Subprogram(name: String, parameters: Seq[Parameter], body: Seq[CConcept]) extends CConcept
 
-case class InlinedVariable(origin: Variable, location: DWARFLocationExpression) extends CConcept
-case class InlinedSubroutine(subprogram: Subprogram, body: Seq[CConcept]) extends CConcept
+abstract class VariableConcept extends CConcept
+case class GlobalVariable(name: String, varType: CType, location: DWARFLocationExpression) extends VariableConcept
+case class Variable(name: String, varType: CType, location: List[DWARFLocationExpression]) extends VariableConcept
+case class VariableOrigin(name: String, varType: CType) extends VariableConcept
+case class VariableInlined(origin: VariableOrigin, location: List[DWARFLocationExpression]) extends VariableConcept
 
+abstract class ParameterConcept extends CConcept
+case class FormalParameter(name: String, paramType: CType, location: List[DWARFLocationExpression]) extends ParameterConcept
+case class FormalParameterOrigin(name: String, paramType: CType) extends ParameterConcept
+case class FormalParameterInlined(origin: FormalParameterOrigin, location: List[DWARFLocationExpression]) extends ParameterConcept
+
+
+abstract class FunctionConcept extends CConcept
+case class Subprogram(name: String, parameters: Seq[FormalParameter], body: Seq[CConcept], isInline: Boolean) extends FunctionConcept
+case class InlinedSubroutine(name: String, parameters: Seq[FormalParameterInlined], body: Seq[CConcept]) extends FunctionConcept
