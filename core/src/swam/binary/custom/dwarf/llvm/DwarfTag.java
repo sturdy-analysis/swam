@@ -150,8 +150,11 @@ public enum DwarfTag {
                 DwarfTag.ptr_to_member_type,
                 DwarfTag.unspecified_type
         );
-        //System.out.println("Checking if " + this + " is a type Tag.");
-        return TypeTags.contains(this);
+        boolean result = TypeTags.contains(this);
+        if (!result) {
+            System.out.println("Tag: " + this + " is not a Tag describing a Type.");
+        }
+        return result;
     }
     public int getValue() {
         return value;
@@ -161,8 +164,9 @@ public enum DwarfTag {
         for (DwarfTag tag : values()) {
             if (tag.value == v) return tag;
         }
-        //I know this a weird approach code but llvm does not list the enum, but I don't want to deal with just using
+        // I know this a weird approach code but llvm does not list the enum and I don't want to deal with just using
         // integers instead of more readable enum names.
+        // llvm generates enums using a def file
         throw new RuntimeException("Encountered an unknown DwarfTag. Perhaps update '/src/main/java/DwarfTag.java' to" +
                 "contain all tag values, that dwarf can produce. llvm_DWARFContext.cpp contains the printAllTags" +
                 "function which can be used to output a copy-pastable list into the DwarfTag.java enum.");

@@ -13,6 +13,7 @@ abstract class CType extends CConcept
 
 case class unknownType() extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
 case class voidType() extends CType
+case class subroutineType(returnType: CType, paramTypes: Seq[CType]) extends CType
 case class typeDeclaration(die: DWARFDie) extends CType
 case class baseType(name: String, bytesize: Int, encoding: DwarfEncoding) extends CType
 case class typeDef(aliasName: String, type_ : CType) extends CType

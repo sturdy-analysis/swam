@@ -134,6 +134,13 @@ object DwarfTreeBuilder {
                 )
               case None => voidType()
             }
+          case DwarfTag.subroutine_type =>
+            //subroutine_type is expected to only have formal parameters as child dies
+            assert(die.children.asScala.toList.forall(die => die.hasTag(DwarfTag.formal_parameter)))
+            subroutineType(
+              makeTypeAST(die.getTypeAttr.get()),
+              die.children().asScala.toList.map(child => makeTypeAST(child.getTypeAttr.get()))
+            )
           case DwarfTag.const_type =>
             die.getTypeAttr.toScala match {
               case Some(typeDie) =>
