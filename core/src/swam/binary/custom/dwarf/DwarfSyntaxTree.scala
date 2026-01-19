@@ -36,6 +36,7 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Subpr
 }
 
 class DwarfTreeBuilder {
+  //needed because of cyclical types (e.g. a struct containing a pointer to a struct of the same type)
   private var dieCache: Map[Long, CConcept] = Map()
 
   def makeAST(DWARFUnit: DWARFUnit): DwarfSyntaxTree = {
@@ -53,7 +54,7 @@ class DwarfTreeBuilder {
                 die.getLocationAttr.get(0)
               )
             )
-            println(LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize))
+            println(s"location of global variable '${die.getNameAttr.orElseGet(() => "<unknown variable name>")}': ${LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
           } else
             println(s"ignoring global variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
 
@@ -71,7 +72,7 @@ class DwarfTreeBuilder {
                     .children().asScala.toList
                     .filter(die => die.hasTag(DwarfTag.formal_parameter))
                     .map { parameterDie =>
-                      if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
+                      //if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
                       FormalParameter(
                         parameterDie.getNameAttr.orElseGet(() => "<unknown parameter name>"),
                         makeTypeAST(parameterDie.getTypeAttr.get()),
@@ -93,7 +94,7 @@ class DwarfTreeBuilder {
     assert(die.getTag.isTypeTag)
 
     val offset = die.getOffset
-    println("Die: " + die.getTag + " at: 0x" + offset.toHexString)
+    //println("Die: " + die.getTag + " at: 0x" + offset.toHexString)
     dieCache.get(offset) match {
       case Some(cached) => cached match {
         case cType: CType => cType
@@ -132,7 +133,7 @@ class DwarfTreeBuilder {
               case Nil => sys.error("array_type without subrange_type")
             }
           case DwarfTag.structure_type =>
-            println("0x" + die.getOffset.toHexString)
+            //println("structure_type offset: 0x" + die.getOffset.toHexString)
             structureType(
               die.getNameAttr.orElseGet(() => "<unknown structure_type name>"),
               die.getByteSizeAttr.get().toInt,

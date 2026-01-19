@@ -2,10 +2,23 @@ package swam.binary.custom.dwarf
 
 object DwarfLogging {
 
+  def formatAST(ast: DwarfSyntaxTree): String = {
+    //TODO extra case to distinguish if there are not functions or globals to format
+    val result = "Full Syntax Tree Output:\n" +
+      "========================\n" +
+      "========Globals=========\n" +
+      "========================\n" +
+      ast.globals.map(globalVariable => formatCConcept(globalVariable)).mkString("\n") +
+      "========================\n" +
+      "========Functions=======\n" +
+      "========================\n" +
+      ast.functions.map(subprogram => formatCConcept(subprogram)).mkString("\n")
+    result
+  }
   /**
    * Nicely formats a CConcept for logging/inspection.
    */
-  def formatCConcept(concept: CConcept, indent: String = ""): String = concept match {
+  private def formatCConcept(concept: CConcept, indent: String = ""): String = concept match {
     case GlobalVariable(name, varType, location) =>
       s"${indent}GlobalVariable(" +
         s"\n$indent  name=$name," +
@@ -45,8 +58,8 @@ object DwarfLogging {
         s"\n$indent  location=${location.mkString("[", ", ", "]")})"
 
     case Subprogram(name, parameters, body, isInline) =>
-      val paramsStr = parameters.map(p => formatCConcept(p, indent + "  ")).mkString("\n")
-      val bodyStr = body.map(b => formatCConcept(b, indent + "  ")).mkString("\n")
+      val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
+      val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
         s"\n$indent  isInline=$isInline," +
@@ -65,7 +78,7 @@ object DwarfLogging {
   /**
    * Nicely formats a CType for logging/inspection.
    */
-  def formatCType(ctype: CType, indent: String = ""): String = ctype match {
+  private def formatCType(ctype: CType, indent: String = ""): String = ctype match {
     case baseType(name, bytesize, encoding) =>
       s"${indent}baseType(name=$name, bytesize=$bytesize, encoding=$encoding)"
 
