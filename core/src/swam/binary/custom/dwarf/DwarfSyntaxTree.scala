@@ -12,10 +12,7 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Subpr
   def getGlobalLocation(globalVariable: GlobalVariable): OperationExpr = {
     LocationExpressionParser.parseLocationExpression(globalVariable.location, addressSize)
   }
-  def getVariableSize(globalVariable: GlobalVariable): Int = {
-    getTypeSize(globalVariable.varType)
-  }
-  private def getTypeSize(cType: CType): Int = cType match {
+  def getTypeSize(cType: CType): Int = cType match {
     case unknownType() => sys.error("unknownType has no size.")
     case voidType() => sys.error("voidType has no size.")
     case subroutineType(returnType, paramTypes) => sys.error("subroutine type has no size and should only exist in combination with a pointer type")
