@@ -25,6 +25,6 @@ public class DWARFUnit {
      * @return the root die for this DWARFUnit
      */
     public DWARFDie getUnitDIE() {
-        return new DWARFDie(getUnitDIEHandle());
+        return new DWARFDie(getUnitDIEHandle(), this.owner);
     }
 }

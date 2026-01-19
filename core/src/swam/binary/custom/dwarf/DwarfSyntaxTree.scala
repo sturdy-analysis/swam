@@ -5,15 +5,43 @@ import scala.jdk.OptionConverters.RichOptional
 
 import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFUnit, DwarfEncoding, DwarfTag}
 
-case class DwarfSyntaxTree(globals: Seq[GlobalVariable], functions: Seq[Subprogram])
+class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Subprogram], val addressSize: Int) {
+  def getGlobal(name: String): Option[GlobalVariable] = {
+    globals.find(globalVariable => globalVariable.name == name)
+  }
+  def getGlobalLocation(globalVariable: GlobalVariable): OperationExpr = {
+    LocationExpressionParser.parseLocationExpression(globalVariable.location, addressSize)
+  }
+  def getVariableSize(globalVariable: GlobalVariable): Int = {
+    getTypeSize(globalVariable.varType)
+  }
+  private def getTypeSize(cType: CType): Int = cType match {
+    case unknownType() => sys.error("unknownType has no size.")
+    case voidType() => sys.error("voidType has no size.")
+    case subroutineType(returnType, paramTypes) => sys.error("subroutine type has no size and should only exist in combination with a pointer type")
+    case typeDeclaration(die) => sys.error("cannot get size of declared type of unknown size")
+    case baseType(name, bytesize, encoding) => bytesize
+    case typeDef(aliasName, type_) => getTypeSize(type_)
+    case arrayType(elemType, subrangeTypeRef, subrangeVal) => subrangeVal match {
+      case Some(numElements) => getTypeSize(elemType) * numElements
+      case None => sys.error("array of non-constant size has unknown size.")
+    }
+    case structureType(name, byteSize, members) => byteSize
+    case enumType(name, byteSize, elemType, elems) => byteSize
+    case pointerType(cType, addressSize) => addressSize
+    case constType(type_) => getTypeSize(type_)
+    case volatileType(type_) => getTypeSize(type_)
+    case atomicType(type_) => getTypeSize(type_)
+  }
+}
 
-object DwarfTreeBuilder {
+class DwarfTreeBuilder {
   private var dieCache: Map[Long, CConcept] = Map()
 
   def makeAST(DWARFUnit: DWARFUnit): DwarfSyntaxTree = {
     var globals: Seq[GlobalVariable] = Nil
     var functions: Seq[Subprogram] = Nil
-
+    val addressSize = DWARFUnit.getUnitDIE.getAddrSize
     DWARFUnit.getUnitDIE.children().forEach { die =>
       die.getTag match {
         case DwarfTag.variable =>
@@ -25,7 +53,7 @@ object DwarfTreeBuilder {
                 die.getLocationAttr.get(0)
               )
             )
-            println(LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), die.getAddrSize))
+            println(LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize))
           } else
             println(s"ignoring global variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
 
@@ -58,10 +86,10 @@ object DwarfTreeBuilder {
         case tag@_ => //println("ignoring Die with tag: " + tag)
       }
     }
-    DwarfSyntaxTree(globals, functions)
+    new DwarfSyntaxTree(globals, functions, addressSize)
   }
 
-  def makeTypeAST(die: DWARFDie): CType = {
+  private def makeTypeAST(die: DWARFDie): CType = {
     assert(die.getTag.isTypeTag)
 
     val offset = die.getOffset
@@ -130,7 +158,8 @@ object DwarfTreeBuilder {
             die.getTypeAttr.toScala match {
               case Some(typeDie) =>
                 pointerType(
-                  makeTypeAST(typeDie)
+                  makeTypeAST(typeDie),
+                  die.getAddrSize
                 )
               case None => voidType()
             }

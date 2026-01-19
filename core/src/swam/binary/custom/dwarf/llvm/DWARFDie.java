@@ -17,9 +17,11 @@ import java.util.Optional;
 public class DWARFDie implements AutoCloseable {
     private static final Cleaner CLEANER = Cleaner.create();
     private final Cleaner.Cleanable cleanable;
+    private final DWARFContext owner;
     private final long handle;          // DWARFDieHandle*
-    DWARFDie(long handle) {
+    DWARFDie(long handle, DWARFContext owner) {
         this.handle = handle;
+        this.owner = owner;
         cleanable = CLEANER.register(this, new NativeCleaner(handle, DWARFDie::destroy));
     }
     //native functions:
@@ -91,7 +93,7 @@ public class DWARFDie implements AutoCloseable {
      */
     public List<DWARFDie> children() {
         return Arrays.stream(getChildHandles())
-                .mapToObj(DWARFDie::new)
+                .mapToObj(h -> new DWARFDie(h, this.owner))
                 .toList();
     }
     /**
@@ -119,7 +121,7 @@ public class DWARFDie implements AutoCloseable {
     public Optional<DWARFDie> getTypeAttr() {
         long handle = getAttrAsDWARFDieHandle(DwarfAttr.type.getValue());
         if (handle == 0) return Optional.empty();
-        return Optional.of(new DWARFDie(handle));
+        return Optional.of(new DWARFDie(handle, this.owner));
     }
     public Optional<Long> getEncodingAttr() {
         Long attrVal = getAttrAsLong(DwarfAttr.encoding.getValue());
@@ -181,7 +183,7 @@ public class DWARFDie implements AutoCloseable {
     public Optional<DWARFDie> getAbstractOrigin() {
         long handle = getAttrAsDWARFDieHandle(DwarfAttr.abstract_origin.getValue());
         if (handle == 0) return Optional.empty();
-        return Optional.of(new DWARFDie(handle));
+        return Optional.of(new DWARFDie(handle, this.owner));
     }
 
     /**

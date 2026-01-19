@@ -89,7 +89,7 @@ object DwarfLogging {
       val elemsStr = elems.map { case (n, v) => s"$n -> $v" }.mkString(", ")
       s"${indent}enumType(name=$name, byteSize=$byteSize, elemType=\n${formatCType(elemType, indent + "  ")}, elems=[$elemsStr])"
 
-    case pointerType(inner) =>
+    case pointerType(inner, addressSize) =>
       s"${indent}pointerType(\n${formatCType(inner, indent + "  ")}\n$indent)"
 
     case constType(inner) =>
