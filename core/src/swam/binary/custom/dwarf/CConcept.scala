@@ -19,5 +19,9 @@ case class FormalParameterInlined(origin: FormalParameterOrigin, location: List[
 
 
 abstract class FunctionConcept extends CConcept
-case class Subprogram(name: String, parameters: Seq[FormalParameter], body: Seq[CConcept], isInline: Boolean) extends FunctionConcept
+case class Subprogram(name: String, returnType: CType, parameters: Seq[FormalParameter], body: Seq[CConcept]) extends FunctionConcept
+//SubprogramSignature only represents the signature
+case class SubprogramSignature() extends FunctionConcept
+
+case class AbstractSubprogram(origin: Subprogram) extends FunctionConcept
 case class InlinedSubroutine(name: String, parameters: Seq[FormalParameterInlined], body: Seq[CConcept]) extends FunctionConcept

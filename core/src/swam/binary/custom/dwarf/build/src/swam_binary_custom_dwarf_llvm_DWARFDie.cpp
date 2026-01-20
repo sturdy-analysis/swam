@@ -138,6 +138,7 @@ extern "C" {
     JNIEXPORT jlong JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsDWARFDieHandle(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);
         const auto attr = intToAttribute(attrVal);
+
         const auto refDie = die.getAttributeValueAsReferencedDie(attr);
         if (!refDie.isValid()) return 0;
         return std::bit_cast<jlong>(new DWARFDieHandle(refDie));

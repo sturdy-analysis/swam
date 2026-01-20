@@ -2,15 +2,14 @@ package swam.binary.custom.dwarf
 
 import scala.jdk.CollectionConverters._
 import scala.jdk.OptionConverters.RichOptional
-
-import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFUnit, DwarfEncoding, DwarfTag}
+import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfEncoding, DwarfTag}
 
 class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Subprogram], val addressSize: Int) {
   def getGlobal(name: String): Option[GlobalVariable] = {
     globals.find(globalVariable => globalVariable.name == name)
   }
-  def getGlobalLocation(globalVariable: GlobalVariable): OperationExpr = {
-    LocationExpressionParser.parseLocationExpression(globalVariable.location, addressSize)
+  def parseLocationExpr(location: DWARFLocationExpression): OperationExpr = {
+    LocationExpressionParser.parseLocationExpression(location, addressSize)
   }
   def getTypeSize(cType: CType): Int = cType match {
     case unknownType() => sys.error("unknownType has no size.")
@@ -46,8 +45,8 @@ class DwarfTreeBuilder {
           if (die.getLocationAttr.size() == 1) {
             globals = globals.appended(
               GlobalVariable(
-                die.getNameAttr.orElseGet(() => "<unknown variable name>"),
-                makeTypeAST(die.getTypeAttr.get()),
+                die.getNameAttr.orElseGet(() => s"s<unknown variable name at 0x${die.getOffset.toHexString}>"),
+                makeTypeGraph(die.getTypeAttr.get()),
                 die.getLocationAttr.get(0)
               )
             )
@@ -62,9 +61,11 @@ class DwarfTreeBuilder {
               println("ignoring subprogram at: " + die.getOffset + " because it has abstract origin attribute")
             case None =>
               if (die.getNameAttr.isEmpty) println("function without name at: 0x" + die.getOffset.toHexString)
+              val funName = die.getNameAttr.orElseGet(() => s"<unknown function name at 0x${die.getOffset.toHexString}>")
               functions = functions.appended(
                 Subprogram(
-                  die.getNameAttr.orElseGet(() => "<unknown function name>"),
+                  funName,
+                  makeTypeGraph(die.getTypeAttr.orElseGet(sys.error(s"Subprogram $funName at 0x${die.getOffset.toHexString} does not have a return type."))),
                   die
                     .children().asScala.toList
                     .filter(die => die.hasTag(DwarfTag.formal_parameter))
@@ -72,12 +73,12 @@ class DwarfTreeBuilder {
                       //if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
                       FormalParameter(
                         parameterDie.getNameAttr.orElseGet(() => "<unknown parameter name>"),
-                        makeTypeAST(parameterDie.getTypeAttr.get()),
+                        makeTypeGraph(parameterDie.getTypeAttr.get()),
                         parameterDie.getLocationAttr.asScala.toList
                       )
                     },
                   Seq(), //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
-                  isInline = false
+                  //TODO: handle inlined functions properly
                 )
               )
           }
@@ -87,7 +88,12 @@ class DwarfTreeBuilder {
     new DwarfSyntaxTree(globals, functions, addressSize)
   }
 
-  private def makeTypeAST(die: DWARFDie): CType = {
+  /**
+   * abstracts away from the DWARFDie Wrapper to a Scala case class Hierarchy representation for all possible Types
+   * @param die describing some kind of type information.
+   * @return CType "Graph" which contains all information in an easier to work with Format
+   */
+  private def makeTypeGraph(die: DWARFDie): CType = {
     assert(die.getTag.isTypeTag)
 
     val offset = die.getOffset
@@ -95,7 +101,7 @@ class DwarfTreeBuilder {
     dieCache.get(offset) match {
       case Some(cached) => cached match {
         case cType: CType => cType
-        case _ => sys.error("expecting only DIEs containing type information in makeTypeAST but got a die with" + die.getTag + "and offset: 0x" + offset.toHexString)
+        case _ => sys.error("expecting only DIEs containing type information in makeTypeGraph but got a die with" + die.getTag + "and offset: 0x" + offset.toHexString)
       }
       case None =>
         if (die.getDeclaration) {
@@ -116,14 +122,14 @@ class DwarfTreeBuilder {
           case DwarfTag.typedef =>
             typeDef(
               die.getNameAttr.get(),
-              makeTypeAST(die.getTypeAttr.get())
+              makeTypeGraph(die.getTypeAttr.get())
             )
           case DwarfTag.array_type =>
             die.children().asScala.toList match {
               case head :: Nil =>
                 arrayType(
-                  makeTypeAST(die.getTypeAttr.get()),
-                  makeTypeAST(head.getTypeAttr.get()),
+                  makeTypeGraph(die.getTypeAttr.get()),
+                  makeTypeGraph(head.getTypeAttr.get()),
                   Option(head.getCountAttr.get().toInt)
                 )
               case head :: tail => sys.error("multi-dimensional arrays are not supported yet")
@@ -139,7 +145,7 @@ class DwarfTreeBuilder {
                 (
                   memberDie.getNameAttr.get(),
                   memberDie.getDataMemberLocation.get().toInt,
-                  makeTypeAST(memberDie.getTypeAttr.get())
+                  makeTypeGraph(memberDie.getTypeAttr.get())
                 )
               }
             )
@@ -147,7 +153,7 @@ class DwarfTreeBuilder {
             enumType(
               die.getNameAttr.get(),
               die.getByteSizeAttr.get().toInt,
-              makeTypeAST(die.getTypeAttr.get()),
+              makeTypeGraph(die.getTypeAttr.get()),
               die.children().asScala.toList.map { enumeratorDie =>
                 (enumeratorDie.getNameAttr.get(), enumeratorDie.getConstValue.get().toInt)
               }
@@ -156,7 +162,7 @@ class DwarfTreeBuilder {
             die.getTypeAttr.toScala match {
               case Some(typeDie) =>
                 pointerType(
-                  makeTypeAST(typeDie),
+                  makeTypeGraph(typeDie),
                   die.getAddrSize
                 )
               case None => voidType()
@@ -165,26 +171,26 @@ class DwarfTreeBuilder {
             //subroutine_type is expected to only have formal parameters as child dies
             assert(die.children.asScala.toList.forall(die => die.hasTag(DwarfTag.formal_parameter)))
             subroutineType(
-              makeTypeAST(die.getTypeAttr.get()),
-              die.children().asScala.toList.map(child => makeTypeAST(child.getTypeAttr.get()))
+              makeTypeGraph(die.getTypeAttr.get()),
+              die.children().asScala.toList.map(child => makeTypeGraph(child.getTypeAttr.get()))
             )
           case DwarfTag.const_type =>
             die.getTypeAttr.toScala match {
               case Some(typeDie) =>
                 constType(
-                  makeTypeAST(typeDie)
+                  makeTypeGraph(typeDie)
                 )
               case None => voidType()
             }
           case DwarfTag.volatile_type =>
             volatileType(
-              makeTypeAST(die.getTypeAttr.get())
+              makeTypeGraph(die.getTypeAttr.get())
             )
           case DwarfTag.atomic_type =>
             atomicType(
-              makeTypeAST(die.getTypeAttr.get())
+              makeTypeGraph(die.getTypeAttr.get())
             )
-          case _ => sys.error("type tag " + die.getTag + " (offset: 0x" + die.getOffset.toHexString + ")is not supported.")
+          case _ => sys.error("type tag " + die.getTag + " (offset: 0x" + die.getOffset.toHexString + ") is not supported.")
         }
         dieCache = dieCache.updated(offset, cType)
         cType

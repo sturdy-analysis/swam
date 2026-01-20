@@ -57,12 +57,12 @@ object DwarfLogging {
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  location=${location.mkString("[", ", ", "]")})"
 
-    case Subprogram(name, parameters, body, isInline) =>
+    case Subprogram(name, returnType, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
       val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
-        s"\n$indent  isInline=$isInline," +
+        s"\n$indent  returnType=$returnType," +
         s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"
 

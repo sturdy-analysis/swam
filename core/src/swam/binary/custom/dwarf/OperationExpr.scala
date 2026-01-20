@@ -5,7 +5,7 @@ import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
 
 abstract class OperationExpr
 
-case class /*opcode: 0x03*/ DW_OP_addr(addr: Long) extends OperationExpr
+case class /*opcode: 0x03*/ DW_OP_addr(addr: Int) extends OperationExpr
 
 object LocationExpressionParser {
   def parseLocationExpression(locExpr: DWARFLocationExpression, addressSize: Int): OperationExpr = {
