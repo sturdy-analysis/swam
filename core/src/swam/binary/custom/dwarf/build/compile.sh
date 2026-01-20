@@ -17,13 +17,27 @@ echo "Source files: $SRC"
 # Name of shared library
 OUT_LIB=libLLVMDWARFAPI.so
 
+# --- Debug toggle ---
+# Set DEBUG=1 to enable debug mode
+DEBUG_BUILD=${DEBUG_BUILD:-0}
+
+if [ "$DEBUG_BUILD" -eq 1 ]; then
+    echo "==============================================="
+    echo "Native Memory (De-) Allocations will be logged."
+    echo "==============================================="
+    DEBUG_BUILD="-DDEBUG_MEMORY_MANAGEMENT"
+else
+    echo "no debug logging"
+    DEBUG_BUILD=""
+fi
+
 
 # Compiler
 CXX=/usr/local/llvm-19/bin/clang++
 $CXX --version
 
 # Compilation flags
-CXXFLAGS="-std=c++20 -fPIC -I$LLVM_INCLUDE -I$JAVA_HOME/include -I$JAVA_HOME/include/linux -Wall -O2"
+CXXFLAGS="-std=c++20 -fPIC -I$LLVM_INCLUDE -I$JAVA_HOME/include -I$JAVA_HOME/include/linux -Wall -O2 $DEBUG_BUILD"
 
 # Linker flags: shared library, link LLVM, embed rpath
 LDFLAGS="-shared -L$LLVM_LIB -lLLVM -Wl,-rpath,$LLVM_LIB"
