@@ -8,7 +8,7 @@ object DwarfLogging {
       "========================\n" +
       "========Globals=========\n" +
       "========================\n" +
-      ast.globals.map(globalVariable => formatCConcept(globalVariable)).mkString("\n") +
+      ast.globals.map(globalVariable => formatCConcept(globalVariable)).mkString("\n") + "\n" +
       "========================\n" +
       "========Functions=======\n" +
       "========================\n" +
@@ -23,7 +23,7 @@ object DwarfLogging {
       s"${indent}GlobalVariable(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(varType, indent + "    ")}," +
-        s"\n$indent  location=$location)"
+        s"\n$indent  location=${LocationExpressionParser.parseLocationExpression(location, 4)})"
 
     case Variable(name, varType, location) =>
       s"${indent}Variable(" +
@@ -47,12 +47,12 @@ object DwarfLogging {
         s"\n$indent  type=\n${formatCType(paramType, indent + "    ")}," +
         s"\n$indent  location=${location.mkString("[", ", ", "]")})"
 
-    case FormalParameterOrigin(name, paramType) =>
+    case FormalParameterSignature(name, paramType) =>
       s"${indent}FormalParameterOrigin(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(paramType, indent + "    ")})"
 
-    case FormalParameterInlined(origin, location) =>
+    case InlinedFormalParameter(origin, location) =>
       s"${indent}FormalParameterInlined(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  location=${location.mkString("[", ", ", "]")})"
@@ -73,6 +73,32 @@ object DwarfLogging {
         s"\n$indent  name=$name," +
         s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"
+
+    case SubprogramSignature(name, returnType, parameters) =>
+      val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
+      s"${indent}SubprogramSignature(" +
+        s"\n$indent  name=$name," +
+        s"\n$indent  returnType=\n${formatCType(returnType, indent + "    ")}," +
+        s"\n$indent  parameters=\n$paramsStr)"
+
+    case SubprogramInstance(origin, parameters, body) =>
+      val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
+      val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      s"${indent}SubprogramInstance(" +
+        s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
+        s"\n$indent  parameters=\n$paramsStr," +
+        s"\n$indent  body=\n$bodyStr)"
+
+    case FormalParameterInstance(origin, location) =>
+      s"${indent}FormalParameterInstance(" +
+        s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
+        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+
+    case InlinedFormalParameter(origin, location) =>
+      s"${indent}InlinedFormalParameter(" +
+        s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
+        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+    case missing@_ => sys.error(s"${missing.getClass} does not have a case in formatCConcept yet.")
   }
 
   /**
@@ -113,5 +139,19 @@ object DwarfLogging {
 
     case atomicType(inner) =>
       s"${indent}atomicType(\n${formatCType(inner, indent + "  ")}\n$indent)"
+
+    case subroutineType(returnType, paramTypes) =>
+      val paramsStr = paramTypes.map(formatCType(_, indent + "  ")).mkString(",\n")
+      s"${indent}subroutineType(\n$indent  returnType=\n${formatCType(returnType, indent + "    ")},\n${indent}  paramTypes=[\n$paramsStr\n$indent  ]\n$indent)"
+
+    case voidType() =>
+      s"${indent}voidType"
+
+    case unknownType() =>
+      s"${indent}unknownType"
+
+    case td: typeDeclaration =>
+      s"${indent}typeDeclaration(die at 0x${td.die.getOffset.toHexString})"
+
   }
 }

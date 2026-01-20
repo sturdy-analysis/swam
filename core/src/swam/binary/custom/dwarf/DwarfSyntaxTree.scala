@@ -4,16 +4,16 @@ import scala.jdk.CollectionConverters._
 import scala.jdk.OptionConverters.RichOptional
 import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfEncoding, DwarfTag}
 
-class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Subprogram], val addressSize: Int) {
+class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[FunctionConcept], val addressSize: Int) {
   def getGlobal(name: String): Option[GlobalVariable] = {
     globals.find(globalVariable => globalVariable.name == name)
   }
-  def parseLocationExpr(location: DWARFLocationExpression): OperationExpr = {
+  def parseLocationExpr(location: DWARFLocationExpression): DwarfOperationExpr = {
     LocationExpressionParser.parseLocationExpression(location, addressSize)
   }
   def getTypeSize(cType: CType): Int = cType match {
     case unknownType() => sys.error("unknownType has no size.")
-    case voidType() => sys.error("voidType has no size.")
+    case voidType() => sys.error("voidType has no size.") //there are no variables of type void.. only void* exists..? right?
     case subroutineType(returnType, paramTypes) => sys.error("subroutine type has no size and should only exist in combination with a pointer type")
     case typeDeclaration(die) => sys.error("cannot get size of declared type of unknown size")
     case baseType(name, bytesize, encoding) => bytesize
@@ -36,49 +36,77 @@ class DwarfTreeBuilder {
   private var dieCache: Map[Long, CConcept] = Map()
 
   def makeAST(DWARFUnit: DWARFUnit): DwarfSyntaxTree = {
-    var globals: Seq[GlobalVariable] = Nil
-    var functions: Seq[Subprogram] = Nil
     val addressSize = DWARFUnit.getUnitDIE.getAddrSize
+
+    var globals: Seq[GlobalVariable] = Nil
+    var functions: Seq[FunctionConcept] = Nil
+
     DWARFUnit.getUnitDIE.children().forEach { die =>
+      val offset = die.getOffset
+
       die.getTag match {
         case DwarfTag.variable =>
+          val variableName = die.getNameAttr.toScala.getOrElse(s"<unknown variable name at 0x${offset.toHexString}>")
           if (die.getLocationAttr.size() == 1) {
             globals = globals.appended(
               GlobalVariable(
-                die.getNameAttr.orElseGet(() => s"s<unknown variable name at 0x${die.getOffset.toHexString}>"),
+                die.getNameAttr.toScala.getOrElse(variableName),
                 makeTypeGraph(die.getTypeAttr.get()),
                 die.getLocationAttr.get(0)
               )
             )
-            println(s"location of global variable '${die.getNameAttr.orElseGet(() => "<unknown variable name>")}': ${LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
-          } else
-            println(s"ignoring global variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
-
+            //println(s"location of global variable '$variableName': ${LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
+          } else {
+            //println(s"ignoring global variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
+          }
         case DwarfTag.subprogram =>
           die.getAbstractOrigin.toScala match {
             case Some(originDie) =>
-              //TODO: store information of these types of subprogram dies...
-              println("ignoring subprogram at: " + die.getOffset + " because it has abstract origin attribute")
+              val originSubprogram = getCachedOrMakeSubprogramSignature(originDie)
+              functions = functions.appended(
+                SubprogramInstance(
+                  originSubprogram,
+                  die.children()
+                    .asScala
+                    .toList
+                    .filter(die => die.hasTag(DwarfTag.formal_parameter))
+                    .map { parameterDie =>
+                      val locations = parameterDie.getLocationAttr.asScala.toList
+                      //nevermind optimized away variables can have 0 known locations...
+                      //assert(locs.nonEmpty, s"FormalParameterInstance at 0x${parameterDie.getOffset.toHexString} should always have at least one known location.")
+                      FormalParameterInstance(
+                        getCachedOrMakeFormalParameterSignature(parameterDie
+                          .getAbstractOrigin
+                          .toScala
+                          .getOrElse(
+                            sys.error("Expected parameter child die of subprogram with abstract origin to also have an" +
+                                      "abstract origin but abstract origin could not be found.")
+                          ),
+                        ),
+                        locations
+                      )
+                    },
+                  Seq() //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
+                )
+              )
             case None =>
-              if (die.getNameAttr.isEmpty) println("function without name at: 0x" + die.getOffset.toHexString)
-              val funName = die.getNameAttr.orElseGet(() => s"<unknown function name at 0x${die.getOffset.toHexString}>")
+              val funName = die.getNameAttr.toScala.getOrElse(s"<unknown function name at 0x${offset.toHexString}>")
               functions = functions.appended(
                 Subprogram(
                   funName,
-                  makeTypeGraph(die.getTypeAttr.orElseGet(sys.error(s"Subprogram $funName at 0x${die.getOffset.toHexString} does not have a return type."))),
+                  getSubprogramReturnType(die),
                   die
                     .children().asScala.toList
                     .filter(die => die.hasTag(DwarfTag.formal_parameter))
                     .map { parameterDie =>
                       //if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
                       FormalParameter(
-                        parameterDie.getNameAttr.orElseGet(() => "<unknown parameter name>"),
+                        parameterDie.getNameAttr.orElseGet(() => s"<unknown parameter name at 0x${parameterDie.getOffset.toHexString}>"),
                         makeTypeGraph(parameterDie.getTypeAttr.get()),
                         parameterDie.getLocationAttr.asScala.toList
                       )
                     },
-                  Seq(), //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
-                  //TODO: handle inlined functions properly
+                  Seq() //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
                 )
               )
           }
@@ -94,7 +122,7 @@ class DwarfTreeBuilder {
    * @return CType "Graph" which contains all information in an easier to work with Format
    */
   private def makeTypeGraph(die: DWARFDie): CType = {
-    assert(die.getTag.isTypeTag)
+    assert(die.getTag.isTypeTag, s"die at 0x${die.getOffset.toHexString} is not a describing a type")
 
     val offset = die.getOffset
     //println("Die: " + die.getTag + " at: 0x" + offset.toHexString)
@@ -104,7 +132,7 @@ class DwarfTreeBuilder {
         case _ => sys.error("expecting only DIEs containing type information in makeTypeGraph but got a die with" + die.getTag + "and offset: 0x" + offset.toHexString)
       }
       case None =>
-        if (die.getDeclaration) {
+        if (die.getDeclaration) { //check if type is a forward declaration.
           val typeDecl = typeDeclaration(die)
           dieCache = dieCache.updated(offset, typeDecl)
 
@@ -132,7 +160,7 @@ class DwarfTreeBuilder {
                   makeTypeGraph(head.getTypeAttr.get()),
                   Option(head.getCountAttr.get().toInt)
                 )
-              case head :: tail => sys.error("multi-dimensional arrays are not supported yet")
+              case subrangeDies@(head :: tail) => sys.error("multi-dimensional arrays are not supported yet")
               case Nil => sys.error("array_type without subrange_type")
             }
           case DwarfTag.structure_type =>
@@ -194,6 +222,58 @@ class DwarfTreeBuilder {
         }
         dieCache = dieCache.updated(offset, cType)
         cType
+    }
+  }
+
+  private def getSubprogramReturnType(die: DWARFDie): CType = {
+    die.getTypeAttr.toScala match {
+      case Some(typeDie) => makeTypeGraph(typeDie)
+      //subprograms without a DW_AT_type field should always be treated as a void function ie no return value
+      case None => voidType()
+    }
+  }
+
+  private def getSubprogramName(die: DWARFDie): String = {
+    die.getNameAttr.toScala.getOrElse(s"<unknown function name at 0x${die.getOffset.toHexString}>")
+  }
+  private def getParameterName(die: DWARFDie): String = {
+    die.getNameAttr.orElseGet(() => s"<unknown parameter name at 0x${die.getOffset.toHexString}>")
+  }
+  private def getCachedOrMakeFormalParameterSignature(parameterDie: DWARFDie): FormalParameterSignature = {
+    dieCache.get(parameterDie.getOffset) match {
+      case Some(cached) => cached match {
+        case fps@FormalParameterSignature(_, _) => fps
+        case _ => sys.error("")
+      }
+      case None =>
+        val fps = FormalParameterSignature(
+          getParameterName(parameterDie),
+          makeTypeGraph(parameterDie
+            .getTypeAttr
+            .toScala
+            .getOrElse(sys.error(s"FormalParameter at 0x${parameterDie.getOffset.toHexString} in SubprogramSignature did not have DW_AT_type available"))))
+        dieCache = dieCache.updated(parameterDie.getOffset, fps)
+        fps
+    }
+  }
+  private def getCachedOrMakeSubprogramSignature(subprogramDie: DWARFDie): SubprogramSignature = {
+    dieCache.get(subprogramDie.getOffset) match {
+      case Some(cached) => cached match {
+        case ss@SubprogramSignature(_, _, _) => ss
+        case anything@_ => sys.error(s"expected to find a SubprogramSignature but got $anything instead.")
+      }
+      case None =>
+        val ss = SubprogramSignature(
+          getSubprogramName(subprogramDie),
+          getSubprogramReturnType(subprogramDie),
+          subprogramDie.children()
+            .asScala
+            .toList
+            .filter(die => die.hasTag(DwarfTag.formal_parameter))
+            .map(getCachedOrMakeFormalParameterSignature)
+        )
+        dieCache = dieCache.updated(subprogramDie.getOffset, ss)
+        ss
     }
   }
 }

@@ -11,7 +11,7 @@ extern "C" {
         if (cppHandle == 0) return; //do not free if cppHandle is a nullptr
 
         const auto wrapper = reinterpret_cast<DWARFContextHandle *>(cppHandle);
-        std::cout << "Destroying DWARFContextHandle at: " << cppHandle << std::endl;
+        //std::cout << "Destroying DWARFContextHandle at: " << cppHandle << std::endl;
         delete wrapper;
     }
 
@@ -39,7 +39,7 @@ extern "C" {
 
         // DWARFContext
         wrapper->context = llvm::DWARFContext::create(*wrapper->object);
-        std::cout << "Created DWARFContextHandle at: " << wrapper.get() << std::endl;
+        //std::cout << "Created DWARFContextHandle at: " << wrapper.get() << std::endl;
         wrapper->context->compile_units();
         return reinterpret_cast<jlong>(wrapper.release());
     }

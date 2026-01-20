@@ -120,6 +120,7 @@ public class DWARFDie implements AutoCloseable {
      */
     public Optional<DWARFDie> getTypeAttr() {
         long handle = getAttrAsDWARFDieHandle(DwarfAttr.type.getValue());
+        //System.out.println("trying to read DW_AT_type for die at: 0x" + Long.toHexString(this.getOffset()) + " with result " + handle);
         if (handle == 0) return Optional.empty();
         return Optional.of(new DWARFDie(handle, this.owner));
     }
@@ -182,6 +183,7 @@ public class DWARFDie implements AutoCloseable {
      */
     public Optional<DWARFDie> getAbstractOrigin() {
         long handle = getAttrAsDWARFDieHandle(DwarfAttr.abstract_origin.getValue());
+        //System.out.println("trying to read DW_AT_abstract_origin for die at: 0x" + Long.toHexString(this.getOffset()) + " with result " + handle);
         if (handle == 0) return Optional.empty();
         return Optional.of(new DWARFDie(handle, this.owner));
     }

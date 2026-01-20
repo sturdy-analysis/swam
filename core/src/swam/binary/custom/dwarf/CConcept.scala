@@ -1,7 +1,7 @@
 package swam.binary.custom.dwarf
 
 //import swam.binary.custom.dwarf.CType
-import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
+import swam.binary.custom.dwarf.llvm.{DWARFAddressRange, DWARFLocationExpression}
 
 //TODO: support inlined functions properly
 abstract class CConcept
@@ -12,16 +12,35 @@ case class Variable(name: String, varType: CType, location: List[DWARFLocationEx
 case class VariableOrigin(name: String, varType: CType) extends VariableConcept
 case class VariableInlined(origin: VariableOrigin, location: List[DWARFLocationExpression]) extends VariableConcept
 
+/** captures the concept of things that resemble a parameter (usually of a function) */
 abstract class ParameterConcept extends CConcept
+
+/** normal parameter for normal subprograms */
 case class FormalParameter(name: String, paramType: CType, location: List[DWARFLocationExpression]) extends ParameterConcept
-case class FormalParameterOrigin(name: String, paramType: CType) extends ParameterConcept
-case class FormalParameterInlined(origin: FormalParameterOrigin, location: List[DWARFLocationExpression]) extends ParameterConcept
+
+/** parameter for when only the signature of the function is described */
+case class FormalParameterSignature(name: String, paramType: CType) extends ParameterConcept
+case class FormalParameterInstance(origin: FormalParameterSignature, location: List[DWARFLocationExpression]) extends ParameterConcept
+
+case class InlinedFormalParameter(origin: FormalParameterSignature, location: List[DWARFLocationExpression]) extends ParameterConcept
 
 
+/** captures the concept of things that resembler a function */
 abstract class FunctionConcept extends CConcept
-case class Subprogram(name: String, returnType: CType, parameters: Seq[FormalParameter], body: Seq[CConcept]) extends FunctionConcept
-//SubprogramSignature only represents the signature
-case class SubprogramSignature() extends FunctionConcept
 
-case class AbstractSubprogram(origin: Subprogram) extends FunctionConcept
-case class InlinedSubroutine(name: String, parameters: Seq[FormalParameterInlined], body: Seq[CConcept]) extends FunctionConcept
+/** normal (non-inlined) Subprograms */
+case class Subprogram(name: String, returnType: CType, parameters: Seq[FormalParameter], body: Seq[CConcept]) extends FunctionConcept
+
+/** SubprogramSignature only represents the signature usually for inlined functions */
+case class SubprogramSignature(name: String, returnType: CType, parameters: Seq[FormalParameterSignature]) extends FunctionConcept
+
+/** Inlined Subprograms that are exported from the wasm module also get put in the binary once as a normal callable function */
+case class SubprogramInstance(origin: SubprogramSignature, /*range: DWARFAddressRange, frame_base: DwarfOperationExpr,*/ parameters: Seq[FormalParameterInstance], body: Seq[CConcept]) extends FunctionConcept
+
+/** This describes an actual inlined function that is inlined in some other function */
+case class InlinedSubroutine(name: String, parameters: Seq[InlinedFormalParameter], body: Seq[CConcept]) extends FunctionConcept
+
+
+case class GNU_call_site(callTo: FunctionConcept, location: DWARFLocationExpression) extends CConcept
+case class LexicalBlock(ranges: Seq[DWARFAddressRange], body: Seq[CConcept]) extends CConcept
+//.. add more die types as needed

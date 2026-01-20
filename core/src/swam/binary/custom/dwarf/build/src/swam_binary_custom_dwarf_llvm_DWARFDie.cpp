@@ -1,4 +1,5 @@
 #include <iostream>
+#include <llvm/DebugInfo/DWARF/DWARFContext.h>
 #include <llvm/DebugInfo/DWARF/DWARFUnit.h>
 
 #include "JNIHelpers.h"
@@ -50,15 +51,6 @@ extern "C" {
 
     JNIEXPORT void JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_devTest(JNIEnv *env, jobject obj) {
         const auto die = getDie(env, obj);
-        llvm::DWARFLocationExpression locExpr;
-        auto LocationVectorOrErr = die.getLocations(llvm::dwarf::DW_AT_location);
-        if (!LocationVectorOrErr) return;
-
-        for (const auto& loc : LocationVectorOrErr.get()) {
-            printDwarfLocExpr(loc, die.getDwarfUnit()->getAddressByteSize());
-        }
-        //
-        //die.getParent();
     }
     JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getLocations(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);

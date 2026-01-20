@@ -3,12 +3,12 @@ package swam.binary.custom.dwarf
 import scala.jdk.CollectionConverters._
 import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
 
-abstract class OperationExpr
+abstract class DwarfOperationExpr
 
-case class /*opcode: 0x03*/ DW_OP_addr(addr: Int) extends OperationExpr
+case class /*opcode: 0x03*/ DW_OP_addr(addr: Int) extends DwarfOperationExpr
 
 object LocationExpressionParser {
-  def parseLocationExpression(locExpr: DWARFLocationExpression, addressSize: Int): OperationExpr = {
+  def parseLocationExpression(locExpr: DWARFLocationExpression, addressSize: Int): DwarfOperationExpr = {
     if (!addressSize.equals(4)) sys.error("only parsing for LocationExpressions for the Target WASM32 are supported.")
     //ASSUMES 32BIT/4BYTE ADDRESSES
 
