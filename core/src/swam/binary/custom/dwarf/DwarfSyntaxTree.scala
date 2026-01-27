@@ -4,13 +4,38 @@ import scala.jdk.CollectionConverters._
 import scala.jdk.OptionConverters.RichOptional
 import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfEncoding, DwarfTag}
 
+/**
+ * represents a fully parsed dwarf context.
+ * @param globals contains all GlobalVariables that exist. Can be used to get their location and type
+ * @param functions contains all Functions that exist. Can be used to get the return type, parameters' types and some
+ *                  information about the body of the function: loops, lexical blocks, variables, etc..
+ * @param addressSize the size of a pointer. This is needed since the expected input length of some dwarf expressions
+ *                    depends on the size of an address.
+ */
 class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[FunctionConcept], val addressSize: Int) {
+  /**
+   * returns a [[GlobalVariable]] object iff the [[DwarfSyntaxTree]] contains a variable with a matching name
+   * @param name of the variable to be returned
+   * @return [[GlobalVariable]] Object containing the [[DWARFLocationExpression]] and [[CType]] of the variable
+   */
   def getGlobal(name: String): Option[GlobalVariable] = {
     globals.find(globalVariable => globalVariable.name == name)
   }
+
+  /**
+   * parses the given [[DWARFLocationExpression]]
+   * @param location [[DWARFLocationExpression]] to be parsed
+   * @return [[DWARFLocationExpression]] parsed according to the stored [[addressSize]]
+   */
   def parseLocationExpr(location: DWARFLocationExpression): DwarfOperationExpr = {
     LocationExpressionParser.parseLocationExpression(location, addressSize)
   }
+
+  /**
+   * returns the size of the [[CType]] in Bytes
+   * @param cType [[CType]] of which the size has to be computed
+   * @return size of the [[CType]] in bytes
+   */
   def getTypeSize(cType: CType): Int = cType match {
     case unknownType() => sys.error("unknownType has no size.")
     case voidType() => sys.error("voidType has no size.") //there are no variables of type void.. only void* exists..? right?
@@ -31,6 +56,11 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
   }
 }
 
+/**
+ * creates a [[DwarfSyntaxTree]] Object from the lower level DwarfDie API. Does some memory optimization to only store
+ * an object representing a dwarfdie once. eg: two variables have the same type then the type object would normally be
+ * created twice. Instead, a [[dieCache]] is used to check if the [[CConcept]] object already has been created before
+ */
 class DwarfTreeBuilder {
   //needed because of cyclical types (e.g. a struct containing a pointer to a struct of the same type)
   private var dieCache: Map[Long, CConcept] = Map()
@@ -57,7 +87,7 @@ class DwarfTreeBuilder {
             )
             //println(s"location of global variable '$variableName': ${LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
           } else {
-            //println(s"ignoring global variable ${die.getNameAttr.orElseGet(() => "<unknown variable name>")} with ${die.getLocationAttr.size()} known locations")
+            println(s"ignoring global variable $variableName with ${die.getLocationAttr.size()} known locations")
           }
         case DwarfTag.subprogram =>
           die.getAbstractOrigin.toScala match {
@@ -90,6 +120,8 @@ class DwarfTreeBuilder {
                 )
               )
             case None =>
+              //assumes that function names are unique and if no abstract origin is involved (this case) the definition
+              //for the function only appears once
               val funName = die.getNameAttr.toScala.getOrElse(s"<unknown function name at 0x${offset.toHexString}>")
               functions = functions.appended(
                 Subprogram(
@@ -106,11 +138,14 @@ class DwarfTreeBuilder {
                         parameterDie.getLocationAttr.asScala.toList
                       )
                     },
-                  Seq() //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
+                  die
+                    .children().asScala.toList
+                    .filter(die => !die.hasTag(DwarfTag.formal_parameter))
+                    .map(getCachedOrMakeFunctionBodyPart)
                 )
               )
           }
-        case tag@_ => //println("ignoring Die with tag: " + tag)
+        case tag@_ => println("ignoring Die with tag: " + tag)
       }
     }
     new DwarfSyntaxTree(globals, functions, addressSize)
@@ -234,10 +269,28 @@ class DwarfTreeBuilder {
   }
 
   private def getSubprogramName(die: DWARFDie): String = {
+    assert(die.hasTag(DwarfTag.subprogram), s"expected die with subprogram tag but got ${die.getTag} instead.")
     die.getNameAttr.toScala.getOrElse(s"<unknown function name at 0x${die.getOffset.toHexString}>")
   }
+  /**
+   * Gets the name attribute of the parameter die or a readable unique name using the offset of the die as a guarantee
+   * for its uniqueness
+   * @param die with a [[DwarfTag.formal_parameter]] where the name needs to be extracted
+   * @return throws an error if this is called on a die that is not a formal_parameter
+   */
   private def getParameterName(die: DWARFDie): String = {
-    die.getNameAttr.orElseGet(() => s"<unknown parameter name at 0x${die.getOffset.toHexString}>")
+    assert(die.hasTag(DwarfTag.formal_parameter), s"expected die with formal_parameter tag but got ${die.getTag} instead.")
+    die.getNameAttr.toScala.getOrElse(s"<unknown parameter name at 0x${die.getOffset.toHexString}>")
+  }
+
+  /**
+   *
+   * @param die with a [[DwarfTag.variable]] where the name needs to be extracted
+   * @return throws an error
+   */
+  private def getVariableName(die: DWARFDie): String = {
+    assert(die.hasTag(DwarfTag.variable), s"expected die with variable tag but got ${die.getTag} instead.")
+    die.getNameAttr.toScala.getOrElse(s"unknown variable name at 0x${die.getOffset.toHexString}")
   }
   private def getCachedOrMakeFormalParameterSignature(parameterDie: DWARFDie): FormalParameterSignature = {
     dieCache.get(parameterDie.getOffset) match {
@@ -274,6 +327,24 @@ class DwarfTreeBuilder {
         )
         dieCache = dieCache.updated(subprogramDie.getOffset, ss)
         ss
+    }
+  }
+  private def getCachedOrMakeFunctionBodyPart(subprogramBodyChild: DWARFDie): CConcept = {
+    dieCache.get(subprogramBodyChild.getOffset) match {
+      case Some(cached) => cached
+      case None => subprogramBodyChild.getTag match {
+        case DwarfTag.variable => Variable(
+          getVariableName(subprogramBodyChild),
+          makeTypeGraph(subprogramBodyChild.getTypeAttr.toScala.getOrElse(sys.error(s"variable die at 0x${subprogramBodyChild.getOffset.toHexString} without a type"))),
+          subprogramBodyChild.getLocationAttr.asScala.toList
+        )
+        case DwarfTag.lexical_block => 
+          LexicalBlock(
+            subprogramBodyChild.getLowHighPC.toScala.getOrElse(sys.error(s"Lexical block at 0x${subprogramBodyChild.getOffset.toHexString} did not have lowhighPC attribute pair")),
+            subprogramBodyChild.children().asScala.toList.map(getCachedOrMakeFunctionBodyPart)
+          )
+        case tag@_ => UnsupportedCConcept(tag.name())
+      }
     }
   }
 }

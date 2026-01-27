@@ -10,6 +10,35 @@ llvm::DWARFDie getDie(JNIEnv *env, jobject DWARFDieobj) {
     const auto handle = std::bit_cast<DWARFDieHandle*>(getjlongFromHandleField(env, DWARFDieobj, FIELDNAME));
     return handle->die;
 }
+bool AttributeShouldContainAddressValue(llvm::dwarf::Attribute attr) {
+    using namespace llvm::dwarf;
+    switch (attr) {
+        case DW_AT_low_pc:
+        case DW_AT_entry_pc:
+            return true;
+        default:
+            return false;
+    }
+}
+
+jobject getAttrAsLongFromAddressValue(const llvm::DWARFDie die, llvm::dwarf::Attribute attr, JNIEnv *env) {
+    std::cout << "gettingAttrAsLongFromAddressValue" << std::endl;
+    const auto foundAttr = die.find(attr);
+    if (!foundAttr.has_value()) {
+        return nullptr;
+    }
+    const auto &A = foundAttr.value();
+
+    if (const auto addr = A.getAsAddress()) {
+        return longToLongObject(env, toJLong(*addr));
+    }
+
+    throwJavaRuntimeException(env,
+        ("Attribute is not an address form: " +
+         std::string(llvm::dwarf::AttributeString(attr))).c_str());
+    return nullptr;
+}
+
 extern "C" {
     JNIEXPORT void JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_destroy(JNIEnv *, jclass, const jlong handle) {
         if (handle == 0) return; //do not free if cppHandle is a nullptr
@@ -139,6 +168,11 @@ extern "C" {
     JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAsLong(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);
         const auto attr = intToAttribute(attrVal);
+
+        if (AttributeShouldContainAddressValue(attr)) { //redirect to correct function and return without extracting as unsignedconstant
+            return getAttrAsLongFromAddressValue(die, attr, env);
+        }
+
         const auto foundAttr = die.find(attr);
 
         //if attribute does not exist
@@ -149,7 +183,7 @@ extern "C" {
 
         const auto unsignedConst = foundAttr.value().getAsUnsignedConstant();
         if (!unsignedConst) {
-            throwJavaRuntimeException(env, "UnsignedConstant could not be extracted.");
+            //throwJavaRuntimeException(env, "UnsignedConstant could not be extracted.");
             return nullptr;
         }
         if (attr == llvm::dwarf::Attribute::DW_AT_encoding) {

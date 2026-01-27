@@ -42,5 +42,8 @@ case class InlinedSubroutine(name: String, parameters: Seq[InlinedFormalParamete
 
 
 case class GNU_call_site(callTo: FunctionConcept, location: DWARFLocationExpression) extends CConcept
-case class LexicalBlock(ranges: Seq[DWARFAddressRange], body: Seq[CConcept]) extends CConcept
+case class LexicalBlock(range: DWARFAddressRange, body: Seq[CConcept]) extends CConcept
+
+
+case class UnsupportedCConcept(msg: String) extends CConcept
 //.. add more die types as needed

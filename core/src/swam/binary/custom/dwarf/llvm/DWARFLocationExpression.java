@@ -9,7 +9,6 @@ public final class DWARFLocationExpression {
     public DWARFLocationExpression(byte[] expression, DWARFAddressRange pcRange) {
         this.expression = expression;
         this.pcRange = pcRange;
-        //System.out.println(this);
     }
 
     public byte[] getExpression() { return expression; }

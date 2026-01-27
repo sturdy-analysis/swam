@@ -157,7 +157,7 @@ public class DWARFDie implements AutoCloseable {
      * missing the list will be empty.
      */
     public List<DWARFLocationExpression> getLocationAttr() {
-        return getLocations(DwarfAttr.location.getValue()); /* can return an empty list */
+        return getLocations(DwarfAttr.location.getValue()); /* can return an empty list. this usually indicates a variable that has been optimized away */
     }
 
     /**
@@ -194,5 +194,20 @@ public class DWARFDie implements AutoCloseable {
      */
     public boolean getDeclaration() {
         return getAttrAsBoolean(DwarfAttr.declaration.getValue());
+    }
+
+    public Optional<DWARFAddressRange> getLowHighPC() {
+        Long lowPC = getAttrAsLong(DwarfAttr.low_pc.getValue());
+        Long highPC = getAttrAsLong(DwarfAttr.high_pc.getValue());
+
+        if (lowPC == null || highPC == null) {
+            if (lowPC != null || highPC != null) {
+                System.out.println(lowPC);
+                System.out.println(highPC);
+                throw new RuntimeException("getLexicalBlockLowPC was able to get low or high pc but not the other one. (die at offset: 0x" + Long.toHexString(this.getOffset()) + ")");
+            }
+            return Optional.empty();
+        }
+        return Optional.of(new DWARFAddressRange(lowPC, highPC));
     }
 }

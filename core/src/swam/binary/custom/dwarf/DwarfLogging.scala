@@ -59,7 +59,11 @@ object DwarfLogging {
 
     case Subprogram(name, returnType, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
-      val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      val bodyStr = if (body.isEmpty) {
+        s"$indent    <no body entries found>"
+      } else {
+        body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      }
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
         s"\n$indent  returnType=$returnType," +
@@ -68,7 +72,11 @@ object DwarfLogging {
 
     case InlinedSubroutine(name, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "  ")).mkString("\n")
-      val bodyStr = body.map(b => formatCConcept(b, indent + "  ")).mkString("\n")
+      val bodyStr = if (body.isEmpty) {
+        s"<no body entries found>"
+      } else {
+        body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      }
       s"${indent}InlinedSubroutine(" +
         s"\n$indent  name=$name," +
         s"\n$indent  parameters=\n$paramsStr," +
@@ -83,7 +91,11 @@ object DwarfLogging {
 
     case SubprogramInstance(origin, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
-      val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      val bodyStr = if (body.isEmpty) {
+        s"<no body entries found>"
+      } else {
+        body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      }
       s"${indent}SubprogramInstance(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  parameters=\n$paramsStr," +
@@ -98,6 +110,17 @@ object DwarfLogging {
       s"${indent}InlinedFormalParameter(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+
+    case LexicalBlock(range, body) =>
+      val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
+      s"${indent}LexicalBlock(" +
+        s"\n$indent  range=${range.toString}" +
+        s"\n$indent  body=\n$bodyStr)"
+
+
+    case UnsupportedCConcept(msg) =>
+      s"${indent}UnsupportedConcept($msg)"
+
     case missing@_ => sys.error(s"${missing.getClass} does not have a case in formatCConcept yet.")
   }
 
