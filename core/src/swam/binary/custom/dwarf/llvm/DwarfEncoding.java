@@ -40,7 +40,7 @@ public enum DwarfEncoding {
         }
         //I know this a weird approach code but llvm does not list the enum, but I don't want to deal with just using
         // integers instead of more readable enum names.
-        throw new RuntimeException("Encountered an unknown DwarfTag. Perhaps update '/src/main/java/DwarfTag.java' to" +
+        throw new RuntimeException("Encountered an unknown DwarfEncoding. Perhaps update 'DwarfEncoding.java' to" +
                 "contain all tag values, that dwarf can produce. llvm_DWARFContext.cpp contains the printAllTags" +
                 "function which can be used to output a copy-pastable list into the DwarfTag.java enum.");
     }

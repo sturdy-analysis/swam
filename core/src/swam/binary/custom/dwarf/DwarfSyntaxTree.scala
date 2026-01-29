@@ -178,9 +178,9 @@ class DwarfTreeBuilder {
         val cType = die.getTag match {
           case DwarfTag.base_type =>
             baseType(
-              die.getNameAttr.get(),
-              die.getByteSizeAttr.get().toInt,
-              DwarfEncoding.fromValue(die.getEncodingAttr.get().toInt)
+              die.getNameAttr.toScala.getOrElse(sys.error(s"base type at 0x${offset.toHexString} has no name")),
+              die.getByteSizeAttr.toScala.getOrElse(sys.error(s"base type at 0x${offset.toHexString} has no byte size")).toInt,
+              die.getEncodingAttr.toScala.getOrElse(sys.error(s"base type at 0x${offset.toHexString} has no encoding"))
             )
           case DwarfTag.typedef =>
             typeDef(

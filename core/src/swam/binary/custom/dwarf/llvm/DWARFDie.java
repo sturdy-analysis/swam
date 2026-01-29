@@ -73,6 +73,12 @@ public class DWARFDie implements AutoCloseable {
      * @return true if flag is set; false if flag is not set
      */
     private native boolean getAttrAsBoolean(int dwarfFlagAttr);
+
+    /**
+     * @param dwarfAttr to be extracted
+     * @return null if attribute does not exist, or a long representing an entry of the DwarfForm enum
+     */
+    private native Long getAttrForm(int dwarfAttr);
     /**
      * @return the offset of this DWARFDie with respect to the DWARFUnit it is contained in
      */
@@ -124,9 +130,10 @@ public class DWARFDie implements AutoCloseable {
         if (handle == 0) return Optional.empty();
         return Optional.of(new DWARFDie(handle, this.owner));
     }
-    public Optional<Long> getEncodingAttr() {
+    public Optional<DwarfEncoding> getEncodingAttr() {
         Long attrVal = getAttrAsLong(DwarfAttr.encoding.getValue());
-        return Optional.ofNullable(attrVal);
+        if (attrVal == null) return Optional.empty();
+        return Optional.of(DwarfEncoding.fromValue(Math.toIntExact(attrVal)));
     }
     /**
      * tries to get the DW_AT_byte_size attribute.
@@ -198,16 +205,43 @@ public class DWARFDie implements AutoCloseable {
 
     public Optional<DWARFAddressRange> getLowHighPC() {
         Long lowPC = getAttrAsLong(DwarfAttr.low_pc.getValue());
-        Long highPC = getAttrAsLong(DwarfAttr.high_pc.getValue());
+        Long highRaw = getAttrAsLong(DwarfAttr.high_pc.getValue());
 
-        if (lowPC == null || highPC == null) {
-            if (lowPC != null || highPC != null) {
-                System.out.println(lowPC);
-                System.out.println(highPC);
-                throw new RuntimeException("getLexicalBlockLowPC was able to get low or high pc but not the other one. (die at offset: 0x" + Long.toHexString(this.getOffset()) + ")");
+        if (lowPC == null || highRaw == null) {
+            if (lowPC != null || highRaw != null) {
+                System.out.println("lowPC=" + lowPC);
+                System.out.println("highPC (relative to lowPC OR absolute)=" + highRaw);
+                throw new RuntimeException(
+                        "getLowHighPC: only one of low_pc or high_pc present. DIE offset: 0x"
+                                + Long.toHexString(this.getOffset()));
             }
             return Optional.empty();
         }
+        Optional<DwarfForm> highFormOpt = getFormForAttr(DwarfAttr.high_pc);
+        if (highFormOpt.isEmpty()) {
+            throw new RuntimeException(
+                    "getLowHighPC: high_pc form is missing. DIE offset: 0x"
+                            + Long.toHexString(this.getOffset()));
+        }
+        long highPC;
+        DwarfForm highForm = highFormOpt.get();
+        if (highForm.isAddressForm()) {
+            highPC = highRaw;
+        } else if (highForm.isConstantForm()) {
+            highPC = lowPC + highRaw;
+        } else {
+            throw new IllegalStateException(
+                    "Unsupported DW_AT_high_pc form: " + highForm + " (DIE offset 0x"
+                            + Long.toHexString(this.getOffset()) + ")");
+        }
+
+
         return Optional.of(new DWARFAddressRange(lowPC, highPC));
+    }
+    public Optional<DwarfForm> getFormForAttr(DwarfAttr attr) {
+        Long form = getAttrForm(attr.getValue());
+        if (form == null) return Optional.empty();
+        //since form contains an uint16_t (llvm form type) the toIntExact will never throw an exception
+        return Optional.of(DwarfForm.fromValue(Math.toIntExact(form)));
     }
 }

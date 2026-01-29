@@ -89,6 +89,14 @@ JNIEXPORT jboolean JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrAs
 
 /*
  * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
+ * Method:    getAttrForm
+ * Signature: (I)Ljava/lang/Long;
+ */
+JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrForm
+  (JNIEnv *, jobject, jint);
+
+/*
+ * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
  * Method:    getOffset
  * Signature: ()J
  */

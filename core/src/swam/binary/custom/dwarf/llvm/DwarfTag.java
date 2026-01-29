@@ -167,7 +167,7 @@ public enum DwarfTag {
         // I know this a weird approach code but llvm does not list the enum and I don't want to deal with just using
         // integers instead of more readable enum names.
         // llvm generates enums using a def file
-        throw new RuntimeException("Encountered an unknown DwarfTag. Perhaps update '/src/main/java/DwarfTag.java' to" +
+        throw new RuntimeException("Encountered an unknown DwarfTag. Perhaps update 'DwarfTag.java' to" +
                 "contain all tag values, that dwarf can produce. llvm_DWARFContext.cpp contains the printAllTags" +
                 "function which can be used to output a copy-pastable list into the DwarfTag.java enum.");
     }

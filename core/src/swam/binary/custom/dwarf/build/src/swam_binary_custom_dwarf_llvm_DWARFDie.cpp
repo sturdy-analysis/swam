@@ -219,4 +219,13 @@ extern "C" {
         }
         return false;
     }
+    JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrForm(JNIEnv *env, jobject obj, jint attrVal) {
+        const auto die = getDie(env, obj);
+        const auto attr = intToAttribute(attrVal);
+        auto formValue = die.find(attr);
+
+        if (!formValue.has_value()) return nullptr;
+
+        return longToLongObject(env, toJLong(formValue->getForm()));
+    }
 } /* extern "C" */

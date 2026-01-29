@@ -124,6 +124,17 @@ void printAllAttributes() {
     #undef HANDLE_DW_AT
 }
 
+void printAllForms() {
+#define HANDLE_DW_FORM(ID, NAME, VERSION, VENDOR) \
+std::cout << #NAME << "(0x" << std::hex << ID << std::dec << "),\n";
+#include "llvm/BinaryFormat/Dwarf.def"
+#undef HANDLE_DW_FORM
+
+    // Optional user-defined ranges
+    std::cout << "DW_FORM_lo_user(0x1f00),\n";
+    std::cout << "DW_FORM_hi_user(0xffff),\n";
+}
+
 void printDwarfLocExpr(const llvm::DWARFLocationExpression &expr, const size_t addr_size) {
     std::cout << "addr_size: " << addr_size << std::endl;
     const auto &data = expr.Expr;

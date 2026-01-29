@@ -58,6 +58,7 @@ jobject longToLongObject(JNIEnv *env, jlong value);
 void printAllTags();
 void printAllAttributes();
 void printAllEncodings();
+void printAllForms();
 /**
  * helper function to be able to print out DWARFLocationExpressions
  * @param expr to be printed
