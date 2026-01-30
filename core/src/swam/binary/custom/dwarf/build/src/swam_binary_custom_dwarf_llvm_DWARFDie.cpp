@@ -22,7 +22,7 @@ bool AttributeShouldContainAddressValue(llvm::dwarf::Attribute attr) {
 }
 
 jobject getAttrAsLongFromAddressValue(const llvm::DWARFDie die, llvm::dwarf::Attribute attr, JNIEnv *env) {
-    std::cout << "gettingAttrAsLongFromAddressValue" << std::endl;
+    //std::cout << "gettingAttrAsLongFromAddressValue" << std::endl;
     const auto foundAttr = die.find(attr);
     if (!foundAttr.has_value()) {
         return nullptr;

@@ -44,10 +44,12 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
     case typeDeclaration(die) => sys.error("cannot get size of declared type of unknown size")
     case baseType(name, bytesize, encoding) => bytesize
     case typeDef(aliasName, type_) => getTypeSize(type_)
-    case arrayType(elemType, subrangeTypeRef, subrangeVal) => subrangeVal match {
-      case Some(numElements) => getTypeSize(elemType) * numElements
-      case None => sys.error("array of non-constant size has unknown size.")
-    }
+    case arrayType(elemType, dimensions) =>
+      val elemSize = getTypeSize(elemType)
+      val totalElements: Int = dimensions.map { case (_, countOpt) =>
+        countOpt.getOrElse(sys.error("Cannot get size of array: one of the dimensions has unknown size"))
+      }.product
+      elemSize * totalElements
     case structureType(name, byteSize, members) => byteSize
     case enumType(name, byteSize, elemType, elems) => byteSize
     case pointerType(cType, addressSize) => addressSize
@@ -117,7 +119,14 @@ class DwarfTreeBuilder {
                         locations
                       )
                     },
-                  Seq() //TODO: add AST creation for body of subprogram (local variables, lexical blocks, etc.)
+                  Seq() //TODO: getCachedOrMakeFunctionBodyPart will not work because variables etc have abstract origin instead of things like type..
+                    /*
+                  die
+                    .children().asScala.toList
+                    .filter(die => !die.hasTag(DwarfTag.formal_parameter))
+                    .map(getCachedOrMakeFunctionBodyPart)
+
+                     */
                 )
               )
             case None =>
@@ -146,7 +155,7 @@ class DwarfTreeBuilder {
                 )
               )
           }
-        case tag@_ => println("ignoring Die with tag: " + tag)
+        case tag@_ => //println("ignoring Die with tag: " + tag)
       }
     }
     new DwarfSyntaxTree(globals, functions, addressSize)
@@ -190,14 +199,16 @@ class DwarfTreeBuilder {
             )
           case DwarfTag.array_type =>
             die.children().asScala.toList match {
-              case head :: Nil =>
+              case Nil => sys.error(s"array_type without subrange_type at 0x${offset.toHexString}")
+              case subranges =>
+                val dimensions = subranges.map { subrange =>
+                  val subType = makeTypeGraph(subrange.getTypeAttr.toScala.getOrElse(sys.error(s"subrange without type attribute at 0x${subrange.getOffset.toHexString}")))
+                  val count = subrange.getCountAttr.toScala.map(_.toInt)
+                  (subType, count)
+                }
                 arrayType(
                   makeTypeGraph(die.getTypeAttr.get()),
-                  makeTypeGraph(head.getTypeAttr.get()),
-                  Option(head.getCountAttr.get().toInt)
-                )
-              case subrangeDies@(head :: tail) => sys.error("multi-dimensional arrays are not supported yet")
-              case Nil => sys.error("array_type without subrange_type")
+                  dimensions)
             }
           case DwarfTag.structure_type =>
             //println("structure_type offset: 0x" + die.getOffset.toHexString)
@@ -341,7 +352,12 @@ class DwarfTreeBuilder {
         )
         case DwarfTag.lexical_block => 
           LexicalBlock(
-            subprogramBodyChild.getLowHighPC.toScala.getOrElse(sys.error(s"Lexical block at 0x${subprogramBodyChild.getOffset.toHexString} did not have lowhighPC attribute pair")),
+            /*
+            subprogramBodyChild
+              .getLowHighPC.toScala.map(List(_))
+              //.orElse(subprogramBodyChild.getRanges.toScala) //TODO: implement Ranges JNI wrapper to support lexical blocks that are split in different
+              .getOrElse(sys.error(s"Lexical block at 0x${subprogramBodyChild.getOffset.toHexString} did not have lowhighPC attribute pair")),
+             */
             subprogramBodyChild.children().asScala.toList.map(getCachedOrMakeFunctionBodyPart)
           )
         case tag@_ => UnsupportedCConcept(tag.name())

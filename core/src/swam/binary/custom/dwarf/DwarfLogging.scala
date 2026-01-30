@@ -123,10 +123,10 @@ object DwarfLogging {
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  location=${formatLocation(location)})"
 
-    case LexicalBlock(range, body) =>
+    case LexicalBlock(body) =>
       val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
       s"${indent}LexicalBlock(" +
-        s"\n$indent  range=${range.toString}" +
+        //s"\n$indent  range=${range.toString}" +
         s"\n$indent  body=\n$bodyStr)"
 
 
@@ -146,11 +146,16 @@ object DwarfLogging {
     case typeDef(aliasName, typ) =>
       s"${indent}typeDef(aliasName=$aliasName, type=\n${formatCType(typ, indent + "  ")})"
 
-    case arrayType(elemType, subrangeTypeRef, subrangeVal) =>
+    case arrayType(elemType, dimensions) =>
+      val dimStrings = dimensions.zipWithIndex.map { case ((subType, count), idx) =>
+        s"""$indent  dimension $idx:
+           |${formatCType(subType, indent + "    ")}
+           |$indent    count=${count.getOrElse("unknown")}""".stripMargin
+      }.mkString("\n")
+
       s"""${indent}arrayType(
-         |$indent  elemType=\n${formatCType(elemType, indent + "    ")},
-         |$indent  subrangeTypeRef=\n${formatCType(subrangeTypeRef, indent + "    ")},
-         |$indent  subrangeVal=${subrangeVal.getOrElse("unknown")}
+         |$indent  elemType=\n${formatCType(elemType, indent + "    ")}
+         |$dimStrings
          |$indent)""".stripMargin
 
     case structureType(name, byteSize, members) =>
@@ -177,7 +182,7 @@ object DwarfLogging {
 
     case subroutineType(returnType, paramTypes) =>
       val paramsStr = paramTypes.map(formatCType(_, indent + "  ")).mkString(",\n")
-      s"${indent}subroutineType(\n$indent  returnType=\n${formatCType(returnType, indent + "    ")},\n${indent}  paramTypes=[\n$paramsStr\n$indent  ]\n$indent)"
+      s"${indent}subroutineType(\n$indent  returnType=\n${formatCType(returnType, indent + "    ")},\n$indent  paramTypes=[\n$paramsStr\n$indent  ]\n$indent)"
 
     case voidType() =>
       s"${indent}voidType"

@@ -38,6 +38,8 @@ case object DW_OP_swap extends DwarfOperationExpr
 case object DW_OP_rot extends DwarfOperationExpr
 /** 0x18 */
 case object DW_OP_xderef extends DwarfOperationExpr
+/** 0x9e */
+case class DW_OP_implicit_value(bytes: List[Byte]) extends DwarfOperationExpr
 /** 0x9f */
 case object DW_OP_stack_value extends DwarfOperationExpr
 /** 0x96 */
@@ -199,7 +201,8 @@ object LocationExpressionParser {
     val ulebOperand: Map[Int, Int => DwarfOperationExpr] = Map(
       0x10 -> DW_OP_constu.apply,
       0x23 -> DW_OP_plus_uconst.apply,
-      0x90 -> DW_OP_regx.apply
+      0x90 -> DW_OP_regx.apply,
+      0x93 -> DW_OP_piece.apply
     )
 
     // Single-operand SLEB128 opcodes
@@ -211,7 +214,7 @@ object LocationExpressionParser {
     // Fixed-length operands
     val fixedUnaryOperand: Map[Int, List[Int] => DwarfOperationExpr] = Map(
       0x03 -> { bytes =>
-        val addr = (bytes(0) & 0xff) | ((bytes(1) & 0xff) << 8) | ((bytes(2) & 0xff) << 16) | ((bytes(3) & 0xff) << 24)
+        val addr = (bytes.head & 0xff) | ((bytes(1) & 0xff) << 8) | ((bytes(2) & 0xff) << 16) | ((bytes(3) & 0xff) << 24)
         DW_OP_addr(addr)
       }
     )
@@ -254,39 +257,17 @@ object LocationExpressionParser {
       } else if (DwarfOpcodes.bregRange.contains(opcode)) {
         val (offset, remaining) = readSLEB128(rest)
         DW_OP_breg(opcode - 0x70, offset) :: parseBytes(remaining)
-      } else if (opcode == 0xed) { //DW_OP_WASM_location
+      } else if (opcode == 0x9e) { //DW_OP_implicit_value
+        val (numBytes, remaining) = readULEB128(rest)
+        DW_OP_implicit_value(remaining.take(numBytes).map(_.toByte)) :: parseBytes(remaining.drop(numBytes))
+      }
+      else if (opcode == 0xed) { //DW_OP_WASM_location
         val kind = rest.head
         val (index, remaining) = readULEB128(rest.tail)
         DW_OP_WASM_location(kind, index) :: parseBytes(remaining)
       } else {
         throw DwarfParseException(s"unknown DWARF opcode: ", bytes)
       }
-      /*
-    throw DwarfParseException(s"do not execute me pls")
-    case 0x9f :: remaining =>
-      assert(remaining.isEmpty, s"unexpected operation found after DW_OP_stack_value: [${remaining.map(b => f"$b%02x").mkString(" ")}]")
-      List(DW_OP_stack_value)
-    // 0x03 = DW_OP_addr followed by 4 bytes
-    case 0x03 :: b0 :: b1 :: b2 :: b3 :: remaining =>
-      val addr = (b0 & 0xff) | ((b1 & 0xff) << 8) | ((b2 & 0xff) << 16) | ((b3 & 0xff) << 24)
-      DW_OP_addr(addr) :: parseBytes(remaining)
-    // 0x11 = DW_OP_consts followed by a sleb which is expected to be followed by DW_OP_stack_value
-    case 0x11 :: rest =>
-      val (intFrom_sleb128, remaining) = readSLEB128(rest)
-      DW_OP_consts(intFrom_sleb128) :: parseBytes(remaining)
-    case opcode :: remaining if opcode >= 0x30 && opcode <= 0x4f =>
-      val value = opcode - 0x30
-      DW_OP_lit(value) :: parseBytes(remaining)
-    //DW_OP_fbreg
-    case 0x91 :: rest =>
-      val (intFrom_sleb128, remaining) = readSLEB128(rest)
-      DW_OP_fbreg(intFrom_sleb128) :: parseBytes(remaining)
-    //DW_OP_WASM_location
-    case 0xed :: kind :: rest =>
-      val (index, remaining) = readULEB128(rest)
-      DW_OP_WASM_location(kind, index) :: parseBytes(remaining)
-    case _ => throw DwarfParseException("unknown Dwarf Opcode: ", bytes.head :: Nil)
-    */
   }
 
   def readSLEB128(bytes: List[Int]): (Int, List[Int]) = {
@@ -314,8 +295,6 @@ object LocationExpressionParser {
   }
 
   def readULEB128(bytes: List[Int]): (Int, List[Int]) = {
-    println("readULEB128:")
-    println(s"Input: $bytes")
     var result = 0
     var shift = 0
     var rest = bytes
@@ -330,7 +309,6 @@ object LocationExpressionParser {
       shift += 7
       done = (b & 0x80) == 0         // check continuation bit
     }
-    println(s"Output: $result, $rest")
     (result, rest)  // return parsed value and remaining bytes
   }
 }
