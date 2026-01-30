@@ -1,18 +1,30 @@
 package swam.binary.custom.dwarf
 
-object DwarfLogging {
+import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
 
+object DwarfLogging {
+  private var addressSize = 4
   def formatAST(ast: DwarfSyntaxTree): String = {
+    addressSize = ast.addressSize
     //TODO extra case to distinguish if there are not functions or globals to format
-    val result = "Full Syntax Tree Output:\n" +
+    val result = "Full Syntax Tree Output:\n" + (if (ast.globals.isEmpty) {
       "========================\n" +
-      "========Globals=========\n" +
+        "=======No Globals=======\n"
+    } else {
       "========================\n" +
-      ast.globals.map(globalVariable => formatCConcept(globalVariable)).mkString("\n") + "\n" +
+        "========Globals=========\n" +
+        "========================\n" +
+        ast.globals.map(globalVariable => formatCConcept(globalVariable)).mkString("\n") + "\n"
+    }) + (if (ast.functions.isEmpty) {
       "========================\n" +
-      "========Functions=======\n" +
+        "======No Functions======\n" +
+        "========================\n"
+    } else {
       "========================\n" +
-      ast.functions.map(subprogram => formatCConcept(subprogram)).mkString("\n")
+        "========Functions=======\n" +
+        "========================\n" +
+        ast.functions.map(subprogram => formatCConcept(subprogram)).mkString("\n")
+    })
     result
   }
   /**
@@ -29,7 +41,7 @@ object DwarfLogging {
       s"${indent}Variable(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(varType, indent + "    ")}," +
-        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+        s"\n$indent  location=${formatLocation(location)})"
 
     case VariableOrigin(name, varType) =>
       s"${indent}VariableOrigin(" +
@@ -39,13 +51,13 @@ object DwarfLogging {
     case VariableInlined(origin, location) =>
       s"${indent}VariableInlined(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+        s"\n$indent  location=${formatLocation(location)})"
 
     case FormalParameter(name, paramType, location) =>
       s"${indent}FormalParameter(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(paramType, indent + "    ")}," +
-        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+        s"\n$indent  location=${formatLocation(location)})"
 
     case FormalParameterSignature(name, paramType) =>
       s"${indent}FormalParameterOrigin(" +
@@ -55,7 +67,7 @@ object DwarfLogging {
     case InlinedFormalParameter(origin, location) =>
       s"${indent}FormalParameterInlined(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+        s"\n$indent  location=${formatLocation(location)})"
 
     case Subprogram(name, returnType, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
@@ -66,7 +78,7 @@ object DwarfLogging {
       }
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
-        s"\n$indent  returnType=$returnType," +
+        s"\n$indent  returnType=${formatCType(returnType)}," +
         s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"
 
@@ -104,12 +116,12 @@ object DwarfLogging {
     case FormalParameterInstance(origin, location) =>
       s"${indent}FormalParameterInstance(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+        s"\n$indent  location=${formatLocation(location)})"
 
     case InlinedFormalParameter(origin, location) =>
       s"${indent}InlinedFormalParameter(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${location.mkString("[", ", ", "]")})"
+        s"\n$indent  location=${formatLocation(location)})"
 
     case LexicalBlock(range, body) =>
       val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
@@ -176,5 +188,12 @@ object DwarfLogging {
     case td: typeDeclaration =>
       s"${indent}typeDeclaration(die at 0x${td.die.getOffset.toHexString})"
 
+  }
+  
+  private def formatLocation(location: List[DWARFLocationExpression]): String = {
+    //location.mkString("[", ", ", "]")
+    location
+      .map(locExpr => LocationExpressionParser.parseLocationExpression(locExpr, addressSize))
+      .mkString("[", ", ", "]")
   }
 }

@@ -24,10 +24,11 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
 
   /**
    * parses the given [[DWARFLocationExpression]]
+   *
    * @param location [[DWARFLocationExpression]] to be parsed
    * @return [[DWARFLocationExpression]] parsed according to the stored [[addressSize]]
    */
-  def parseLocationExpr(location: DWARFLocationExpression): DwarfOperationExpr = {
+  def parseLocationExpr(location: DWARFLocationExpression): DwarfOperationSequence = {
     LocationExpressionParser.parseLocationExpression(location, addressSize)
   }
 
