@@ -162,7 +162,7 @@ case class DwarfOperationSequence(ops: List[DwarfOperationExpr], range: Option[D
  * Welcome to magic number paradise. We hope you enjoy your stay.
  */
 object LocationExpressionParser {
-  object DwarfOpcodes {
+  private object DwarfOpcodes {
     // Zero-operand opcodes
     val zeroOperand: Map[Int, DwarfOperationExpr] = Map(
       0x12 -> DW_OP_dup,
@@ -302,7 +302,7 @@ object LocationExpressionParser {
 
     (result, rest)
   }
-
+  //TODO: write a test for uleb128
   def readULEB128(bytes: List[Int]): (Int, List[Int]) = {
     var result = 0
     var shift = 0
