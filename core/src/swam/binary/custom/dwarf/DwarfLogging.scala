@@ -69,7 +69,7 @@ object DwarfLogging {
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  location=${formatLocation(location)})"
 
-    case Subprogram(name, returnType, parameters, body) =>
+    case Subprogram(name, frameBase, returnType, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
       val bodyStr = if (body.isEmpty) {
         s"$indent    <no body entries found>"
@@ -78,6 +78,7 @@ object DwarfLogging {
       }
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
+        s"\n$indent  frameBase=${formatLocation(List(frameBase))}" +
         s"\n$indent  returnType=${formatCType(returnType)}," +
         s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"

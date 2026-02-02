@@ -82,6 +82,7 @@ public class DWARFDie implements AutoCloseable {
     /**
      * @return the offset of this DWARFDie with respect to the DWARFUnit it is contained in
      */
+
     public native long getOffset();
     /**
      * just a function to have to be able to quickly test stuff without having to regenerate the JNI headers
@@ -238,6 +239,23 @@ public class DWARFDie implements AutoCloseable {
 
         return Optional.of(new DWARFAddressRange(lowPC, highPC));
     }
+
+    public Optional<DWARFLocationExpression> getFrameBase() {
+        List<DWARFLocationExpression> fbLocation = getLocations(DwarfAttr.frame_base.getValue());
+        System.out.println("FrameBase for function: " + this.getNameAttr().get() + "is at: "+ fbLocation);
+        if (fbLocation.isEmpty()) return Optional.empty();
+        if (fbLocation.size() == 1) return Optional.of(fbLocation.getFirst());
+
+        throw new RuntimeException("frame_base should only ever contain a single location");
+    }
+
+    public Optional<DwarfInlined> getInlinedAttr() {
+        Long inlinedVal = getAttrAsLong(DwarfAttr.inline.getValue());
+        if (inlinedVal == null) return Optional.empty();
+
+        return Optional.of(DwarfInlined.fromValue(inlinedVal.intValue()));
+    }
+
     public Optional<DwarfForm> getFormForAttr(DwarfAttr attr) {
         Long form = getAttrForm(attr.getValue());
         if (form == null) return Optional.empty();

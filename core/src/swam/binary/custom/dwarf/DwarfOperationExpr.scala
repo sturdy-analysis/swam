@@ -263,8 +263,17 @@ object LocationExpressionParser {
       }
       else if (opcode == 0xed) { //DW_OP_WASM_location
         val kind = rest.head
-        val (index, remaining) = readULEB128(rest.tail)
-        DW_OP_WASM_location(kind, index) :: parseBytes(remaining)
+        if (kind == 3) { //indicates an u_int32 instead of an uleb128
+          rest.tail match {
+            case b0 :: b1 :: b2 :: b3 :: remaining =>
+              val index = b0 + (b1 << 8) + (b2 << 16) + (b3 << 24)
+              DW_OP_WASM_location(kind, index) :: parseBytes(remaining)
+            case _ => sys.error(s"expected at least 4 bytes after DW_OP_WASM_location of kind 0x03 (global encoded as a 4 byte unsigned integer)")
+          }
+        } else {
+          val (index, remaining) = readULEB128(rest.tail)
+          DW_OP_WASM_location(kind, index) :: parseBytes(remaining)
+        }
       } else {
         throw DwarfParseException(s"unknown DWARF opcode: ", bytes)
       }

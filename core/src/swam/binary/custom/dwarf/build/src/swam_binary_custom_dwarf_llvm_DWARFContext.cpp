@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <memory>
 #include <llvm/DebugInfo/DWARF/DWARFContext.h>
+#include <llvm/BinaryFormat/Dwarf.h>
 
 #include "JNIHelpers.h"
 

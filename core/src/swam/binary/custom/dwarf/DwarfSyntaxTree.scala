@@ -2,7 +2,7 @@ package swam.binary.custom.dwarf
 
 import scala.jdk.CollectionConverters._
 import scala.jdk.OptionConverters.RichOptional
-import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfEncoding, DwarfTag}
+import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfEncoding, DwarfInlined, DwarfTag}
 
 /**
  * represents a fully parsed dwarf context.
@@ -93,67 +93,87 @@ class DwarfTreeBuilder {
             println(s"ignoring global variable $variableName with ${die.getLocationAttr.size()} known locations")
           }
         case DwarfTag.subprogram =>
-          die.getAbstractOrigin.toScala match {
-            case Some(originDie) =>
-              val originSubprogram = getCachedOrMakeSubprogramSignature(originDie)
-              functions = functions.appended(
-                SubprogramInstance(
-                  originSubprogram,
-                  die.children()
-                    .asScala
-                    .toList
-                    .filter(die => die.hasTag(DwarfTag.formal_parameter))
-                    .map { parameterDie =>
-                      val locations = parameterDie.getLocationAttr.asScala.toList
-                      //nevermind optimized away variables can have 0 known locations...
-                      //assert(locs.nonEmpty, s"FormalParameterInstance at 0x${parameterDie.getOffset.toHexString} should always have at least one known location.")
-                      FormalParameterInstance(
-                        getCachedOrMakeFormalParameterSignature(parameterDie
-                          .getAbstractOrigin
-                          .toScala
-                          .getOrElse(
-                            sys.error("Expected parameter child die of subprogram with abstract origin to also have an" +
-                                      "abstract origin but abstract origin could not be found.")
-                          ),
-                        ),
-                        locations
-                      )
-                    },
-                  Seq() //TODO: getCachedOrMakeFunctionBodyPart will not work because variables etc have abstract origin instead of things like type..
-                    /*
-                  die
-                    .children().asScala.toList
-                    .filter(die => !die.hasTag(DwarfTag.formal_parameter))
-                    .map(getCachedOrMakeFunctionBodyPart)
-
-                     */
-                )
-              )
+          die.getInlinedAttr.toScala match {
+            case Some(value) => value match {
+              case DwarfInlined.DW_INL_inlined => // do nothing if the function is inlined since it will be parsed and cached once an inlined Instance is parsed (usually contained in the body of some other function)
+              case _ => sys.error(s"unsupported inlined enum value inside die at: 0x${offset.toHexString}")
+            }
             case None =>
-              //assumes that function names are unique and if no abstract origin is involved (this case) the definition
-              //for the function only appears once
-              val funName = die.getNameAttr.toScala.getOrElse(s"<unknown function name at 0x${offset.toHexString}>")
-              functions = functions.appended(
-                Subprogram(
-                  funName,
-                  getSubprogramReturnType(die),
-                  die
-                    .children().asScala.toList
-                    .filter(die => die.hasTag(DwarfTag.formal_parameter))
-                    .map { parameterDie =>
-                      //if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
-                      FormalParameter(
-                        parameterDie.getNameAttr.orElseGet(() => s"<unknown parameter name at 0x${parameterDie.getOffset.toHexString}>"),
-                        makeTypeGraph(parameterDie.getTypeAttr.get()),
-                        parameterDie.getLocationAttr.asScala.toList
+              die.getAbstractOrigin.toScala match {
+                case Some(originDie) =>
+                  val originSubprogram = getCachedOrMakeSubprogramSignature(originDie)
+                  functions = functions.appended(
+                    SubprogramInstance(
+                      originSubprogram,
+                      die.children()
+                        .asScala
+                        .toList
+                        .filter(die => die.hasTag(DwarfTag.formal_parameter))
+                        .map { parameterDie =>
+                          val locations = parameterDie.getLocationAttr.asScala.toList
+                          //nevermind optimized away variables can have 0 known locations...
+                          //assert(locs.nonEmpty, s"FormalParameterInstance at 0x${parameterDie.getOffset.toHexString} should always have at least one known location.")
+                          FormalParameterInstance(
+                            getCachedOrMakeFormalParameterSignature(parameterDie
+                              .getAbstractOrigin
+                              .toScala
+                              .getOrElse(
+                                sys.error("Expected parameter child die of subprogram with abstract origin to also have an" +
+                                  "abstract origin but abstract origin could not be found.")
+                              ),
+                            ),
+                            locations
+                          )
+                        },
+                      Seq() //TODO: getCachedOrMakeFunctionBodyPart will not work because variables etc have abstract origin instead of things like type..
+                      /*
+                    die
+                      .children().asScala.toList
+                      .filter(die => !die.hasTag(DwarfTag.formal_parameter))
+                      .map(getCachedOrMakeFunctionBodyPart)
+
+                       */
+                    )
+                  )
+                case None => //assumes that function names are unique and if no abstract origin is involved (this case) the definition for the function only appears once
+                  val funName = getSubprogramName(die)
+                  val returnType = getSubprogramReturnType(die)
+                  if (die.getDeclaration) {
+                    SubprogramDeclaration(
+                      funName,
+                      returnType,
+                      die
+                        .children().asScala.toList
+                        .filter(die => die.hasTag(DwarfTag.formal_parameter))
+                        .map( parameterDie =>
+                          FormalParameterDeclaration(makeTypeGraph(parameterDie.getTypeAttr.toScala.getOrElse(sys.error(s"parameter at 0x${parameterDie.getOffset.toHexString} has no type attribute present"))))
+                        )
+                    )
+                  } else {
+                    functions = functions.appended(
+                      Subprogram(
+                        funName,
+                        die.getFrameBase.toScala.getOrElse(sys.error(s"Subprogram at 0x${offset.toHexString} did not have DW_AT_frame_base present")),
+                        getSubprogramReturnType(die),
+                        die
+                          .children().asScala.toList
+                          .filter(die => die.hasTag(DwarfTag.formal_parameter)) //TODO: also consider DW_TAG_unspecified parameters for functions with variable number of parameters
+                          .map { parameterDie =>
+                            //if (parameterDie.getNameAttr.isEmpty) println("unknown ParameterName at offset: 0x" + parameterDie.getOffset.toHexString)
+                            FormalParameter(
+                              parameterDie.getNameAttr.orElseGet(() => s"<unknown parameter name at 0x${parameterDie.getOffset.toHexString}>"),
+                              makeTypeGraph(parameterDie.getTypeAttr.get()),
+                              parameterDie.getLocationAttr.asScala.toList
+                            )
+                          },
+                        die
+                          .children().asScala.toList
+                          .filter(die => !die.hasTag(DwarfTag.formal_parameter))
+                          .map(getCachedOrMakeFunctionBodyPart)
                       )
-                    },
-                  die
-                    .children().asScala.toList
-                    .filter(die => !die.hasTag(DwarfTag.formal_parameter))
-                    .map(getCachedOrMakeFunctionBodyPart)
-                )
-              )
+                    )
+                  }
+              }
           }
         case tag@_ => //println("ignoring Die with tag: " + tag)
       }

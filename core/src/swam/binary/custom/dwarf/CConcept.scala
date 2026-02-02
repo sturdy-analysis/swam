@@ -15,6 +15,8 @@ case class VariableInlined(origin: VariableOrigin, location: List[DWARFLocationE
 /** captures the concept of things that resemble a parameter (usually of a function) */
 abstract class ParameterConcept extends CConcept
 
+case class FormalParameterDeclaration(paramType: CType) extends ParameterConcept
+
 /** normal parameter for normal subprograms */
 case class FormalParameter(name: String, paramType: CType, location: List[DWARFLocationExpression]) extends ParameterConcept
 
@@ -28,8 +30,10 @@ case class InlinedFormalParameter(origin: FormalParameterSignature, location: Li
 /** captures the concept of things that resembler a function */
 abstract class FunctionConcept extends CConcept
 
+case class SubprogramDeclaration(name: String, returnType: CType, parameters: Seq[FormalParameterDeclaration]) extends FunctionConcept
+
 /** normal (non-inlined) Subprograms */
-case class Subprogram(name: String, returnType: CType, parameters: Seq[FormalParameter], body: Seq[CConcept]) extends FunctionConcept
+case class Subprogram(name: String, frameBase: DWARFLocationExpression, returnType: CType, parameters: Seq[FormalParameter], body: Seq[CConcept]) extends FunctionConcept
 
 /** SubprogramSignature only represents the signature usually for inlined functions */
 case class SubprogramSignature(name: String, returnType: CType, parameters: Seq[FormalParameterSignature]) extends FunctionConcept
