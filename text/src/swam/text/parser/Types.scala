@@ -91,4 +91,6 @@ object Types {
     P(
       (("(" ~ word("type") ~ index ~ ")").? ~ params ~ results)
         .map(TypeUse.tupled))
+
+  def tagtype[_: P]: P[TypeUse] = typeuse
 }

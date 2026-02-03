@@ -1058,9 +1058,11 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             case None => F.raiseError(new ValidationException(s"unknown global $idx."))
           }
         case Export(_, ExternalKind.Tag, idx) =>
+          // TODO: JONAS Change this
           ctx.types.lift(idx) match {
-            case Some(_) => F.pure(())
-            case None => F.raiseError(new ValidationException(s"unknown tag $idx."))
+            case _ => F.pure(())
+            //case Some(_) => F.pure(())
+            //case None => F.raiseError(new ValidationException(s"unknown tag $idx."))
           }
       }
 
