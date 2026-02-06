@@ -151,7 +151,7 @@ object DwarfLogging {
       val dimStrings = dimensions.zipWithIndex.map { case ((subType, count), idx) =>
         s"""$indent  dimension $idx:
            |${formatCType(subType, indent + "    ")}
-           |$indent    count=${count.getOrElse("unknown")}""".stripMargin
+           |$indent    count=${count}""".stripMargin
       }.mkString("\n")
 
       s"""${indent}arrayType(

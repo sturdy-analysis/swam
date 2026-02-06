@@ -2,7 +2,7 @@ package swam.binary.custom.dwarf
 
 import scala.jdk.CollectionConverters._
 import scala.jdk.OptionConverters.RichOptional
-import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfEncoding, DwarfInlined, DwarfTag}
+import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUnit, DwarfAttr, DwarfEncoding, DwarfInlined, DwarfTag}
 
 /**
  * represents a fully parsed dwarf context.
@@ -20,6 +20,30 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
    */
   def getGlobal(name: String): Option[GlobalVariable] = {
     globals.find(globalVariable => globalVariable.name == name)
+  }
+
+  /**
+   *
+   */
+
+  def getFunction(name: String): Option[Subprogram] = {
+    val result = functions.find {
+      case func@Subprogram(subprogramName, frameBase, returnType, parameters, body) =>
+        if (subprogramName == name) {
+          true
+        } else {
+          false
+        }
+      case _ => false
+    }
+    result match {
+      case Some(value) => value match {
+        case subprogram: Subprogram => Some(subprogram)
+        case _ =>
+          sys.error(s"expected normal subprogram for getFunction but got $value instead")
+      }
+      case None => None
+    }
   }
 
   /**
@@ -46,8 +70,11 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
     case typeDef(aliasName, type_) => getTypeSize(type_)
     case arrayType(elemType, dimensions) =>
       val elemSize = getTypeSize(elemType)
-      val totalElements: Int = dimensions.map { case (_, countOpt) =>
-        countOpt.getOrElse(sys.error("Cannot get size of array: one of the dimensions has unknown size"))
+      val totalElements: Int = dimensions.map { case (_, count) =>
+        count match {
+          case StaticCount(count) => count
+          case DynamicCount(dwarfOperationSequence) => sys.error("cannot get count of dynamically sized array")
+        }
       }.product
       elemSize * totalElements
     case structureType(name, byteSize, members) => byteSize
@@ -223,7 +250,28 @@ class DwarfTreeBuilder {
               case subranges =>
                 val dimensions = subranges.map { subrange =>
                   val subType = makeTypeGraph(subrange.getTypeAttr.toScala.getOrElse(sys.error(s"subrange without type attribute at 0x${subrange.getOffset.toHexString}")))
-                  val count = subrange.getCountAttr.toScala.map(_.toInt)
+                  val count = subrange.getFormForAttr(DwarfAttr.count).toScala match {
+                    case Some(value) if value.isConstantForm =>
+                      StaticCount(subrange
+                        .getCountAttrAsConstant
+                        .toScala
+                        .getOrElse(sys.error(s"subrange die at 0x${subrange.getOffset.toHexString} had DW_AT_count with formtype constant but did not return a constant when queried"))
+                        .toInt
+                      )
+                    case Some(value) if value.isAddressForm =>
+                      val vla_exprdie = subrange
+                        .getCountAttrAsDie
+                        .toScala
+                        .getOrElse(sys.error(s"subrange die at 0x${subrange.getOffset.toHexString} had DW_AT_count with formtype address but did not return a dwarfdie when queried"))
+                      val location = vla_exprdie.getLocationAttr
+                      assert(location.size() == 1, s"expected vla_expr at 0x${vla_exprdie.getOffset.toHexString} location list to only contain 1 entry but got ${location.size()} instead")
+                      DynamicCount(LocationExpressionParser.parseLocationExpression(vla_exprdie.getLocationAttr.getFirst, vla_exprdie.getAddrSize))
+                    case None => //DW_AT_Count is missing
+                      UnknownCount
+                    case Some(value) =>
+                      sys.error(s"got unexpected form value from subrange die at 0x${subrange.getOffset.toHexString}: $value")
+                  }
+                  //val count = subrange.getCountAttr.toScala.map(_.toInt)
                   (subType, count)
                 }
                 arrayType(

@@ -146,9 +146,18 @@ public class DWARFDie implements AutoCloseable {
     /**
      * tries to get the DW_AT_count attribute.
      */
-    public Optional<Long> getCountAttr() {
+    public Optional<Long> getCountAttrAsConstant() {
         Long attrVal = getAttrAsLong(DwarfAttr.count.getValue());
         return Optional.ofNullable(attrVal);
+    }
+
+    /**
+     * tries to get the DW_AT_count attribute as a dwarfdie (for variable length arrays)
+     */
+    public Optional<DWARFDie> getCountAttrAsDie() {
+        long handle = getAttrAsDWARFDieHandle(DwarfAttr.count.getValue());
+        if (handle == 0) return Optional.empty();
+        return Optional.of(new DWARFDie(handle, this.owner));
     }
 
     /**

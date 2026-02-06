@@ -2,6 +2,12 @@ package swam.binary.custom.dwarf
 
 import swam.binary.custom.dwarf.llvm.{DWARFDie, DwarfEncoding}
 
+sealed trait ArrayCount
+case class StaticCount(count: Int) extends ArrayCount
+case class DynamicCount(dwarfOperationSequence: DwarfOperationSequence) extends ArrayCount
+case object UnknownCount extends ArrayCount
+
+
 /**
  * AST representation of C types
  * 
@@ -17,7 +23,7 @@ case class subroutineType(returnType: CType, paramTypes: Seq[CType]) extends CTy
 case class typeDeclaration(die: DWARFDie) extends CType //forward declarations
 case class baseType(name: String, bytesize: Int, encoding: DwarfEncoding) extends CType
 case class typeDef(aliasName: String, type_ : CType) extends CType
-case class arrayType(elemType: CType, dimensions: Seq[(CType, Option[Int])]) extends CType //subrangeVal is optional in case the size of the array is unknown
+case class arrayType(elemType: CType, dimensions: Seq[(CType, ArrayCount)]) extends CType //subrangeVal is optional in case the size of the array is unknown
 case class structureType(name: String, byteSize: Int, members: Seq[(String, /*offset: */ Int, CType)]) extends CType
 //memberType moved directly into structureType definition because memberType does not directly exist as a Type
 //case class memberType(name: String, memberLocation: Int, memberType: CType) extends CType

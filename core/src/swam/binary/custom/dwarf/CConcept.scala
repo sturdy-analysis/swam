@@ -30,6 +30,7 @@ case class InlinedFormalParameter(origin: FormalParameterSignature, location: Li
 /** captures the concept of things that resembler a function */
 abstract class FunctionConcept extends CConcept
 
+/** forward declaration of a function */
 case class SubprogramDeclaration(name: String, returnType: CType, parameters: Seq[FormalParameterDeclaration]) extends FunctionConcept
 
 /** normal (non-inlined) Subprograms */
