@@ -251,7 +251,7 @@ public class DWARFDie implements AutoCloseable {
 
     public Optional<DWARFLocationExpression> getFrameBase() {
         List<DWARFLocationExpression> fbLocation = getLocations(DwarfAttr.frame_base.getValue());
-        System.out.println("FrameBase for function: " + this.getNameAttr().get() + "is at: "+ fbLocation);
+        //System.out.println("FrameBase for function: " + this.getNameAttr().orElse("<unknown function at 0x" + Long.toHexString(getOffset()) + ">") + "is at: "+ fbLocation);
         if (fbLocation.isEmpty()) return Optional.empty();
         if (fbLocation.size() == 1) return Optional.of(fbLocation.getFirst());
 

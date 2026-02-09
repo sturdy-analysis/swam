@@ -52,9 +52,9 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
    * @param location [[DWARFLocationExpression]] to be parsed
    * @return [[DWARFLocationExpression]] parsed according to the stored [[addressSize]]
    */
-  def parseLocationExpr(location: DWARFLocationExpression): DwarfOperationSequence = {
-    LocationExpressionParser.parseLocationExpression(location, addressSize)
-  }
+  //def parseLocationExpr(location: DWARFLocationExpression): DwarfOperationSequence = {
+  //  LocationExpressionParser.parseLocationExpression(location, addressSize)
+  //}
 
   /**
    * returns the size of the [[CType]] in Bytes
@@ -73,7 +73,11 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
       val totalElements: Int = dimensions.map { case (_, count) =>
         count match {
           case StaticCount(count) => count
-          case DynamicCount(dwarfOperationSequence) => sys.error("cannot get count of dynamically sized array")
+          case DynamicCount(dwarfOperationSequence) => dwarfOperationSequence match {
+            case Some(value) => sys.error(s"dynamiccount has a location ($value). this is not supported yet")
+            case None => sys.error("dynamiccount has no location present. this is not supported yet.")
+          }
+          case UnknownCount => sys.error("array has no known size")
         }
       }.product
       elemSize * totalElements
@@ -107,12 +111,15 @@ class DwarfTreeBuilder {
       die.getTag match {
         case DwarfTag.variable =>
           val variableName = die.getNameAttr.toScala.getOrElse(s"<unknown variable name at 0x${offset.toHexString}>")
-          if (die.getLocationAttr.size() == 1) {
+          val locExprs = die.getLocationAttr.asScala.toList
+          if (locExprs.length == 1) {
+            val locExpr = locExprs.head
+            val parsedLocation = DwarfOperationExprParser.parseLocationExpression(locExpr, addressSize)
             globals = globals.appended(
               GlobalVariable(
                 die.getNameAttr.toScala.getOrElse(variableName),
                 makeTypeGraph(die.getTypeAttr.get()),
-                die.getLocationAttr.get(0)
+                parsedLocation
               )
             )
             //println(s"location of global variable '$variableName': ${LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
@@ -128,16 +135,24 @@ class DwarfTreeBuilder {
             case None =>
               die.getAbstractOrigin.toScala match {
                 case Some(originDie) =>
-                  val originSubprogram = getCachedOrMakeSubprogramSignature(originDie)
+                  val originSubprogram = getCachedOrMakeSubprogramSignature(originDie) //parse the abstract origin of the subprogram
+                  val frame_base = die
+                    .getFrameBase
+                    .toScala
+                    .map(DwarfOperationExprParser.parseLocationExpression(_, addressSize))
+                    .getOrElse(sys.error(s"subprogram at 0x${offset.toHexString} did not have a frame_base present"))
+
                   functions = functions.appended(
                     SubprogramInstance(
                       originSubprogram,
+                      frame_base,
                       die.children()
                         .asScala
                         .toList
                         .filter(die => die.hasTag(DwarfTag.formal_parameter))
                         .map { parameterDie =>
-                          val locations = parameterDie.getLocationAttr.asScala.toList
+                          val locExprs = parameterDie.getLocationAttr.asScala.toList
+                          val parsedLocExprs = locExprs.map(DwarfOperationExprParser.parseLocationExpression(_, addressSize))
                           //nevermind optimized away variables can have 0 known locations...
                           //assert(locs.nonEmpty, s"FormalParameterInstance at 0x${parameterDie.getOffset.toHexString} should always have at least one known location.")
                           FormalParameterInstance(
@@ -149,7 +164,7 @@ class DwarfTreeBuilder {
                                   "abstract origin but abstract origin could not be found.")
                               ),
                             ),
-                            locations
+                            parsedLocExprs
                           )
                         },
                       Seq() //TODO: getCachedOrMakeFunctionBodyPart will not work because variables etc have abstract origin instead of things like type..
@@ -180,7 +195,11 @@ class DwarfTreeBuilder {
                     functions = functions.appended(
                       Subprogram(
                         funName,
-                        die.getFrameBase.toScala.getOrElse(sys.error(s"Subprogram at 0x${offset.toHexString} did not have DW_AT_frame_base present")),
+                        die
+                          .getFrameBase
+                          .toScala
+                          .map(DwarfOperationExprParser.parseLocationExpression(_, addressSize))
+                          .getOrElse(sys.error(s"Subprogram at 0x${offset.toHexString} did not have DW_AT_frame_base present")),
                         getSubprogramReturnType(die),
                         die
                           .children().asScala.toList
@@ -190,7 +209,7 @@ class DwarfTreeBuilder {
                             FormalParameter(
                               parameterDie.getNameAttr.orElseGet(() => s"<unknown parameter name at 0x${parameterDie.getOffset.toHexString}>"),
                               makeTypeGraph(parameterDie.getTypeAttr.get()),
-                              parameterDie.getLocationAttr.asScala.toList
+                              parameterDie.getLocationAttr.asScala.toList.map(DwarfOperationExprParser.parseLocationExpression(_, addressSize))
                             )
                           },
                         die
@@ -245,6 +264,16 @@ class DwarfTreeBuilder {
               makeTypeGraph(die.getTypeAttr.get())
             )
           case DwarfTag.array_type =>
+            /*
+            clang (version 19.1.7) creates dwarf information for arrays in 3 different ways:
+            1: static size: the subrange(s) contain the DW_AT_count attribute. the Form of this attribute is a constant
+                            and the value of the attribute is the static number of elements the array holds
+            2: dynamic size: the subrange(s) contain the DW_AT_count attribute. the Form of this attribute is an address
+                            and the value of the attribute points to a DW_TAG_variable DIE with the name "__vla_expr?".
+                            the "?" is a placeholder for an index (in the case of multiple dynamically sized arrays
+                            being present). This DIE describes the location of the size of the dynamic array
+            3: unknown size: the subrange(s) contain no DW_AT_count attribute
+             */
             die.children().asScala.toList match {
               case Nil => sys.error(s"array_type without subrange_type at 0x${offset.toHexString}")
               case subranges =>
@@ -263,9 +292,12 @@ class DwarfTreeBuilder {
                         .getCountAttrAsDie
                         .toScala
                         .getOrElse(sys.error(s"subrange die at 0x${subrange.getOffset.toHexString} had DW_AT_count with formtype address but did not return a dwarfdie when queried"))
-                      val location = vla_exprdie.getLocationAttr
-                      assert(location.size() == 1, s"expected vla_expr at 0x${vla_exprdie.getOffset.toHexString} location list to only contain 1 entry but got ${location.size()} instead")
-                      DynamicCount(LocationExpressionParser.parseLocationExpression(vla_exprdie.getLocationAttr.getFirst, vla_exprdie.getAddrSize))
+                      val location = vla_exprdie.getLocationAttr.asScala.toList match {
+                        case head :: Nil => Some(head)
+                        case Nil => None
+                        case list@_ => sys.error(s"found __vla_expr at 0x${vla_exprdie.getOffset.toHexString} has ${list.length} locations. this is unexpected")
+                      }
+                      DynamicCount(location.map(DwarfOperationExprParser.parseLocationExpression(_, vla_exprdie.getAddrSize)))
                     case None => //DW_AT_Count is missing
                       UnknownCount
                     case Some(value) =>
@@ -389,6 +421,7 @@ class DwarfTreeBuilder {
         fps
     }
   }
+
   private def getCachedOrMakeSubprogramSignature(subprogramDie: DWARFDie): SubprogramSignature = {
     dieCache.get(subprogramDie.getOffset) match {
       case Some(cached) => cached match {
@@ -409,6 +442,7 @@ class DwarfTreeBuilder {
         ss
     }
   }
+
   private def getCachedOrMakeFunctionBodyPart(subprogramBodyChild: DWARFDie): CConcept = {
     dieCache.get(subprogramBodyChild.getOffset) match {
       case Some(cached) => cached
@@ -416,7 +450,7 @@ class DwarfTreeBuilder {
         case DwarfTag.variable => Variable(
           getVariableName(subprogramBodyChild),
           makeTypeGraph(subprogramBodyChild.getTypeAttr.toScala.getOrElse(sys.error(s"variable die at 0x${subprogramBodyChild.getOffset.toHexString} without a type"))),
-          subprogramBodyChild.getLocationAttr.asScala.toList
+          subprogramBodyChild.getLocationAttr.asScala.toList.map(DwarfOperationExprParser.parseLocationExpression(_, subprogramBodyChild.getAddrSize))
         )
         case DwarfTag.lexical_block => 
           LexicalBlock(

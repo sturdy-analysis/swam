@@ -35,13 +35,13 @@ object DwarfLogging {
       s"${indent}GlobalVariable(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(varType, indent + "    ")}," +
-        s"\n$indent  location=${LocationExpressionParser.parseLocationExpression(location, 4)})"
+        s"\n$indent  location=$location)"
 
     case Variable(name, varType, location) =>
       s"${indent}Variable(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(varType, indent + "    ")}," +
-        s"\n$indent  location=${formatLocation(location)})"
+        s"\n$indent  location=$location)"
 
     case VariableOrigin(name, varType) =>
       s"${indent}VariableOrigin(" +
@@ -51,13 +51,13 @@ object DwarfLogging {
     case VariableInlined(origin, location) =>
       s"${indent}VariableInlined(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${formatLocation(location)})"
+        s"\n$indent  location=$location)"
 
     case FormalParameter(name, paramType, location) =>
       s"${indent}FormalParameter(" +
         s"\n$indent  name=$name," +
         s"\n$indent  type=\n${formatCType(paramType, indent + "    ")}," +
-        s"\n$indent  location=${formatLocation(location)})"
+        s"\n$indent  location=$location)"
 
     case FormalParameterSignature(name, paramType) =>
       s"${indent}FormalParameterOrigin(" +
@@ -67,7 +67,7 @@ object DwarfLogging {
     case InlinedFormalParameter(origin, location) =>
       s"${indent}FormalParameterInlined(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${formatLocation(location)})"
+        s"\n$indent  location=$location)"
 
     case Subprogram(name, frameBase, returnType, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
@@ -78,7 +78,7 @@ object DwarfLogging {
       }
       s"${indent}Subprogram(" +
         s"\n$indent  name=$name," +
-        s"\n$indent  frameBase=${formatLocation(List(frameBase))}" +
+        s"\n$indent  frameBase=$frameBase" +
         s"\n$indent  returnType=${formatCType(returnType)}," +
         s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"
@@ -102,7 +102,7 @@ object DwarfLogging {
         s"\n$indent  returnType=\n${formatCType(returnType, indent + "    ")}," +
         s"\n$indent  parameters=\n$paramsStr)"
 
-    case SubprogramInstance(origin, parameters, body) =>
+    case SubprogramInstance(origin, frame_base, parameters, body) =>
       val paramsStr = parameters.map(p => formatCConcept(p, indent + "    ")).mkString("\n")
       val bodyStr = if (body.isEmpty) {
         s"<no body entries found>"
@@ -111,18 +111,19 @@ object DwarfLogging {
       }
       s"${indent}SubprogramInstance(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
+        s"\n$indent  frame_base=$frame_base}" +
         s"\n$indent  parameters=\n$paramsStr," +
         s"\n$indent  body=\n$bodyStr)"
 
     case FormalParameterInstance(origin, location) =>
       s"${indent}FormalParameterInstance(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${formatLocation(location)})"
+        s"\n$indent  location=$location)"
 
     case InlinedFormalParameter(origin, location) =>
       s"${indent}InlinedFormalParameter(" +
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
-        s"\n$indent  location=${formatLocation(location)})"
+        s"\n$indent  location=$location)"
 
     case LexicalBlock(body) =>
       val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
@@ -199,7 +200,7 @@ object DwarfLogging {
   private def formatLocation(location: List[DWARFLocationExpression]): String = {
     //location.mkString("[", ", ", "]")
     location
-      .map(locExpr => LocationExpressionParser.parseLocationExpression(locExpr, addressSize))
+      .map(locExpr => DwarfOperationExprParser.parseLocationExpression(locExpr, addressSize))
       .mkString("[", ", ", "]")
   }
 }

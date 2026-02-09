@@ -4,7 +4,7 @@ import swam.binary.custom.dwarf.llvm.{DWARFDie, DwarfEncoding}
 
 sealed trait ArrayCount
 case class StaticCount(count: Int) extends ArrayCount
-case class DynamicCount(dwarfOperationSequence: DwarfOperationSequence) extends ArrayCount
+case class DynamicCount(dwarfOperationSequence: Option[DwarfOperationSequence]) extends ArrayCount
 case object UnknownCount extends ArrayCount
 
 
