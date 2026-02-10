@@ -161,7 +161,7 @@ case class DwarfOperationSequence(ops: List[DwarfOperationExpr], range: Option[D
 /**
  * Welcome to magic number paradise. We hope you enjoy your stay.
  */
-object LocationExpressionParser {
+object DwarfOperationExprParser {
   private object DwarfOpcodes {
     // Zero-operand opcodes
     val zeroOperand: Map[Int, DwarfOperationExpr] = Map(
@@ -319,5 +319,14 @@ object LocationExpressionParser {
       done = (b & 0x80) == 0         // check continuation bit
     }
     (result, rest)  // return parsed value and remaining bytes
+  }
+}
+
+object DwarfOperationExprInterpreter {
+  def interpAsFrameBaseOffset(dwarfStackProgram: DwarfOperationSequence): Option[DW_OP_fbreg] = {
+    dwarfStackProgram.ops match {
+      case DW_OP_fbreg(offset) :: Nil => Some(DW_OP_fbreg(offset))
+      case _ => None
+    }
   }
 }
