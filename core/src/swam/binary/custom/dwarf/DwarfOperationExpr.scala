@@ -139,8 +139,8 @@ case class DW_OP_bregx(reg: Int, offset: Int) extends DwarfOperationExpr // ULEB
 // ------------------------------
 // Memory/frame references
 // ------------------------------
-/** 0x03 */
-case class DW_OP_addr(addr: Long) extends DwarfOperationExpr
+/** 0x03; needs to be changed if address size changes (currently 4 byte addresses) */
+case class DW_OP_addr(addr: Int /*depends on address size*/) extends DwarfOperationExpr
 /** 0x91 */
 case class DW_OP_fbreg(offset: Int) extends DwarfOperationExpr
 /** 0x06 */
@@ -329,4 +329,12 @@ object DwarfOperationExprInterpreter {
       case _ => None
     }
   }
+
+  def interpAsAddr(dwarfStackProgram:DwarfOperationSequence): Option[DW_OP_addr] = {
+    dwarfStackProgram.ops match {
+      case DW_OP_addr(addr) :: Nil => Some(DW_OP_addr(addr))
+      case _ => None
+    }
+  }
+
 }
