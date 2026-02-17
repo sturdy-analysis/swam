@@ -78,7 +78,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
                 case Some(value) => mod.copy(dwarfContext = Some(new DWARFContext(value)))
                 case None => mod // no path was passed so we cannot create a DWARFContext object
               }
-            case _ => //ignore other sections
+            case _ => //ignore other sections they will be reachable through pointers in the .debug_info section
               //println("Ignored Section: " + sectionName)
               mod
           }
