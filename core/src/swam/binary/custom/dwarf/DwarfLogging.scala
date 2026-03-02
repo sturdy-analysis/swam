@@ -186,10 +186,10 @@ object DwarfLogging {
       val paramsStr = paramTypes.map(formatCType(_, indent + "  ")).mkString(",\n")
       s"${indent}subroutineType(\n$indent  returnType=\n${formatCType(returnType, indent + "    ")},\n$indent  paramTypes=[\n$paramsStr\n$indent  ]\n$indent)"
 
-    case voidType() =>
+    case voidType =>
       s"${indent}voidType"
 
-    case unknownType() =>
+    case unknownType =>
       s"${indent}unknownType"
 
     case td: typeDeclaration =>

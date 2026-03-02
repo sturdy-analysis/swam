@@ -17,8 +17,8 @@ case object UnknownCount extends ArrayCount
  */
 abstract class CType extends CConcept
 
-case class unknownType() extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
-case class voidType() extends CType
+case object UnknownType extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
+case object VoidType extends CType
 case class subroutineType(returnType: CType, paramTypes: Seq[CType]) extends CType
 case class typeDeclaration(die: DWARFDie) extends CType //forward declarations
 case class baseType(name: String, bytesize: Int, encoding: DwarfEncoding) extends CType
@@ -32,3 +32,38 @@ case class pointerType(type_ : CType, addressSize: Int) extends CType
 case class constType(type_ : CType) extends CType
 case class volatileType(type_ : CType) extends CType
 case class atomicType(type_ : CType) extends CType
+
+object CType {
+  /**
+   * returns the size of the [[CType]] in Bytes
+   * @param cType [[CType]] of which the size has to be computed
+   * @return size of the [[CType]] in bytes
+   */
+  def getTypeSize(cType: CType): Int = cType match {
+    case UnknownType => sys.error(s"unknownType has no size. $cType")
+    case VoidType => sys.error("voidType has no size.") //there are no variables of type void.. only void* exists..? right?
+    case subroutineType(returnType, paramTypes) => sys.error("subroutine type has no size and should only exist in combination with a pointer type")
+    case typeDeclaration(die) => sys.error("cannot get size of declared type of unknown size")
+    case baseType(name, bytesize, encoding) => bytesize
+    case typeDef(aliasName, type_) => getTypeSize(type_)
+    case arrayType(elemType, dimensions) =>
+      val elemSize = getTypeSize(elemType)
+      val totalElements: Int = dimensions.map { case (_, count) =>
+        count match {
+          case StaticCount(count) => count
+          case DynamicCount(dwarfOperationSequence) => dwarfOperationSequence match {
+            case Some(value) => sys.error(s"dynamiccount has a location ($value). this is not supported yet")
+            case None => sys.error("dynamiccount has no location present. this is not supported yet.")
+          }
+          case UnknownCount => sys.error("array has no known size")
+        }
+      }.product
+      elemSize * totalElements
+    case structureType(name, byteSize, members) => byteSize
+    case enumType(name, byteSize, elemType, elems) => byteSize
+    case pointerType(cType, addressSize) => addressSize
+    case constType(type_) => getTypeSize(type_)
+    case volatileType(type_) => getTypeSize(type_)
+    case atomicType(type_) => getTypeSize(type_)
+  }
+}

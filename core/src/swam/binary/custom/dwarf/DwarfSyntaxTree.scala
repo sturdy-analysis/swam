@@ -15,6 +15,7 @@ import swam.binary.custom.dwarf.llvm.{DWARFDie, DWARFLocationExpression, DWARFUn
 class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[FunctionConcept], val addressSize: Int) {
   /**
    * returns a [[GlobalVariable]] object iff the [[DwarfSyntaxTree]] contains a variable with a matching name
+   *
    * @param name of the variable to be returned
    * @return [[GlobalVariable]] Object containing the [[DWARFLocationExpression]] and [[CType]] of the variable
    */
@@ -58,38 +59,12 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
 
   /**
    * returns the size of the [[CType]] in Bytes
+   *
    * @param cType [[CType]] of which the size has to be computed
    * @return size of the [[CType]] in bytes
    */
-  def getTypeSize(cType: CType): Int = cType match {
-    case unknownType() => sys.error("unknownType has no size.")
-    case voidType() => sys.error("voidType has no size.") //there are no variables of type void.. only void* exists..? right?
-    case subroutineType(returnType, paramTypes) => sys.error("subroutine type has no size and should only exist in combination with a pointer type")
-    case typeDeclaration(die) => sys.error("cannot get size of declared type of unknown size")
-    case baseType(name, bytesize, encoding) => bytesize
-    case typeDef(aliasName, type_) => getTypeSize(type_)
-    case arrayType(elemType, dimensions) =>
-      val elemSize = getTypeSize(elemType)
-      val totalElements: Int = dimensions.map { case (_, count) =>
-        count match {
-          case StaticCount(count) => count
-          case DynamicCount(dwarfOperationSequence) => dwarfOperationSequence match {
-            case Some(value) => sys.error(s"dynamiccount has a location ($value). this is not supported yet")
-            case None => sys.error("dynamiccount has no location present. this is not supported yet.")
-          }
-          case UnknownCount => sys.error("array has no known size")
-        }
-      }.product
-      elemSize * totalElements
-    case structureType(name, byteSize, members) => byteSize
-    case enumType(name, byteSize, elemType, elems) => byteSize
-    case pointerType(cType, addressSize) => addressSize
-    case constType(type_) => getTypeSize(type_)
-    case volatileType(type_) => getTypeSize(type_)
-    case atomicType(type_) => getTypeSize(type_)
-  }
+  def getTypeSize(cType: CType): Int = CType.getTypeSize(cType)
 }
-
 /**
  * creates a [[DwarfSyntaxTree]] Object from the lower level DwarfDie API. Does some memory optimization to only store
  * an object representing a dwarfdie once. eg: two variables have the same type then the type object would normally be
@@ -250,7 +225,7 @@ class DwarfTreeBuilder {
           return typeDecl
         }
 
-        dieCache = dieCache.updated(offset, unknownType())
+        dieCache = dieCache.updated(offset, UnknownType)
         val cType = die.getTag match {
           case DwarfTag.base_type =>
             baseType(
@@ -340,7 +315,7 @@ class DwarfTreeBuilder {
                   makeTypeGraph(typeDie),
                   die.getAddrSize
                 )
-              case None => voidType()
+              case None => VoidType
             }
           case DwarfTag.subroutine_type =>
             //subroutine_type is expected to only have formal parameters as child dies
@@ -355,7 +330,7 @@ class DwarfTreeBuilder {
                 constType(
                   makeTypeGraph(typeDie)
                 )
-              case None => voidType()
+              case None => VoidType
             }
           case DwarfTag.volatile_type =>
             volatileType(
@@ -376,7 +351,7 @@ class DwarfTreeBuilder {
     die.getTypeAttr.toScala match {
       case Some(typeDie) => makeTypeGraph(typeDie)
       //subprograms without a DW_AT_type field should always be treated as a void function ie no return value
-      case None => voidType()
+      case None => VoidType
     }
   }
 
