@@ -1,7 +1,11 @@
 package swam.binary.custom.dwarf
 
+import swam.binary.custom.dwarf
+
 import scala.jdk.OptionConverters.RichOptional
 import swam.binary.custom.dwarf.llvm.{DWARFAddressRange, DWARFLocationExpression}
+
+import scala.collection.mutable
 
 final case class DwarfParseException(msg: String, bytes: List[Int] = Nil) extends RuntimeException(s"$msg: ${bytes.map(b => f"0x$b%02x").mkString(" ")}")
 
@@ -322,6 +326,10 @@ object DwarfOperationExprParser {
   }
 }
 
+/** defines what the result of the evaluation of a sequence can be */
+sealed trait DwarfOperationSequenceResult
+case class placeholder() extends DwarfOperationSequenceResult
+
 object DwarfOperationExprInterpreter {
   def interpAsFrameBaseOffset(dwarfStackProgram: DwarfOperationSequence): Option[DW_OP_fbreg] = {
     dwarfStackProgram.ops match {
@@ -330,11 +338,112 @@ object DwarfOperationExprInterpreter {
     }
   }
 
-  def interpAsAddr(dwarfStackProgram:DwarfOperationSequence): Option[DW_OP_addr] = {
+  def interpAsAddr(dwarfStackProgram: DwarfOperationSequence): Option[DW_OP_addr] = {
     dwarfStackProgram.ops match {
       case DW_OP_addr(addr) :: Nil => Some(DW_OP_addr(addr))
       case _ => None
     }
   }
 
+  def interpAsWasmLocation(dwarfStackProgram: DwarfOperationSequence): Option[DW_OP_WASM_location] = {
+    dwarfStackProgram.ops match {
+      case DW_OP_WASM_location(kind, index) :: DW_OP_stack_value :: Nil => Some(DW_OP_WASM_location(kind, index))
+      case _ => None
+    }
+  }
+
+  sealed trait Value
+  case class IntVal(v: Int) extends Value
+  case class AddrVal(addr: Int) extends Value
+  case class FrameBaseOffset(offset: Int) extends Value
+  def interp(dwarfStackProgram: DwarfOperationSequence): DwarfOperationSequenceResult = {
+    val stack = mutable.Stack[Int]()
+    def performOperation(op: DwarfOperationExpr): Unit = {
+      op match {
+        case DW_OP_dup =>
+          stack.push(stack.top)
+        case DW_OP_drop =>
+          stack.pop()
+        case DW_OP_over =>
+          val top = stack.pop
+          val second = stack.top
+          stack.push(top)
+          stack.push(second)
+        case DW_OP_pick(index) =>
+          stack.push(stack(stack.size - 1 - index))
+        case DW_OP_swap =>
+          val a = stack.pop()
+          val b = stack.pop()
+          stack.push(a)
+          stack.push(b)
+        case DW_OP_rot =>
+          val a = stack.pop()
+          val b = stack.pop()
+          val c = stack.pop()
+          stack.push(b)
+          stack.push(a)
+          stack.push(c)
+        case DW_OP_xderef => ???
+        case DW_OP_implicit_value(bytes) => ???
+        case DW_OP_stack_value => ???
+        case DW_OP_nop => ???
+        case DW_OP_piece(size) => ???
+        case DW_OP_abs => ???
+        case DW_OP_and => ???
+        case DW_OP_div =>
+          val b = stack.pop()
+          val a = stack.pop()
+          stack.push(a / b)
+        case DW_OP_minus =>
+          val b = stack.pop()
+          val a = stack.pop()
+          stack.push(a - b)
+        case DW_OP_mod => ???
+        case DW_OP_mul =>
+          val b = stack.pop()
+          val a = stack.pop()
+          stack.push(a * b)
+        case DW_OP_neg => ???
+        case DW_OP_not => ???
+        case DW_OP_or => ???
+        case DW_OP_plus =>
+          val b = stack.pop()
+          val a = stack.pop()
+          stack.push(a + b)
+        case DW_OP_plus_uconst(addend) => ???
+        case DW_OP_shl => ???
+        case DW_OP_shr => ???
+        case DW_OP_shra => ???
+        case DW_OP_xor => ???
+        case DW_OP_eq => ???
+        case DW_OP_ge => ???
+        case DW_OP_gt => ???
+        case DW_OP_le => ???
+        case DW_OP_lt => ???
+        case DW_OP_ne => ???
+        case DW_OP_const1u(value) => ???
+        case DW_OP_const1s(value) => ???
+        case DW_OP_const2u(value) => ???
+        case DW_OP_const2s(value) => ???
+        case DW_OP_const4u(value) => ???
+        case DW_OP_const4s(value) => ???
+        case DW_OP_const8u(value) => ???
+        case DW_OP_const8s(value) => ???
+        case DW_OP_constu(value) => ???
+        case DW_OP_consts(value) => ???
+        case DW_OP_lit(value) => ???
+        case DW_OP_reg(reg) => ???
+        case DW_OP_regx(reg) => ???
+        case DW_OP_breg(reg, offset) => ???
+        case DW_OP_bregx(reg, offset) => ???
+        case DW_OP_addr(addr) => ???
+        case DW_OP_fbreg(offset) => ???
+        case DW_OP_deref => ???
+        case DW_OP_deref_size(size) => ???
+        case DW_OP_xderef_size(size) => ???
+        case DW_OP_WASM_location(kind, index) => ???
+      }
+    }
+    placeholder()
+  }
 }
