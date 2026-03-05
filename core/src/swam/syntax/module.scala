@@ -17,18 +17,7 @@
 package swam
 package syntax
 
-case class Module(types: Vector[FuncType],
-                  funcs: Vector[Func],
-                  tables: Vector[TableType],
-                  mems: Vector[MemType],
-                  globals: Vector[Global],
-                  elem: Vector[Elem],
-                  data: Vector[Data],
-                  tags: Vector[TagType],
-                  start: Option[FuncIdx],
-                  imports: Vector[Import],
-                  exports: Vector[Export],
-                  dataCount: Option[Int]) {
+case class Module(types: Vector[FuncType], funcs: Vector[Func], tables: Vector[TableType], mems: Vector[MemType], globals: Vector[Global], elem: Vector[Elem], data: Vector[Data], tags: Vector[TypeIdx], start: Option[FuncIdx], imports: Vector[Import], exports: Vector[Export], dataCount: Option[GlobalIdx]) {
 
   object imported {
 
@@ -57,18 +46,7 @@ case class Module(types: Vector[FuncType],
 
 object Module {
   val empty: Module =
-    Module(Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           Vector.empty,
-           None,
-           Vector.empty,
-           Vector.empty,
-           None)
+    Module(Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, Vector.empty, None, Vector.empty, Vector.empty, None)
 }
 
 case class Func(idx: FuncIdx, tpe: TypeIdx, locals: Vector[ValType], body: Expr)

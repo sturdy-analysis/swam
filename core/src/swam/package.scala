@@ -31,5 +31,6 @@ package object swam {
   type TagIdx = Int
 
   type Name = String
+  type TagType = TypeIdx
 
 }

@@ -23,20 +23,7 @@ package swam
   */
 package object syntax {
   //val emptyModule = Module.empty?
-  val EmptyModule = Module(
-    Vector.empty[FuncType],
-    Vector.empty[Func],
-    Vector.empty[TableType],
-    Vector.empty[MemType],
-    Vector.empty[Global],
-    Vector.empty[Elem],
-    Vector.empty[Data],
-    Vector.empty[TagType],
-    Option.empty[FuncIdx],
-    Vector.empty[Import],
-    Vector.empty[Export],
-    Option.empty[Int]
-  )
+  val EmptyModule = Module(Vector.empty[FuncType], Vector.empty[Func], Vector.empty[TableType], Vector.empty[MemType], Vector.empty[Global], Vector.empty[Elem], Vector.empty[Data], Vector.empty[TypeIdx], Option.empty[FuncIdx], Vector.empty[Import], Vector.empty[Export], Option.empty[Int])
 
   type Expr = Vector[Inst]
 

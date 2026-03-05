@@ -108,7 +108,7 @@ object Section {
   case class Code(bodies: Vector[FuncBody]) extends Section(10)
   case class Datas(data: Vector[Data]) extends Section(11)
   case class DataCount(count: Int) extends Section(12)
-  case class Tags(tags: Vector[TagType]) extends Section(13)
+  case class Tags(tags: Vector[TagIdx]) extends Section(13)
 
   case class Custom(name: String, payload: BitVector) extends Section(0)
 }
@@ -123,7 +123,7 @@ object Import {
   def unapply(e: Import): Option[(String, String)] =
     Some(e.moduleName -> e.fieldName)
 
-  case class Function(moduleName: String, fieldName: String, tpe: Int) extends Import
+  case class Function(moduleName: String, fieldName: String, tpe: Int) extends Import// tpe is an index into types section of the modules that imports. ie the expected type
   case class Table(moduleName: String, fieldName: String, tpe: TableType) extends Import
   case class Memory(moduleName: String, fieldName: String, tpe: MemType) extends Import
   case class Global(moduleName: String, fieldName: String, tpe: GlobalType) extends Import

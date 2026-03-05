@@ -19,6 +19,8 @@ package text
 
 import unresolved._
 
+// Id is some identifier, either symbolic like $myfunc or just some number.
+// pos is the position in the source code. Used for error reporting.
 case class Def(id: Id, pos: Int)
 
 case class ResolverContext(name: Id = NoId,
