@@ -48,9 +48,6 @@ case class Context[F[_]](types: Vector[FuncType],
       funcs.lift(idx)
     }
 
-  def withTags(tps: Vector[TagType]): Context[F] =
-    copy(tags = tps ++ tags)
-
   def withTypes(tps: Vector[FuncType]): Context[F] =
     copy(types = tps ++ types)
 

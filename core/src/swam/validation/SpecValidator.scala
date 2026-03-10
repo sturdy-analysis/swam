@@ -785,6 +785,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         } yield ctx.push(tpes)
     }
 
+
+
     override val loopPrepare = {
       case (ctx, Loop(bt, _)) =>
         for {
@@ -979,6 +981,89 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                 F.raiseError(new ValidationException(s"unknown type $typeidx."))
           }
       }
+    }
+
+    private def validateCatchClause(ctx: Ctx, clause: CatchClause): F[Unit] =
+      clause match {
+        case CatchClause.Catch(tag, lbl) =>
+          ctx.tags.lift(tag) match {
+            case None =>
+              F.raiseError(new ValidationException(s"unknown tag $tag."))
+            case Some(typeidx) =>
+              ctx.types.lift(typeidx) match {
+                case Some(FuncType(_, results)) if results.nonEmpty =>
+                  F.raiseError(new ValidationException(s"tag $tag type must have no results, but has ${results.size}."))
+                case Some(FuncType(params, _)) =>
+                  ctx.labels.lift(lbl) match {
+                    case None =>
+                      F.raiseError(new ValidationException(s"unknown label $lbl."))
+                    case Some(labelType) =>
+                      if (ResultType(params) <:< labelType) F.unit
+                      else F.raiseError(new ValidationException(
+                        s"catch tag $tag params $params do not match label $lbl type $labelType."))
+                  }
+                case None =>
+                  F.raiseError(new ValidationException(s"unknown type $typeidx."))
+              }
+          }
+        case CatchClause.CatchRef(tag, lbl) =>
+          ctx.tags.lift(tag) match {
+            case None =>
+              F.raiseError(new ValidationException(s"unknown tag $tag."))
+            case Some(typeidx) =>
+              ctx.types.lift(typeidx) match {
+                case Some(FuncType(_, results)) if results.nonEmpty =>
+                  F.raiseError(new ValidationException(s"tag $tag type must have no results, but has ${results.size}."))
+                case Some(FuncType(params, _)) =>
+                  ctx.labels.lift(lbl) match {
+                    case None =>
+                      F.raiseError(new ValidationException(s"unknown label $lbl."))
+                    case Some(labelType) =>
+                      if (ResultType(params) <:< labelType) F.unit
+                      else F.raiseError(new ValidationException(
+                        s"catch_ref tag $tag params $params do not match label $lbl type $labelType."))
+                  }
+                case None =>
+                  F.raiseError(new ValidationException(s"unknown type $typeidx."))
+              }
+          }
+        case CatchClause.CatchAll(lbl) =>
+          if (ctx.labels.isDefinedAt(lbl)) F.unit
+          else F.raiseError(new ValidationException(s"unknown label $lbl."))
+        case CatchClause.CatchAllRef(lbl) =>
+          if (ctx.labels.isDefinedAt(lbl)) F.unit
+          else F.raiseError(new ValidationException(s"unknown label $lbl."))
+      }
+
+    override val tryTablePrepare = {
+      case (ctx, TryTable(bt, catches, _)) =>
+        for {
+          _ <- catches.traverse_(validateCatchClause(ctx, _))
+          params <- bt.params(ctx.types).liftTo[F](new ValidationException(s"unknown block type $bt"))
+          _ <- ctx.pop(params)
+          ctx <- ctx.enterContext(bt, false)
+        } yield ctx
+    }
+
+    override val tryTableTraverse = {
+      case (ctx, TryTable(bt@BlockType.ValueType(tpe), _, _)) =>
+        for {
+          ctx <- ctx.pop(tpe)
+          _ <- ctx.emptyOperands
+          ctx <- ctx.leaveContext(bt, true)
+        } yield ctx.push(tpe)
+      case (ctx, TryTable(bt@BlockType.NoType, _, _)) =>
+        for {
+          _ <- ctx.emptyOperands
+          ctx <- ctx.leaveContext(bt, true)
+        } yield ctx
+      case (ctx, TryTable(bt@BlockType.FunctionType(idx), _, _)) =>
+        val tpes = ctx.types(idx).t
+        for {
+          ctx <- ctx.pop(tpes)
+          _ <- ctx.emptyOperands
+          ctx <- ctx.leaveContext(bt, true)
+        } yield ctx.push(tpes)
     }
   }
 
