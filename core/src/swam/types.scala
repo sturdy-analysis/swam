@@ -66,6 +66,11 @@ object ReferenceType {
     def <:<(that: Type): Boolean =
       that == ExternRef
   }
+
+  case object ExnRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == ExnRef
+  }
 }
 
 case class ResultType(t: Vector[ValType]) extends Type {

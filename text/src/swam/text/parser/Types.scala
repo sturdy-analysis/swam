@@ -36,6 +36,7 @@ object Types {
         | word("v128").map(_ => VecType.V128)
         | word("funcref").map(_ => ReferenceType.FuncRef)
         | word("externref").map(_ => ReferenceType.ExternRef)
+        | word("exnref").map(_ => ReferenceType.ExnRef)
     )
 
   def resulttype[_: P]: P[ResultType] =
@@ -78,7 +79,7 @@ object Types {
     P((limits ~ referencetype).map { case (l, t) => TableType(t, l) })
 
   def referencetype[_: P]: P[ReferenceType] = {
-    P(word("funcref").map(_ => ReferenceType.FuncRef) | word("externref").map(_ => ReferenceType.ExternRef))
+    P(word("funcref").map(_ => ReferenceType.FuncRef) | word("externref").map(_ => ReferenceType.ExternRef) | word("exnref").map(_ => ReferenceType.ExnRef))
   }
 
   def globaltype[_: P]: P[GlobalType] =

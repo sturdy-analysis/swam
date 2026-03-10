@@ -480,8 +480,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refNullTraverse = {
       case (ctx, RefNull(x)) =>
         x match {
-          case ReferenceType.FuncRef => F.pure(ctx.push(ReferenceType.FuncRef))
+          case ReferenceType.FuncRef   => F.pure(ctx.push(ReferenceType.FuncRef))
           case ReferenceType.ExternRef => F.pure(ctx.push(ReferenceType.ExternRef))
+          case ReferenceType.ExnRef    => F.pure(ctx.push(ReferenceType.ExnRef))
           case _ => F.raiseError(new ValidationException(s"expected ReferenceType but got $x."))
         }
     }
@@ -489,9 +490,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refIsNullTraverse = {
       case (ctx, RefIsNull) =>
         ctx.pop.flatMap {
-          case (Val(ReferenceType.FuncRef), ctx1) => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.FuncRef), ctx1)   => F.pure(ctx1.push(NumType.I32))
           case (Val(ReferenceType.ExternRef), ctx1) => F.pure(ctx1.push(NumType.I32))
-          case (Unknown, ctx1) if ctx1.unreachable => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.ExnRef), ctx1)    => F.pure(ctx1.push(NumType.I32))
+          case (Unknown, ctx1) if ctx1.unreachable  => F.pure(ctx1.push(NumType.I32))
           case _ => F.raiseError(new ValidationException("ref.is_null must be applied to a reference type."))
         }
     }

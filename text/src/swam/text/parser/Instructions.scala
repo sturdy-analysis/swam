@@ -821,9 +821,10 @@ object Instructions {
         ).map {
           case (tableIdx, elemIdx) => TableInit(tableIdx, elemIdx) _
         }
-        | word("ref.null") ~/ (tag("func") | tag("extern")).map {
-          case "func" => RefNull(ReferenceType.FuncRef) _
+        | word("ref.null") ~/ (tag("func") | tag("extern") | tag("exn")).map {
+          case "func"   => RefNull(ReferenceType.FuncRef) _
           case "extern" => RefNull(ReferenceType.ExternRef) _
+          case "exn"    => RefNull(ReferenceType.ExnRef) _
         }
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("ref.extern") ~/ index.map(RefExtern(_) _)
