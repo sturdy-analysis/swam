@@ -1099,12 +1099,12 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
               r.Section.Functions(resolved1.funcs.map(_.tpe)),
               r.Section.Tables(resolved1.tables),
               r.Section.Memories(resolved1.mems),
+              r.Section.Tags(resolved1.tags), // must come before Exports and Code
               r.Section.Globals(resolved1.globals),
               r.Section.Exports(resolved1.exports)
             ) ++
               Stream.emits(resolved1.start.toSeq.map(r.Section.Start(_))) ++
               Stream(r.Section.Elements(resolved1.elem)) ++
-              Stream(r.Section.Tags(resolved1.tags)) ++ // THIS MUST COME BEFORE CODE SECTION
               Stream(r.Section.Datas(resolved1.data))
               ++ Stream(r.Section.DataCount(resolved1.data.size))
               ++ Stream(

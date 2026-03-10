@@ -38,13 +38,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         F.pure(Right(()))
     }
 
-  private def validateAll[T](elements: Vector[T], ctx: Ctx, validation: (T, Ctx) => F[Unit]): F[Unit] =
+  private def validateAll[T](elements: Vector[T], ctx: Ctx, validation: (T, Ctx) => F[Unit]): F[Unit] = {
     F.tailRecM(0) { idx =>
       if (idx < elements.size)
         validation(elements(idx), ctx).map(_ => Left(idx + 1))
       else
         F.pure(Right(()))
     }
+  }
 
   private object imported {
 
@@ -1058,7 +1059,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             case None => F.raiseError(new ValidationException(s"unknown global $idx."))
           }
         case Export(_, ExternalKind.Tag, idx) =>
-          ctx.types.lift(idx) match {
+          ctx.tags.lift(idx) match {
             case Some(_) => F.pure(())
             case None => F.raiseError(new ValidationException(s"unknown tag $idx."))
           }
@@ -1158,15 +1159,13 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     }
 
     def validateTag(tag: TagType, ctx: Ctx): F[Unit] = {
-      // Extract idx from tag and check if it can index into ctx.types
-      val idx = tag
-      ctx.types.lift(idx) match {
+      ctx.types.lift(tag) match {
         case Some(FuncType(_, results)) if results.isEmpty =>
           F.pure(())
         case Some(FuncType(_, results)) =>
           F.raiseError(new ValidationException(s"tag type must have no results, but has ${results.size}."))
         case None =>
-          F.raiseError(new ValidationException(s"unknown type $idx."))
+          F.raiseError(new ValidationException(s"unknown type $tag."))
       }
     }
 
@@ -1260,6 +1259,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           }
     }
 
+    override val tagTraverse = {
+      case ((idx, tpes, imports, codes, _, ctx), sec@Section.Tags(tags)) =>
+        for (_ <- validateAll(tags, ctx, validateTag))
+          yield {
+            (sec.id, tpes, imports, codes, tags, ctx.copy[F](tags = ctx.tags ++ tags))
+          }
+    }
+
     override val functionsTraverse = {
       case ((idx, _, imports, codes, tags, ctx), sec@Section.Functions(tpes)) =>
         F.pure {
@@ -1330,7 +1337,6 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             new ValidationException("code and function sections must have the same number of elements")
           )
         else {
-          val ctxWithTags = ctx.withTags(tags)
           var idx = 0
           val funcs = code.zip(tpes).map {
             case (FuncBody(locals, code), typeIdx) =>
@@ -1342,7 +1348,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               idx += 1
               f
           }
-          for (_ <- validateAll(funcs, ctxWithTags, validateFunction))
+          for (_ <- validateAll(funcs, ctx, validateFunction))
             yield (sec.id, tpes, imports, code.size, tags, ctx)
         }
     }
@@ -1355,16 +1361,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           F.pure((sec.id, tpes, imports, codes, tags, ctx.copy[F](dataCount = Some(count))))
     }
 
-    override val tagTraverse = {
-      case ((idx, tpes, imports, codes, _, ctx), sec@Section.Tags(tags)) =>
-        for {
-          // Validate each tag type
-          _ <- validateAll(tags, ctx, (tag: TagIdx, ctx: Ctx) => validateTag(tag, ctx))
-        } yield {
-          val ctx1 = ctx.withTags(tags)
-          (sec.id, tpes, imports, codes, tags, ctx1)
-        }
-    }
+
 
   }
 

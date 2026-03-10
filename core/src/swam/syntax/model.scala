@@ -108,7 +108,7 @@ object Section {
   case class Code(bodies: Vector[FuncBody]) extends Section(10)
   case class Datas(data: Vector[Data]) extends Section(11)
   case class DataCount(count: Int) extends Section(12)
-  case class Tags(tags: Vector[TagIdx]) extends Section(13)
+  case class Tags(tags: Vector[TagType]) extends Section(13)
 
   case class Custom(name: String, payload: BitVector) extends Section(0)
 }

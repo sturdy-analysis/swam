@@ -35,13 +35,14 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
     case _: Functions => 2
     case _: Tables   => 3
     case _: Memories  => 4
-    case _: Globals  => 5
-    case _: Exports  => 6
-    case _: Start   => 7
-    case _: Elements => 8
-    case _: Datas     => 9
-    case _: DataCount => 10
-    case _: Code    => 11
+    case _: Tags => 5
+    case _: Globals  => 6
+    case _: Exports  => 7
+    case _: Start   => 8
+    case _: Elements => 9
+    case _: Datas     => 10
+    case _: DataCount => 11
+    case _: Code    => 12
     case _                 => Int.MaxValue
   }
 
@@ -58,6 +59,7 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
     case _: DataCount => 9
     case _: Code    => 10
     case _: Datas     => 11
+    case _: Tags   => 13
     case _                 => Int.MaxValue
   }
 
@@ -102,8 +104,10 @@ class ModuleLoader[F[_]](implicit F: Sync[F]) {
         val ids = filtered.map(specOrderKey)
         if (ids.nonEmpty && ids.zip(ids.tail).exists { case (a, b) => b < a })
           Stream.raiseError(new BinaryException("sections are not in the correct order"))
-        else
-          Stream.emits(list.sortBy(sectionOrderKey))
+        else {
+          val l = list.sortBy(sectionOrderKey)
+          Stream.emits(l)
+        }
       }
     }
 
