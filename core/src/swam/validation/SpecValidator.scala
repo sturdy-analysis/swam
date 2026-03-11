@@ -1021,7 +1021,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                     case None =>
                       F.raiseError(new ValidationException(s"unknown label $lbl."))
                     case Some(labelType) =>
-                      if (ResultType(params) <:< labelType) F.unit
+                      // catch_ref pushes params ++ [exnref] onto the label's stack,
+                      // so the label type must match params :+ ExnRef (not just params).
+                      if (ResultType(params :+ ReferenceType.ExnRef) <:< labelType) F.unit
                       else F.raiseError(new ValidationException(
                         s"catch_ref tag $tag params $params do not match label $lbl type $labelType."))
                   }
@@ -1033,8 +1035,14 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           if (ctx.labels.isDefinedAt(lbl)) F.unit
           else F.raiseError(new ValidationException(s"unknown label $lbl."))
         case CatchClause.CatchAllRef(lbl) =>
-          if (ctx.labels.isDefinedAt(lbl)) F.unit
-          else F.raiseError(new ValidationException(s"unknown label $lbl."))
+          // catch_all_ref pushes only [exnref] onto the label's stack.
+          ctx.labels.lift(lbl) match {
+            case None => F.raiseError(new ValidationException(s"unknown label $lbl."))
+            case Some(labelType) =>
+              if (ResultType(Vector(ReferenceType.ExnRef)) <:< labelType) F.unit
+              else F.raiseError(new ValidationException(
+                s"catch_all_ref label $lbl type $labelType must accept [exnref]."))
+          }
       }
 
     override val tryTablePrepare = {
