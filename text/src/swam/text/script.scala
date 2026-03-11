@@ -45,6 +45,7 @@ case class AssertInvalid(m: TestModule, failure: String)(val pos: Int) extends A
 case class AssertUnlinkable(m: TestModule, failure: String)(val pos: Int) extends Assertion
 case class AssertModuleTrap(m: TestModule, failure: String)(val pos: Int) extends Assertion
 case class AssertExhaustion(a: Action, failure: String)(val pos: Int) extends Assertion
+case class AssertException(a: Action)(val pos: Int) extends Assertion
 
 sealed trait Meta extends Command
 case class Script(name: Option[String], script: Seq[Command])(val pos: Int) extends Meta

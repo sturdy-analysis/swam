@@ -59,6 +59,7 @@ object TestScriptParser {
         case (action, Right(true))  => AssertReturnCanonicalNaN(action) _
         case (action, Right(false)) => AssertReturnArithmeticNaN(action) _
       }
+        | (word("assert_exception") ~/ action).map { action => AssertException(action) _ }
         | (word("assert_trap") ~/ ((action ~ string)
           .map {
             case (action, msg) => AssertTrap(action, msg) _
