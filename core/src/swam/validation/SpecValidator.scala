@@ -985,6 +985,11 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       }
     }
 
+    override val throwRefTraverse = {
+      case (ctx, ThrowRef) =>
+        for { ctx <- ctx.pop(ReferenceType.ExnRef) } yield ctx.markUnreachable
+    }
+
     private def validateCatchClause(ctx: Ctx, clause: CatchClause): F[Unit] =
       clause match {
         case CatchClause.Catch(tag, lbl) =>
