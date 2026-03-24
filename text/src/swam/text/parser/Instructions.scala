@@ -802,6 +802,8 @@ object Instructions {
         | word("br_table") ~/ index.rep(1).map(ls => BrTable(ls.init.toVector, ls.last) _)
         | word("throw") ~/ index.map(Throw(_) _)
         | word("throw_ref").map(_ => ThrowRef() _)
+        | word("return_call_ref") ~/ index.map(ReturnCallRef(_) _)
+        | word("return_call") ~/ index.map(ReturnCall(_) _)
         | word("call") ~/ index.map(Call(_) _)
         | word("call_indirect") ~/ (optionalIndex ~ typeuse).map((CallIndirect.apply  _).tupled)
         | word("local.get") ~/ index.map(LocalGet(_) _)

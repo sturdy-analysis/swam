@@ -300,6 +300,8 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         }
       case Return()                                    => F.pure((r.Return, ctx))
       case Call(lbl)                                   => resolveCall(lbl, ctx, instr.pos)
+      case ReturnCall(lbl)                             => resolveIndex(lbl, instr.pos, ctx.funcs, "function").map { idx => (r.ReturnCall(idx), ctx) }
+      case ReturnCallRef(lbl)                          => resolveIndex(lbl, instr.pos, ctx.types, "type").map { idx => (r.ReturnCallRef(idx), ctx) }
       case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
       case inst: ShapedVectorInst => resolveVectorInst(inst, ctx)
       case inst: VVectorTernop => resolveVectorTernop(inst, ctx)

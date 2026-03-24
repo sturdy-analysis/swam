@@ -32,6 +32,8 @@ object OpCode {
   final val Return = 0x0f
   final val Call = 0x10
   final val CallIndirect = 0x11
+  final val ReturnCall = 0x12
+  final val ReturnCallRef = 0x15
   final val Delegate = 0x18
   final val CatchAll = 0x19
   // reserved 0x12-0x19

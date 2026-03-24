@@ -441,6 +441,8 @@ class Transformer[F[_], Ctx](implicit F: Monad[F]) {
   val brTableTransform: (Ctx, BrTable) => F[(Ctx, Inst)] = id
   val returnTransform: (Ctx, Return.type) => F[(Ctx, Inst)] = id
   val callTransform: (Ctx, Call) => F[(Ctx, Inst)] = id
+  val returnCallTransform: (Ctx, ReturnCall) => F[(Ctx, Inst)] = id
+  val returnCallRefTransform: (Ctx, ReturnCallRef) => F[(Ctx, Inst)] = id
   val callIndirectTransform: (Ctx, CallIndirect) => F[(Ctx, Inst)] = id
 
   val blockPrepare: (Ctx, Block) => F[Ctx] = fst
@@ -476,6 +478,8 @@ class Transformer[F[_], Ctx](implicit F: Monad[F]) {
     case inst @ BrTable(_, _)      => brTableTransform(ctx, inst)
     case inst: Return.type         => returnTransform(ctx, inst)
     case inst @ Call(_)            => callTransform(ctx, inst)
+    case inst @ ReturnCall(_)      => returnCallTransform(ctx, inst)
+    case inst @ ReturnCallRef(_)   => returnCallRefTransform(ctx, inst)
     case inst @ CallIndirect(_,_)    => callIndirectTransform(ctx, inst)
   }
 
@@ -2705,6 +2709,28 @@ object Transformer {
               first.callTransform(ctx, t).flatMap {
                 case (ctx, t: Call) => second.callTransform(ctx, t)
                 case (ctx, t)       => second.transform(ctx, t)
+              }
+            }
+          override val returnCallTransform: (Ctx, ReturnCall) => F[(Ctx, Inst)] =
+            if (first.returnCallTransform == id)
+              second.returnCallTransform
+            else if (second.returnCallTransform == id)
+              first.returnCallTransform
+            else { (ctx: Ctx, t: ReturnCall) =>
+              first.returnCallTransform(ctx, t).flatMap {
+                case (ctx, t: ReturnCall) => second.returnCallTransform(ctx, t)
+                case (ctx, t)             => second.transform(ctx, t)
+              }
+            }
+          override val returnCallRefTransform: (Ctx, ReturnCallRef) => F[(Ctx, Inst)] =
+            if (first.returnCallRefTransform == id)
+              second.returnCallRefTransform
+            else if (second.returnCallRefTransform == id)
+              first.returnCallRefTransform
+            else { (ctx: Ctx, t: ReturnCallRef) =>
+              first.returnCallRefTransform(ctx, t).flatMap {
+                case (ctx, t: ReturnCallRef) => second.returnCallRefTransform(ctx, t)
+                case (ctx, t)                => second.transform(ctx, t)
               }
             }
           override val callIndirectTransform: (Ctx, CallIndirect) => F[(Ctx, Inst)] =

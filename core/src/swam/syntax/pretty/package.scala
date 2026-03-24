@@ -271,6 +271,8 @@ package object pretty {
         case BrTable(table, lbl) => str(s"br_table ${table.mkString(", ")} $lbl")
         case Return              => str("return")
         case Call(idx)           => str(s"call $idx")
+        case ReturnCall(idx)     => str(s"return_call $idx")
+        case ReturnCallRef(idx)  => str(s"return_call_ref $idx")
         case CallIndirect(tableIdx, typeIdx)   => str(s"call_indirect $tableIdx $typeIdx")
       }
 
