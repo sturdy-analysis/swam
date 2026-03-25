@@ -99,6 +99,11 @@ case class Context[F[_]](types: Vector[FuncType],
           F.pure(ctx)
         else if (expected == actual)
           F.pure(ctx)
+        else if ((actual, expected) match {
+          case (Val(a: ValType), Val(e: ValType)) => a <:< e
+          case _                                  => false
+        })
+          F.pure(ctx)
         else {
           F.raiseError(new ValidationException(s"expected $expected but got $actual"))
         }

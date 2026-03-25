@@ -480,9 +480,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refNullTraverse = {
       case (ctx, RefNull(x)) =>
         x match {
-          case ReferenceType.FuncRef   => F.pure(ctx.push(ReferenceType.FuncRef))
-          case ReferenceType.ExternRef => F.pure(ctx.push(ReferenceType.ExternRef))
-          case ReferenceType.ExnRef    => F.pure(ctx.push(ReferenceType.ExnRef))
+          case ReferenceType.FuncRef                   => F.pure(ctx.push(ReferenceType.FuncRef))
+          case ReferenceType.NullableConcreteFuncRef   => F.pure(ctx.push(ReferenceType.NullableConcreteFuncRef))
+          case ReferenceType.ExternRef                 => F.pure(ctx.push(ReferenceType.ExternRef))
+          case ReferenceType.ExnRef                    => F.pure(ctx.push(ReferenceType.ExnRef))
           case _ => F.raiseError(new ValidationException(s"expected ReferenceType but got $x."))
         }
     }
@@ -501,7 +502,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refFuncTraverse = {
       case (ctx, RefFunc(x)) =>
         ctx.liftFuncWithExclusion(x) match {
-          case Some(FuncType(_, _)) => F.pure(ctx.push(ReferenceType.FuncRef))
+          case Some(FuncType(_, _)) => F.pure(ctx.push(ReferenceType.NonNullFuncRef))
           case _ =>
             F.raiseError(new ValidationException(s"unknown function $x."))
         }
@@ -974,8 +975,11 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.types.lift(x) match {
           case Some(FuncType(ins, outs)) =>
             ctx.ret match {
-              case Some(ResultType(retTpes)) if outs == retTpes =>
-                for (ctx <- ctx.pop(ins)) yield ctx.markUnreachable
+              case Some(ResultType(retTpes)) if ResultType(outs) <:< ResultType(retTpes) =>
+                for {
+                  ctx <- ctx.pop(ReferenceType.NullableConcreteFuncRef)
+                  ctx <- ctx.pop(ins)
+                } yield ctx.markUnreachable
               case Some(ResultType(retTpes)) =>
                 F.raiseError(new ValidationException(s"return_call_ref type mismatch: callee returns $outs but function returns $retTpes."))
               case None =>

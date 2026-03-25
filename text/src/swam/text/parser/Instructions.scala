@@ -823,11 +823,14 @@ object Instructions {
         ).map {
           case (tableIdx, elemIdx) => TableInit(tableIdx, elemIdx) _
         }
-        | word("ref.null") ~/ (tag("func") | tag("extern") | tag("exn")).map {
-          case "func"   => RefNull(ReferenceType.FuncRef) _
-          case "extern" => RefNull(ReferenceType.ExternRef) _
-          case "exn"    => RefNull(ReferenceType.ExnRef) _
-        }
+        | word("ref.null") ~/ (
+            tag("func").map(_ => RefNull(ReferenceType.FuncRef) _)
+            | tag("extern").map(_ => RefNull(ReferenceType.ExternRef) _)
+            | tag("exn").map(_ => RefNull(ReferenceType.ExnRef) _)
+            | (tag("any") | tag("eq") | tag("i31") | tag("struct") | tag("array") |
+               tag("none") | tag("noextern") | tag("nofunc")).map(_ => RefNull(ReferenceType.FuncRef) _)
+            | index.map(_ => RefNull(ReferenceType.NullableConcreteFuncRef) _)
+          )
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("ref.extern") ~/ index.map(RefExtern(_) _)
         | word ("select") ~/ results.map(Select(_) _)

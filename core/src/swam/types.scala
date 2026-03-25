@@ -62,6 +62,28 @@ object ReferenceType {
       that == FuncRef
   }
 
+  /** Nullable reference to a concrete heap type, i.e. `(ref null $t)`.
+   *  A subtype of [[FuncRef]] (= `(ref null func)` = `funcref`). */
+  case object NullableConcreteFuncRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == NullableConcreteFuncRef || that == FuncRef
+  }
+
+  /** Non-nullable reference to an abstract heap type, i.e. `(ref func)`, `(ref any)`, etc.
+   *  A subtype of [[FuncRef]] (nullable abstract). */
+  case object AbstractNonNullFuncRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == AbstractNonNullFuncRef || that == FuncRef
+  }
+
+  /** Non-nullable reference to a concrete heap type, i.e. `(ref $t)`.
+   *  A subtype of [[NullableConcreteFuncRef]], [[AbstractNonNullFuncRef]], and [[FuncRef]]. */
+  case object NonNullFuncRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == NonNullFuncRef || that == NullableConcreteFuncRef ||
+        that == AbstractNonNullFuncRef || that == FuncRef
+  }
+
   case object ExternRef extends ReferenceType(32) {
     def <:<(that: Type): Boolean =
       that == ExternRef

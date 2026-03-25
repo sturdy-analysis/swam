@@ -27,6 +27,28 @@ object Types {
 
   import Lexical._
 
+  // Matches an abstract heap-type keyword: func, extern, exn, any, etc.
+  private def abstractHeapTypeKw[_: P]: P[Unit] =
+    P(
+      (word("func") | word("extern") | word("exn") | word("any") | word("eq") |
+       word("i31") | word("struct") | word("array") | word("none") |
+       word("noextern") | word("nofunc")).map(_ => ())
+    )
+
+  // Matches any heap type: abstract keyword or concrete type index.
+  private def heaptype[_: P]: P[Unit] =
+    P(abstractHeapTypeKw | index.map(_ => ()))
+
+  private def reftype[_: P]: P[ReferenceType] =
+    P(
+      "(" ~ word("ref") ~/
+        ((word("null") ~ abstractHeapTypeKw).map(_ => ReferenceType.FuncRef)
+        | (word("null") ~ index).map(_ => ReferenceType.NullableConcreteFuncRef)
+        | abstractHeapTypeKw.map(_ => ReferenceType.AbstractNonNullFuncRef)
+        | index.map(_ => ReferenceType.NonNullFuncRef))
+      ~ ")"
+    )
+
   def valtype[_: P]: P[ValType] =
     P(
       word("i32").map(_ => NumType.I32)
@@ -37,6 +59,7 @@ object Types {
         | word("funcref").map(_ => ReferenceType.FuncRef)
         | word("externref").map(_ => ReferenceType.ExternRef)
         | word("exnref").map(_ => ReferenceType.ExnRef)
+        | reftype
     )
 
   def resulttype[_: P]: P[ResultType] =
@@ -78,9 +101,13 @@ object Types {
   def tabletype[_: P]: P[TableType] =
     P((limits ~ referencetype).map { case (l, t) => TableType(t, l) })
 
-  def referencetype[_: P]: P[ReferenceType] = {
-    P(word("funcref").map(_ => ReferenceType.FuncRef) | word("externref").map(_ => ReferenceType.ExternRef) | word("exnref").map(_ => ReferenceType.ExnRef))
-  }
+  def referencetype[_: P]: P[ReferenceType] =
+    P(
+      word("funcref").map(_ => ReferenceType.FuncRef)
+        | word("externref").map(_ => ReferenceType.ExternRef)
+        | word("exnref").map(_ => ReferenceType.ExnRef)
+        | reftype
+    )
 
   def globaltype[_: P]: P[GlobalType] =
     P(
