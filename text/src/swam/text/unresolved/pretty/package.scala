@@ -354,6 +354,7 @@ package object pretty {
         case Call(idx) => group(nest(2, str("call") ++ idx.pretty))
 
         case ReturnCall(idx) => group(nest(2, str("return_call") ++ idx.pretty))
+        case ReturnCallIndirect(tableIdx, tu) => group(nest(2, str("return_call_indirect") ++ tu.pretty))
         case ReturnCallRef(idx) => group(nest(2, str("return_call_ref") ++ idx.pretty))
 
         case CallIndirect(tableIdx, tu) => group(nest(2, str("call_indirect") ++ tu.pretty))

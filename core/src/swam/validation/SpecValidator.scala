@@ -990,6 +990,31 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         }
     }
 
+    override val returnCallIndirectTraverse = {
+      case (ctx, ReturnCallIndirect(tableIdx, typeIdx)) =>
+        ctx.tables.lift(tableIdx) match {
+          case Some(TableType(ReferenceType.FuncRef, _)) =>
+            ctx.types.lift(typeIdx) match {
+              case Some(FuncType(ins, outs)) =>
+                ctx.ret match {
+                  case Some(ResultType(retTpes)) if outs == retTpes =>
+                    for {
+                      ctx <- ctx.pop(NumType.I32)
+                      ctx <- ctx.pop(ins)
+                    } yield ctx.markUnreachable
+                  case Some(ResultType(retTpes)) =>
+                    F.raiseError(new ValidationException(s"return_call_indirect type mismatch: callee returns $outs but function returns $retTpes."))
+                  case None =>
+                    F.raiseError(new ValidationException(s"return_call_indirect outside of function."))
+                }
+              case _ =>
+                F.raiseError(new ValidationException(s"unknown/unexpected type $typeIdx."))
+            }
+          case _ =>
+            F.raiseError(new ValidationException(s"unknown table $tableIdx."))
+        }
+    }
+
     override val callIndirectTraverse = {
       case (ctx, CallIndirect(tableIdx, typeIdx)) =>
         ctx.tables.lift(tableIdx) match {

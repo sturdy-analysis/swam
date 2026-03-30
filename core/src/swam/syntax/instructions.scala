@@ -1265,6 +1265,7 @@ case object Return extends Inst(OpCode.Return)
 case class Call(funcidx: FuncIdx) extends Inst(OpCode.Call)
 case class CallIndirect(tableIdx: TableIdx, typeIdx: TypeIdx) extends Inst(OpCode.CallIndirect)
 case class ReturnCall(funcidx: FuncIdx) extends Inst(OpCode.ReturnCall)
+case class ReturnCallIndirect(tableIdx: TableIdx, typeIdx: TypeIdx) extends Inst(OpCode.ReturnCallIndirect)
 case class ReturnCallRef(typeIdx: TypeIdx) extends Inst(OpCode.ReturnCallRef)
 
 

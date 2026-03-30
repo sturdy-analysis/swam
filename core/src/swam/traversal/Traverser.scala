@@ -1018,6 +1018,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val returnTraverse: (Res, Return.type) => F[Res] = fst
   val callTraverse: (Res, Call) => F[Res] = fst
   val returnCallTraverse: (Res, ReturnCall) => F[Res] = fst
+  val returnCallIndirectTraverse: (Res, ReturnCallIndirect) => F[Res] = fst
   val returnCallRefTraverse: (Res, ReturnCallRef) => F[Res] = fst
   val callIndirectTraverse: (Res, CallIndirect) => F[Res] = fst
 
@@ -1065,6 +1066,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case Return                    => returnTraverse(zero, Return)
     case inst @ Call(_)            => callTraverse(zero, inst)
     case inst @ ReturnCall(_)      => returnCallTraverse(zero, inst)
+    case inst @ ReturnCallIndirect(_,_) => returnCallIndirectTraverse(zero, inst)
     case inst @ ReturnCallRef(_)   => returnCallRefTraverse(zero, inst)
     case inst @ CallIndirect(_,_)  => callIndirectTraverse(zero, inst)
     case inst @ VectorInst(_)      => vectorInstTraverse(zero, inst)

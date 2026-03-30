@@ -301,6 +301,7 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
       case Return()                                    => F.pure((r.Return, ctx))
       case Call(lbl)                                   => resolveCall(lbl, ctx, instr.pos)
       case ReturnCall(lbl)                             => resolveIndex(lbl, instr.pos, ctx.funcs, "function").map { idx => (r.ReturnCall(idx), ctx) }
+      case ReturnCallIndirect(tab, TypeUse(tpe, params, results)) => resolveReturnCallIndirect(tab, tpe, params, results, ctx, instr.pos)
       case ReturnCallRef(lbl)                          => resolveIndex(lbl, instr.pos, ctx.types, "type").map { idx => (r.ReturnCallRef(idx), ctx) }
       case CallIndirect(tab, TypeUse(tpe, params, results)) => resolveCallIndirect(tab, tpe, params, results, ctx, instr.pos)
       case inst: ShapedVectorInst => resolveVectorInst(inst, ctx)
@@ -985,6 +986,26 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
         } else
           F.raiseError(
             new ResolutionException(f"Parameters are not allowed to be named in call indirect: ${ctx1.locals}",
+                                    Seq(pos)))
+    }
+  }
+
+  private def resolveReturnCallIndirect(tableIdx: Index,
+                                        tpe: Option[Index],
+                                        params: Vector[Param],
+                                        results: Vector[ValType],
+                                        ctx: ResolverContext,
+                                        pos: Int): F[(r.Inst, ResolverContext)] = {
+    resolveTypeUse(tpe, params, results, ctx, pos).flatMap {
+      case (idx, ctx1) =>
+        if (ctx1.locals.forall(_.id == NoId)) {
+          tableIdx match {
+            case Left(i) => F.pure((r.ReturnCallIndirect(i,idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+            case Right(id) => F.pure((r.ReturnCallIndirect(ctx.tables.indexWhere(_.id == id),idx), ctx.copy(typedefs = ctx.typedefs ++ ctx1.typedefs)))
+          }
+        } else
+          F.raiseError(
+            new ResolutionException(f"Parameters are not allowed to be named in return_call_indirect: ${ctx1.locals}",
                                     Seq(pos)))
     }
   }
