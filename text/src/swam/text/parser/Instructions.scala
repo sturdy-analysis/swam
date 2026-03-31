@@ -425,7 +425,28 @@ object Instructions {
         "f64x2.convert_low_i32x4_s",
         "f64x2.convert_low_i32x4_u",
         "f32x4.demote_f64x2_zero",
-        "f64x2.promote_low_f32x4"
+        "f64x2.promote_low_f32x4",
+
+        "i8x16.relaxed_swizzle",
+        "i32x4.relaxed_trunc_f32x4_s",
+        "i32x4.relaxed_trunc_f32x4_u",
+        "i32x4.relaxed_trunc_f64x2_s_zero",
+        "i32x4.relaxed_trunc_f64x2_u_zero",
+        "f32x4.relaxed_madd",
+        "f32x4.relaxed_nmadd",
+        "f64x2.relaxed_madd",
+        "f64x2.relaxed_nmadd",
+        "i8x16.relaxed_laneselect",
+        "i16x8.relaxed_laneselect",
+        "i32x4.relaxed_laneselect",
+        "i64x2.relaxed_laneselect",
+        "f32x4.relaxed_min",
+        "f32x4.relaxed_max",
+        "f64x2.relaxed_min",
+        "f64x2.relaxed_max",
+        "i16x8.relaxed_q15mulr_s",
+        "i16x8.relaxed_dot_i8x16_i7x16_s",
+        "i32x4.relaxed_dot_i8x16_i7x16_add_s"
       ) ~~ !idchar).!.map(instrmap(_))
 
   private val instrmap = Map(
@@ -792,6 +813,27 @@ object Instructions {
     "f64x2.convert_low_i32x4_u" -> v128.ConvertLow(VectorFShape.f64x2, VectorIShape.i32x4, unsigned) _,
     "f32x4.demote_f64x2_zero" -> v128.DemoteZero(VectorFShape.f32x4, VectorFShape.f64x2) _,
     "f64x2.promote_low_f32x4" -> v128.PromoteLow(VectorFShape.f64x2, VectorFShape.f32x4) _,
+
+    "i8x16.relaxed_swizzle" -> v128.RelaxedSwizzle() _,
+    "i32x4.relaxed_trunc_f32x4_s" -> v128.RelaxedTrunc(VectorIShape.i32x4, VectorFShape.f32x4, signed) _,
+    "i32x4.relaxed_trunc_f32x4_u" -> v128.RelaxedTrunc(VectorIShape.i32x4, VectorFShape.f32x4, unsigned) _,
+    "i32x4.relaxed_trunc_f64x2_s_zero" -> v128.RelaxedTruncZero(VectorIShape.i32x4, VectorFShape.f64x2, signed) _,
+    "i32x4.relaxed_trunc_f64x2_u_zero" -> v128.RelaxedTruncZero(VectorIShape.i32x4, VectorFShape.f64x2, unsigned) _,
+    "f32x4.relaxed_madd" -> v128.RelaxedMadd(VectorFShape.f32x4) _,
+    "f32x4.relaxed_nmadd" -> v128.RelaxedNmadd(VectorFShape.f32x4) _,
+    "f64x2.relaxed_madd" -> v128.RelaxedMadd(VectorFShape.f64x2) _,
+    "f64x2.relaxed_nmadd" -> v128.RelaxedNmadd(VectorFShape.f64x2) _,
+    "i8x16.relaxed_laneselect" -> v128.RelaxedLaneselect(VectorIShape.i8x16) _,
+    "i16x8.relaxed_laneselect" -> v128.RelaxedLaneselect(VectorIShape.i16x8) _,
+    "i32x4.relaxed_laneselect" -> v128.RelaxedLaneselect(VectorIShape.i32x4) _,
+    "i64x2.relaxed_laneselect" -> v128.RelaxedLaneselect(VectorIShape.i64x2) _,
+    "f32x4.relaxed_min" -> v128.RelaxedMin(VectorFShape.f32x4) _,
+    "f32x4.relaxed_max" -> v128.RelaxedMax(VectorFShape.f32x4) _,
+    "f64x2.relaxed_min" -> v128.RelaxedMin(VectorFShape.f64x2) _,
+    "f64x2.relaxed_max" -> v128.RelaxedMax(VectorFShape.f64x2) _,
+    "i16x8.relaxed_q15mulr_s" -> v128.RelaxedQ15MulrS() _,
+    "i16x8.relaxed_dot_i8x16_i7x16_s" -> v128.RelaxedDotI8x16I7x16S() _,
+    "i32x4.relaxed_dot_i8x16_i7x16_add_s" -> v128.RelaxedDotI8x16I7x16AddS() _,
   )
 
   private def plaininstr[_: P]: P[Int => Inst] = {

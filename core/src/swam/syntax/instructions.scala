@@ -1042,6 +1042,8 @@ object i8x16 {
   case object MaxS extends IVectorMinMaxop(VectorIShape.i8x16, IMaxS, 120)
   case object MaxU extends IVectorMinMaxop(VectorIShape.i8x16, IMaxU, 121)
   case object AvgrU extends IVectorBinop(VectorIShape.i8x16, IAvrgU, 123)
+  case object RelaxedSwizzle extends VectorInst(0x100)
+  case object RelaxedLaneselect extends VectorInst(0x109)
 }
 
 object i16x8 {
@@ -1092,6 +1094,9 @@ object i16x8 {
   case object ExtmulHighI8x16S extends IVectorBinop(VectorIShape.i16x8, IExtmulHighS, 157)
   case object ExtmulLowI8x16U  extends IVectorBinop(VectorIShape.i16x8, IExtmulLowU, 158)
   case object ExtmulHighI8x16U extends IVectorBinop(VectorIShape.i16x8, IExtmulHighU, 159)
+  case object RelaxedLaneselect extends VectorInst(0x10a)
+  case object RelaxedQ15MulrS extends VectorInst(0x111)
+  case object RelaxedDotI8x16I7x16S extends VectorInst(0x112)
 }
 
 object i32x4 {
@@ -1138,6 +1143,12 @@ object i32x4 {
   case object TruncSatF32x4U extends VectorConvertop(VectorIShape.i32x4, 249)
   case object TruncSatF64x2SZero extends VectorConvertop(VectorIShape.i32x4, 252)
   case object TruncSatF64x2UZero extends VectorConvertop(VectorIShape.i32x4, 253)
+  case object RelaxedTruncF32x4S extends VectorInst(0x101)
+  case object RelaxedTruncF32x4U extends VectorInst(0x102)
+  case object RelaxedTruncF64x2SZero extends VectorInst(0x103)
+  case object RelaxedTruncF64x2UZero extends VectorInst(0x104)
+  case object RelaxedLaneselect extends VectorInst(0x10b)
+  case object RelaxedDotI8x16I7x16AddS extends VectorInst(0x113)
 }
 
 
@@ -1170,6 +1181,7 @@ object i64x2 {
   case object ExtmulHighI32x4S extends IVectorBinop(VectorIShape.i64x2, IExtmulHighS, 221)
   case object ExtmulLowI32x4U extends IVectorBinop(VectorIShape.i64x2, IExtmulLowU, 222)
   case object ExtmulHighI32x4U extends IVectorBinop(VectorIShape.i64x2, IExtmulHighU, 223)
+  case object RelaxedLaneselect extends VectorInst(0x10c)
 }
 
 object f32x4 {
@@ -1202,6 +1214,10 @@ object f32x4 {
   case object ConvertI32x4S extends VectorConvertop(VectorFShape.f32x4, 250)
   case object ConvertI32x4U extends VectorConvertop(VectorFShape.f32x4, 251)
   case object DemoteF64x2Zero extends VectorConvertop(VectorFShape.f32x4, 94)
+  case object RelaxedMadd extends VectorInst(0x105)
+  case object RelaxedNmadd extends VectorInst(0x106)
+  case object RelaxedMin extends VectorInst(0x10d)
+  case object RelaxedMax extends VectorInst(0x10e)
 }
 
 object f64x2 {
@@ -1234,6 +1250,10 @@ object f64x2 {
   case object ConvertLowI32x4S extends VectorConvertop(VectorFShape.f64x2, 254)
   case object ConvertLowI32x4U extends VectorConvertop(VectorFShape.f64x2, 255)
   case object PromoteLowF32x4 extends VectorConvertop(VectorFShape.f64x2, 95)
+  case object RelaxedMadd extends VectorInst(0x107)
+  case object RelaxedNmadd extends VectorInst(0x108)
+  case object RelaxedMin extends VectorInst(0x10f)
+  case object RelaxedMax extends VectorInst(0x110)
 }
 
 case object Drop extends Inst(OpCode.Drop)

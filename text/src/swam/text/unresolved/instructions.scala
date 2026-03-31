@@ -479,6 +479,19 @@ object v128 {
   case class FMax(s: VectorFShape)(val pos: Int) extends FVectorBinop(s)
   case class PMin(s: VectorFShape)(val pos: Int) extends FVectorBinop(s)
   case class PMax(s: VectorFShape)(val pos: Int) extends FVectorBinop(s)
+
+  // Relaxed SIMD instructions
+  case class RelaxedSwizzle()(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = VectorIShape.i8x16 }
+  case class RelaxedTrunc(shape: VectorIShape, targetShape: VectorFShape, signed: VectorSigned)(val pos: Int) extends ShapedVectorInst
+  case class RelaxedTruncZero(shape: VectorIShape, targetShape: VectorFShape, signed: VectorSigned)(val pos: Int) extends ShapedVectorInst
+  case class RelaxedMadd(s: VectorFShape)(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = s }
+  case class RelaxedNmadd(s: VectorFShape)(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = s }
+  case class RelaxedLaneselect(s: VectorIShape)(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = s }
+  case class RelaxedMin(s: VectorFShape)(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = s }
+  case class RelaxedMax(s: VectorFShape)(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = s }
+  case class RelaxedQ15MulrS()(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = VectorIShape.i16x8 }
+  case class RelaxedDotI8x16I7x16S()(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = VectorIShape.i16x8 }
+  case class RelaxedDotI8x16I7x16AddS()(val pos: Int) extends ShapedVectorInst { val shape: VectorShape = VectorIShape.i32x4 }
 }
 
 

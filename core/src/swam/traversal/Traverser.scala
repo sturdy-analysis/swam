@@ -394,6 +394,27 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
     case (res, v @ LoadVectorLane(_))       => vectorLoadLaneInstTraverse(res, v)
     case (res, v @ StoreVectorLane(_))      => vectorStoreLaneInstTraverse(res, v)
     case (res, v @ v128.Store(_, _))        => v128StoreTraverse(res, v)
+    // Relaxed SIMD
+    case (res, i8x16.RelaxedSwizzle)                => i8x16RelaxedSwizzleTraverse(res, i8x16.RelaxedSwizzle)
+    case (res, i8x16.RelaxedLaneselect)             => i8x16RelaxedLaneselectTraverse(res, i8x16.RelaxedLaneselect)
+    case (res, i16x8.RelaxedLaneselect)             => i16x8RelaxedLaneselectTraverse(res, i16x8.RelaxedLaneselect)
+    case (res, i16x8.RelaxedQ15MulrS)               => i16x8RelaxedQ15MulrSTraverse(res, i16x8.RelaxedQ15MulrS)
+    case (res, i16x8.RelaxedDotI8x16I7x16S)        => i16x8RelaxedDotI8x16I7x16STraverse(res, i16x8.RelaxedDotI8x16I7x16S)
+    case (res, i32x4.RelaxedTruncF32x4S)            => i32x4RelaxedTruncF32x4STraverse(res, i32x4.RelaxedTruncF32x4S)
+    case (res, i32x4.RelaxedTruncF32x4U)            => i32x4RelaxedTruncF32x4UTraverse(res, i32x4.RelaxedTruncF32x4U)
+    case (res, i32x4.RelaxedTruncF64x2SZero)        => i32x4RelaxedTruncF64x2SZeroTraverse(res, i32x4.RelaxedTruncF64x2SZero)
+    case (res, i32x4.RelaxedTruncF64x2UZero)        => i32x4RelaxedTruncF64x2UZeroTraverse(res, i32x4.RelaxedTruncF64x2UZero)
+    case (res, i32x4.RelaxedLaneselect)             => i32x4RelaxedLaneselectTraverse(res, i32x4.RelaxedLaneselect)
+    case (res, i32x4.RelaxedDotI8x16I7x16AddS)     => i32x4RelaxedDotI8x16I7x16AddSTraverse(res, i32x4.RelaxedDotI8x16I7x16AddS)
+    case (res, i64x2.RelaxedLaneselect)             => i64x2RelaxedLaneselectTraverse(res, i64x2.RelaxedLaneselect)
+    case (res, f32x4.RelaxedMadd)                   => f32x4RelaxedMaddTraverse(res, f32x4.RelaxedMadd)
+    case (res, f32x4.RelaxedNmadd)                  => f32x4RelaxedNmaddTraverse(res, f32x4.RelaxedNmadd)
+    case (res, f32x4.RelaxedMin)                    => f32x4RelaxedMinTraverse(res, f32x4.RelaxedMin)
+    case (res, f32x4.RelaxedMax)                    => f32x4RelaxedMaxTraverse(res, f32x4.RelaxedMax)
+    case (res, f64x2.RelaxedMadd)                   => f64x2RelaxedMaddTraverse(res, f64x2.RelaxedMadd)
+    case (res, f64x2.RelaxedNmadd)                  => f64x2RelaxedNmaddTraverse(res, f64x2.RelaxedNmadd)
+    case (res, f64x2.RelaxedMin)                    => f64x2RelaxedMinTraverse(res, f64x2.RelaxedMin)
+    case (res, f64x2.RelaxedMax)                    => f64x2RelaxedMaxTraverse(res, f64x2.RelaxedMax)
   }
   val loadInstTraverse: (Res, LoadInst) => F[Res] = {
     case (res, l @ i32.Load(_, _)) => i32LoadTraverse(res, l)
@@ -806,6 +827,8 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val i8x16MaxSTraverse: (Res, i8x16.MaxS.type) => F[Res] = fst
   val i8x16MaxUTraverse: (Res, i8x16.MaxU.type) => F[Res] = fst
   val i8x16AvgrUTraverse: (Res, i8x16.AvgrU.type) => F[Res] = fst
+  val i8x16RelaxedSwizzleTraverse: (Res, i8x16.RelaxedSwizzle.type) => F[Res] = fst
+  val i8x16RelaxedLaneselectTraverse: (Res, i8x16.RelaxedLaneselect.type) => F[Res] = fst
 
   val i16x8ExtractLaneSTraverse: (Res, i16x8.ExtractLaneS) => F[Res] = fst
   val i16x8ExtractLaneUTraverse: (Res, i16x8.ExtractLaneU) => F[Res] = fst
@@ -853,6 +876,9 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val i16x8ExtmulHighI8x16STraverse: (Res, i16x8.ExtmulHighI8x16S.type) => F[Res] = fst
   val i16x8ExtmulLowI8x16UTraverse: (Res, i16x8.ExtmulLowI8x16U.type) => F[Res] = fst
   val i16x8ExtmulHighI8x16UTraverse: (Res, i16x8.ExtmulHighI8x16U.type) => F[Res] = fst
+  val i16x8RelaxedLaneselectTraverse: (Res, i16x8.RelaxedLaneselect.type) => F[Res] = fst
+  val i16x8RelaxedQ15MulrSTraverse: (Res, i16x8.RelaxedQ15MulrS.type) => F[Res] = fst
+  val i16x8RelaxedDotI8x16I7x16STraverse: (Res, i16x8.RelaxedDotI8x16I7x16S.type) => F[Res] = fst
 
   val i32x4ExtractLaneTraverse: (Res, i32x4.ExtractLane) => F[Res] = fst
   val i32x4ReplaceLaneTraverse: (Res, i32x4.ReplaceLane) => F[Res] = fst
@@ -896,6 +922,12 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val i32x4TruncSatF32x4UTraverse: (Res, i32x4.TruncSatF32x4U.type) => F[Res] = fst
   val i32x4TruncSatF64x2SZeroTraverse: (Res, i32x4.TruncSatF64x2SZero.type) => F[Res] = fst
   val i32x4TruncSatF64x2UZeroTraverse: (Res, i32x4.TruncSatF64x2UZero.type) => F[Res] = fst
+  val i32x4RelaxedTruncF32x4STraverse: (Res, i32x4.RelaxedTruncF32x4S.type) => F[Res] = fst
+  val i32x4RelaxedTruncF32x4UTraverse: (Res, i32x4.RelaxedTruncF32x4U.type) => F[Res] = fst
+  val i32x4RelaxedTruncF64x2SZeroTraverse: (Res, i32x4.RelaxedTruncF64x2SZero.type) => F[Res] = fst
+  val i32x4RelaxedTruncF64x2UZeroTraverse: (Res, i32x4.RelaxedTruncF64x2UZero.type) => F[Res] = fst
+  val i32x4RelaxedLaneselectTraverse: (Res, i32x4.RelaxedLaneselect.type) => F[Res] = fst
+  val i32x4RelaxedDotI8x16I7x16AddSTraverse: (Res, i32x4.RelaxedDotI8x16I7x16AddS.type) => F[Res] = fst
 
   val i64x2ExtractLaneTraverse: (Res, i64x2.ExtractLane) => F[Res] = fst
   val i64x2ReplaceLaneTraverse: (Res, i64x2.ReplaceLane) => F[Res] = fst
@@ -924,6 +956,7 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val i64x2ExtmulHighI32x4STraverse: (Res, i64x2.ExtmulHighI32x4S.type) => F[Res] = fst
   val i64x2ExtmulLowI32x4UTraverse: (Res, i64x2.ExtmulLowI32x4U.type) => F[Res] = fst
   val i64x2ExtmulHighI32x4UTraverse: (Res, i64x2.ExtmulHighI32x4U.type) => F[Res] = fst
+  val i64x2RelaxedLaneselectTraverse: (Res, i64x2.RelaxedLaneselect.type) => F[Res] = fst
 
   val f32x4ExtractLaneTraverse: (Res, f32x4.ExtractLane) => F[Res] = fst
   val f32x4ReplaceLaneTraverse: (Res, f32x4.ReplaceLane) => F[Res] = fst
@@ -952,6 +985,10 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val f32x4ConvertI32x4STraverse: (Res, f32x4.ConvertI32x4S.type) => F[Res] = fst
   val f32x4ConvertI32x4UTraverse: (Res, f32x4.ConvertI32x4U.type) => F[Res] = fst
   val f32x4DemoteF64x2ZeroTraverse: (Res, f32x4.DemoteF64x2Zero.type) => F[Res] = fst
+  val f32x4RelaxedMaddTraverse: (Res, f32x4.RelaxedMadd.type) => F[Res] = fst
+  val f32x4RelaxedNmaddTraverse: (Res, f32x4.RelaxedNmadd.type) => F[Res] = fst
+  val f32x4RelaxedMinTraverse: (Res, f32x4.RelaxedMin.type) => F[Res] = fst
+  val f32x4RelaxedMaxTraverse: (Res, f32x4.RelaxedMax.type) => F[Res] = fst
 
   val f64x2ExtractLaneTraverse: (Res, f64x2.ExtractLane) => F[Res] = fst
   val f64x2ReplaceLaneTraverse: (Res, f64x2.ReplaceLane) => F[Res] = fst
@@ -980,6 +1017,10 @@ class Traverser[F[_], Res](implicit F: Monad[F]) {
   val f64x2ConvertLowI32x4STraverse: (Res, f64x2.ConvertLowI32x4S.type) => F[Res] = fst
   val f64x2ConvertLowI32x4UTraverse: (Res, f64x2.ConvertLowI32x4U.type) => F[Res] = fst
   val f64x2PromoteLowF32x4Traverse: (Res, f64x2.PromoteLowF32x4.type) => F[Res] = fst
+  val f64x2RelaxedMaddTraverse: (Res, f64x2.RelaxedMadd.type) => F[Res] = fst
+  val f64x2RelaxedNmaddTraverse: (Res, f64x2.RelaxedNmadd.type) => F[Res] = fst
+  val f64x2RelaxedMinTraverse: (Res, f64x2.RelaxedMin.type) => F[Res] = fst
+  val f64x2RelaxedMaxTraverse: (Res, f64x2.RelaxedMax.type) => F[Res] = fst
 
   val dropTraverse: (Res, Drop.type) => F[Res] = fst
   val selectTraverse: (Res, Select.type) => F[Res] = fst

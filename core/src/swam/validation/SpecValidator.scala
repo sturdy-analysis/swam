@@ -277,6 +277,48 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
       }
     }
 
+    // Relaxed SIMD - binops: [v128 v128] -> [v128]
+    private def relaxedBinopValidate(ctx: Context[F]): F[Context[F]] =
+      for {
+        ctx <- ctx.pop(VecType.V128)
+        ctx <- ctx.pop(VecType.V128)
+      } yield ctx.push(VecType.V128)
+
+    // Relaxed SIMD - ternops: [v128 v128 v128] -> [v128]
+    private def relaxedTernopValidate(ctx: Context[F]): F[Context[F]] =
+      for {
+        ctx <- ctx.pop(VecType.V128)
+        ctx <- ctx.pop(VecType.V128)
+        ctx <- ctx.pop(VecType.V128)
+      } yield ctx.push(VecType.V128)
+
+    // Relaxed SIMD - unops: [v128] -> [v128]
+    private def relaxedUnopValidate(ctx: Context[F]): F[Context[F]] =
+      for {
+        ctx <- ctx.pop(VecType.V128)
+      } yield ctx.push(VecType.V128)
+
+    override val i8x16RelaxedSwizzleTraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val i8x16RelaxedLaneselectTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val i16x8RelaxedLaneselectTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val i32x4RelaxedLaneselectTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val i64x2RelaxedLaneselectTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val i32x4RelaxedTruncF32x4STraverse = { case (ctx, _) => relaxedUnopValidate(ctx) }
+    override val i32x4RelaxedTruncF32x4UTraverse = { case (ctx, _) => relaxedUnopValidate(ctx) }
+    override val i32x4RelaxedTruncF64x2SZeroTraverse = { case (ctx, _) => relaxedUnopValidate(ctx) }
+    override val i32x4RelaxedTruncF64x2UZeroTraverse = { case (ctx, _) => relaxedUnopValidate(ctx) }
+    override val f32x4RelaxedMaddTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val f32x4RelaxedNmaddTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val f64x2RelaxedMaddTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val f64x2RelaxedNmaddTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+    override val f32x4RelaxedMinTraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val f32x4RelaxedMaxTraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val f64x2RelaxedMinTraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val f64x2RelaxedMaxTraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val i16x8RelaxedQ15MulrSTraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val i16x8RelaxedDotI8x16I7x16STraverse = { case (ctx, _) => relaxedBinopValidate(ctx) }
+    override val i32x4RelaxedDotI8x16I7x16AddSTraverse = { case (ctx, _) => relaxedTernopValidate(ctx) }
+
     override val dropTraverse = {
       case (ctx, Drop) =>
         for {

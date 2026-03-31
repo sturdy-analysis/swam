@@ -524,6 +524,50 @@ class Resolver[F[_]](implicit F: MonadError[F, Throwable]) {
           case VectorIShape.i64x2 => F.pure((r.i64x2.Mul, ctx))
           case _ => F.raiseError(new IllegalArgumentException(s"IMul not supported for shape $s"))
         }
+      // Relaxed SIMD
+      case v128.RelaxedSwizzle() => F.pure((r.i8x16.RelaxedSwizzle, ctx))
+      case v128.RelaxedTrunc(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorIShape.i32x4, VectorFShape.f32x4, VectorSigned.signed) => F.pure((r.i32x4.RelaxedTruncF32x4S, ctx))
+          case (VectorIShape.i32x4, VectorFShape.f32x4, VectorSigned.unsigned) => F.pure((r.i32x4.RelaxedTruncF32x4U, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"RelaxedTrunc not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.RelaxedTruncZero(shape, targetShape, signed) =>
+        (shape, targetShape, signed) match {
+          case (VectorIShape.i32x4, VectorFShape.f64x2, VectorSigned.signed) => F.pure((r.i32x4.RelaxedTruncF64x2SZero, ctx))
+          case (VectorIShape.i32x4, VectorFShape.f64x2, VectorSigned.unsigned) => F.pure((r.i32x4.RelaxedTruncF64x2UZero, ctx))
+          case _ => F.raiseError(new IllegalArgumentException(s"RelaxedTruncZero not supported for shape $shape and target shape $targetShape with signed $signed"))
+        }
+      case v128.RelaxedMadd(s) =>
+        s match {
+          case VectorFShape.f32x4 => F.pure((r.f32x4.RelaxedMadd, ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.RelaxedMadd, ctx))
+        }
+      case v128.RelaxedNmadd(s) =>
+        s match {
+          case VectorFShape.f32x4 => F.pure((r.f32x4.RelaxedNmadd, ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.RelaxedNmadd, ctx))
+        }
+      case v128.RelaxedLaneselect(s) =>
+        s match {
+          case VectorIShape.i8x16 => F.pure((r.i8x16.RelaxedLaneselect, ctx))
+          case VectorIShape.i16x8 => F.pure((r.i16x8.RelaxedLaneselect, ctx))
+          case VectorIShape.i32x4 => F.pure((r.i32x4.RelaxedLaneselect, ctx))
+          case VectorIShape.i64x2 => F.pure((r.i64x2.RelaxedLaneselect, ctx))
+        }
+      case v128.RelaxedMin(s) =>
+        s match {
+          case VectorFShape.f32x4 => F.pure((r.f32x4.RelaxedMin, ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.RelaxedMin, ctx))
+        }
+      case v128.RelaxedMax(s) =>
+        s match {
+          case VectorFShape.f32x4 => F.pure((r.f32x4.RelaxedMax, ctx))
+          case VectorFShape.f64x2 => F.pure((r.f64x2.RelaxedMax, ctx))
+        }
+      case v128.RelaxedQ15MulrS() => F.pure((r.i16x8.RelaxedQ15MulrS, ctx))
+      case v128.RelaxedDotI8x16I7x16S() => F.pure((r.i16x8.RelaxedDotI8x16I7x16S, ctx))
+      case v128.RelaxedDotI8x16I7x16AddS() => F.pure((r.i32x4.RelaxedDotI8x16I7x16AddS, ctx))
     }
   }
 

@@ -54,10 +54,11 @@ object TestScriptParser {
 
   def assertion[_: P]: P[Assertion] =
     P(
-      "(" ~ Index ~ ((word("assert_return") ~/ action ~ result).map {
-        case (action, Left(result)) => AssertReturn(action, result) _
-        case (action, Right(true))  => AssertReturnCanonicalNaN(action) _
-        case (action, Right(false)) => AssertReturnArithmeticNaN(action) _
+      "(" ~ Index ~ ((word("assert_return") ~/ action ~ (eitherResult | result)).map {
+        case (action, Left(Left(result)))  => AssertReturn(action, result) _
+        case (action, Left(Right(true)))   => AssertReturnCanonicalNaN(action) _
+        case (action, Left(Right(false)))  => AssertReturnArithmeticNaN(action) _
+        case (action, Right(results))      => AssertReturnEither(action, results) _
       }
         | (word("assert_exception") ~/ action).map { action => AssertException(action) _ }
         | (word("assert_trap") ~/ ((action ~ string)
@@ -83,11 +84,17 @@ object TestScriptParser {
             case (action, msg) => AssertExhaustion(action, msg) _
           }) ~ ")").map { case (idx, f) => f(idx) }
 
-  def result[_: P]: P[Either[Expr, Boolean]] =
+  def result[_: P]: P[Either[Either[Expr, Boolean], Seq[Expr]]] =
+    P(singleResult.map(Left(_)))
+
+  def singleResult[_: P]: P[Either[Expr, Boolean]] =
     P(
       ("(" ~ (word("f32.const") | word("f64.const")) ~ (word("nan:canonical").map(_ => Right(true)) | word(
         "nan:arithmetic")
         .map(_ => Right(false))) ~ ")") | expr.map(Left(_)))
+
+  def eitherResult[_: P]: P[Either[Either[Expr, Boolean], Seq[Expr]]] =
+    P("(" ~ word("either") ~/ foldedinstr.rep(1) ~ ")").map(results => Right(results.map(_.toSeq).toSeq))
 
   def meta[_: P]: P[Meta] =
     P("(" ~ Index ~ ((word("script") ~/ id.? ~ script).map {

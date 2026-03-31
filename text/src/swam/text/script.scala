@@ -37,6 +37,7 @@ case class Get(id: Option[String], name: String)(val pos: Int) extends Action
 
 sealed trait Assertion extends Command
 case class AssertReturn(a: Action, result: Expr)(val pos: Int) extends Assertion
+case class AssertReturnEither(a: Action, results: Seq[Expr])(val pos: Int) extends Assertion
 case class AssertReturnCanonicalNaN(a: Action)(val pos: Int) extends Assertion
 case class AssertReturnArithmeticNaN(a: Action)(val pos: Int) extends Assertion
 case class AssertTrap(a: Action, failure: String)(val pos: Int) extends Assertion
