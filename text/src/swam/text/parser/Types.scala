@@ -42,8 +42,10 @@ object Types {
   private def reftype[_: P]: P[ReferenceType] =
     P(
       "(" ~ word("ref") ~/
-        ((word("null") ~ abstractHeapTypeKw).map(_ => ReferenceType.FuncRef)
+        ((word("null") ~ word("exn")).map(_ => ReferenceType.ExnRef)
+        | (word("null") ~ abstractHeapTypeKw).map(_ => ReferenceType.FuncRef)
         | (word("null") ~ index).map(_ => ReferenceType.NullableConcreteFuncRef)
+        | word("exn").map(_ => ReferenceType.NonNullExnRef)
         | abstractHeapTypeKw.map(_ => ReferenceType.AbstractNonNullFuncRef)
         | index.map(_ => ReferenceType.NonNullFuncRef))
       ~ ")"

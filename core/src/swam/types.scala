@@ -93,6 +93,13 @@ object ReferenceType {
     def <:<(that: Type): Boolean =
       that == ExnRef
   }
+
+  /** Non-nullable exception reference, i.e. `(ref exn)`.
+   *  A subtype of [[ExnRef]] (= `(ref null exn)` = `exnref`). */
+  case object NonNullExnRef extends ReferenceType(32) {
+    def <:<(that: Type): Boolean =
+      that == NonNullExnRef || that == ExnRef
+  }
 }
 
 case class ResultType(t: Vector[ValType]) extends Type {

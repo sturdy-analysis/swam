@@ -535,8 +535,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
         ctx.pop.flatMap {
           case (Val(ReferenceType.FuncRef), ctx1)   => F.pure(ctx1.push(NumType.I32))
           case (Val(ReferenceType.ExternRef), ctx1) => F.pure(ctx1.push(NumType.I32))
-          case (Val(ReferenceType.ExnRef), ctx1)    => F.pure(ctx1.push(NumType.I32))
-          case (Unknown, ctx1) if ctx1.unreachable  => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.ExnRef), ctx1)        => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.NonNullExnRef), ctx1) => F.pure(ctx1.push(NumType.I32))
+          case (Unknown, ctx1) if ctx1.unreachable      => F.pure(ctx1.push(NumType.I32))
           case _ => F.raiseError(new ValidationException("ref.is_null must be applied to a reference type."))
         }
     }
@@ -1131,9 +1132,9 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                     case None =>
                       F.raiseError(new ValidationException(s"unknown label $lbl."))
                     case Some(labelType) =>
-                      // catch_ref pushes params ++ [exnref] onto the label's stack,
-                      // so the label type must match params :+ ExnRef (not just params).
-                      if (ResultType(params :+ ReferenceType.ExnRef) <:< labelType) F.unit
+                      // catch_ref pushes params ++ [(ref exn)] onto the label's stack,
+                      // so the label type must match params :+ NonNullExnRef (not just params).
+                      if (ResultType(params :+ ReferenceType.NonNullExnRef) <:< labelType) F.unit
                       else F.raiseError(new ValidationException(
                         s"catch_ref tag $tag params $params do not match label $lbl type $labelType."))
                   }
@@ -1142,14 +1143,19 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
               }
           }
         case CatchClause.CatchAll(lbl) =>
-          if (ctx.labels.isDefinedAt(lbl)) F.unit
-          else F.raiseError(new ValidationException(s"unknown label $lbl."))
-        case CatchClause.CatchAllRef(lbl) =>
-          // catch_all_ref pushes only [exnref] onto the label's stack.
           ctx.labels.lift(lbl) match {
             case None => F.raiseError(new ValidationException(s"unknown label $lbl."))
             case Some(labelType) =>
-              if (ResultType(Vector(ReferenceType.ExnRef)) <:< labelType) F.unit
+              if (ResultType(Vector()) <:< labelType) F.unit
+              else F.raiseError(new ValidationException(
+                s"catch_all label $lbl type $labelType must accept []."))
+          }
+        case CatchClause.CatchAllRef(lbl) =>
+          // catch_all_ref pushes only [(ref exn)] onto the label's stack.
+          ctx.labels.lift(lbl) match {
+            case None => F.raiseError(new ValidationException(s"unknown label $lbl."))
+            case Some(labelType) =>
+              if (ResultType(Vector(ReferenceType.NonNullExnRef)) <:< labelType) F.unit
               else F.raiseError(new ValidationException(
                 s"catch_all_ref label $lbl type $labelType must accept [exnref]."))
           }
