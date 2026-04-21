@@ -872,7 +872,7 @@ object Instructions {
             | tag("exn").map(_ => RefNull(ReferenceType.ExnRef) _)
             | (tag("any") | tag("eq") | tag("i31") | tag("struct") | tag("array") |
                tag("none") | tag("noextern") | tag("nofunc")).map(_ => RefNull(ReferenceType.FuncRef) _)
-            | index.map(_ => RefNull(ReferenceType.NullableConcreteFuncRef) _)
+            | index.map(_ => RefNull(ReferenceType.Ref(true, HeapType.Concrete)) _)
           )
         | word("ref.func") ~/ index.map(RefFunc(_) _)
         | word("ref.extern") ~/ index.map(RefExtern(_) _)

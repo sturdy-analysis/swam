@@ -27,27 +27,21 @@ object Types {
 
   import Lexical._
 
-  // Matches an abstract heap-type keyword: func, extern, exn, any, etc.
-  private def abstractHeapTypeKw[_: P]: P[Unit] =
+  private def heaptype[_: P]: P[HeapType] =
     P(
-      (word("func") | word("extern") | word("exn") | word("any") | word("eq") |
-       word("i31") | word("struct") | word("array") | word("none") |
-       word("noextern") | word("nofunc")).map(_ => ())
+      word("extern").map(_ => HeapType.Extern)
+        | word("exn").map(_ => HeapType.Exn)
+        | (word("func") | word("any") | word("eq") | word("i31")
+           | word("struct") | word("array") | word("none")
+           | word("noextern") | word("nofunc")).map(_ => HeapType.Func)
+        | index.map(_ => HeapType.Concrete)
     )
-
-  // Matches any heap type: abstract keyword or concrete type index.
-  private def heaptype[_: P]: P[Unit] =
-    P(abstractHeapTypeKw | index.map(_ => ()))
 
   private def reftype[_: P]: P[ReferenceType] =
     P(
       "(" ~ word("ref") ~/
-        ((word("null") ~ word("exn")).map(_ => ReferenceType.ExnRef)
-        | (word("null") ~ abstractHeapTypeKw).map(_ => ReferenceType.FuncRef)
-        | (word("null") ~ index).map(_ => ReferenceType.NullableConcreteFuncRef)
-        | word("exn").map(_ => ReferenceType.NonNullExnRef)
-        | abstractHeapTypeKw.map(_ => ReferenceType.AbstractNonNullFuncRef)
-        | index.map(_ => ReferenceType.NonNullFuncRef))
+        ((word("null") ~ heaptype).map(h => ReferenceType.Ref(true, h))
+          | heaptype.map(h => ReferenceType.Ref(false, h)))
       ~ ")"
     )
 

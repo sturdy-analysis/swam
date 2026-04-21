@@ -527,10 +527,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refNullTraverse = {
       case (ctx, RefNull(x)) =>
         x match {
-          case ReferenceType.FuncRef                   => F.pure(ctx.push(ReferenceType.FuncRef))
-          case ReferenceType.NullableConcreteFuncRef   => F.pure(ctx.push(ReferenceType.NullableConcreteFuncRef))
-          case ReferenceType.ExternRef                 => F.pure(ctx.push(ReferenceType.ExternRef))
-          case ReferenceType.ExnRef                    => F.pure(ctx.push(ReferenceType.ExnRef))
+          case ReferenceType.FuncRef       => F.pure(ctx.push(ReferenceType.FuncRef))
+          case ReferenceType.ExternRef     => F.pure(ctx.push(ReferenceType.ExternRef))
+          case ReferenceType.ExnRef        => F.pure(ctx.push(ReferenceType.ExnRef))
+          case r: ReferenceType.Ref if r.nullable => F.pure(ctx.push(r))
           case _ => F.raiseError(new ValidationException(s"expected ReferenceType but got $x."))
         }
     }
@@ -538,10 +538,10 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refIsNullTraverse = {
       case (ctx, RefIsNull) =>
         ctx.pop.flatMap {
-          case (Val(ReferenceType.FuncRef), ctx1)   => F.pure(ctx1.push(NumType.I32))
-          case (Val(ReferenceType.ExternRef), ctx1) => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.FuncRef), ctx1)       => F.pure(ctx1.push(NumType.I32))
+          case (Val(ReferenceType.ExternRef), ctx1)     => F.pure(ctx1.push(NumType.I32))
           case (Val(ReferenceType.ExnRef), ctx1)        => F.pure(ctx1.push(NumType.I32))
-          case (Val(ReferenceType.NonNullExnRef), ctx1) => F.pure(ctx1.push(NumType.I32))
+          case (Val(_: ReferenceType.Ref), ctx1)        => F.pure(ctx1.push(NumType.I32))
           case (Unknown, ctx1) if ctx1.unreachable      => F.pure(ctx1.push(NumType.I32))
           case _ => F.raiseError(new ValidationException("ref.is_null must be applied to a reference type."))
         }
@@ -550,7 +550,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
     override val refFuncTraverse = {
       case (ctx, RefFunc(x)) =>
         ctx.liftFuncWithExclusion(x) match {
-          case Some(FuncType(_, _)) => F.pure(ctx.push(ReferenceType.NonNullFuncRef))
+          case Some(FuncType(_, _)) => F.pure(ctx.push(ReferenceType.Ref(false, HeapType.Concrete)))
           case _ =>
             F.raiseError(new ValidationException(s"unknown function $x."))
         }
@@ -1025,7 +1025,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             ctx.ret match {
               case Some(ResultType(retTpes)) if ResultType(outs) <:< ResultType(retTpes) =>
                 for {
-                  ctx <- ctx.pop(ReferenceType.NullableConcreteFuncRef)
+                  ctx <- ctx.pop(ReferenceType.Ref(true, HeapType.Concrete))
                   ctx <- ctx.pop(ins)
                 } yield ctx.markUnreachable
               case Some(ResultType(retTpes)) =>
@@ -1137,9 +1137,8 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
                     case None =>
                       F.raiseError(new ValidationException(s"unknown label $lbl."))
                     case Some(labelType) =>
-                      // catch_ref pushes params ++ [(ref exn)] onto the label's stack,
-                      // so the label type must match params :+ NonNullExnRef (not just params).
-                      if (ResultType(params :+ ReferenceType.NonNullExnRef) <:< labelType) F.unit
+                      // catch_ref pushes params ++ [(ref exn)] onto the label's stack.
+                      if (ResultType(params :+ ReferenceType.Ref(false, HeapType.Exn)) <:< labelType) F.unit
                       else F.raiseError(new ValidationException(
                         s"catch_ref tag $tag params $params do not match label $lbl type $labelType."))
                   }
@@ -1160,7 +1159,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           ctx.labels.lift(lbl) match {
             case None => F.raiseError(new ValidationException(s"unknown label $lbl."))
             case Some(labelType) =>
-              if (ResultType(Vector(ReferenceType.NonNullExnRef)) <:< labelType) F.unit
+              if (ResultType(Vector(ReferenceType.Ref(false, HeapType.Exn))) <:< labelType) F.unit
               else F.raiseError(new ValidationException(
                 s"catch_all_ref label $lbl type $labelType must accept [exnref]."))
           }

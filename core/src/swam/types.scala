@@ -56,49 +56,53 @@ object VecType {
 
 sealed abstract class ReferenceType(override val width: Int) extends ValType(width=0)
 
+sealed trait HeapType {
+  def <:<(that: HeapType): Boolean
+}
+
+object HeapType {
+  case object Func extends HeapType {
+    def <:<(that: HeapType): Boolean = that == Func
+  }
+  case object Extern extends HeapType {
+    def <:<(that: HeapType): Boolean = that == Extern
+  }
+  case object Exn extends HeapType {
+    def <:<(that: HeapType): Boolean = that == Exn
+  }
+  /** Concrete function type `$t`; subtype of [[Func]]. */
+  case object Concrete extends HeapType {
+    def <:<(that: HeapType): Boolean = that == Concrete || that == Func
+  }
+}
+
 object ReferenceType {
+  /** `(ref null func)` = `funcref`. */
   case object FuncRef extends ReferenceType(32) {
     def <:<(that: Type): Boolean =
-      that == FuncRef
+      that == FuncRef || that == Ref(true, HeapType.Func)
   }
 
-  /** Nullable reference to a concrete heap type, i.e. `(ref null $t)`.
-   *  A subtype of [[FuncRef]] (= `(ref null func)` = `funcref`). */
-  case object NullableConcreteFuncRef extends ReferenceType(32) {
-    def <:<(that: Type): Boolean =
-      that == NullableConcreteFuncRef || that == FuncRef
-  }
-
-  /** Non-nullable reference to an abstract heap type, i.e. `(ref func)`, `(ref any)`, etc.
-   *  A subtype of [[FuncRef]] (nullable abstract). */
-  case object AbstractNonNullFuncRef extends ReferenceType(32) {
-    def <:<(that: Type): Boolean =
-      that == AbstractNonNullFuncRef || that == FuncRef
-  }
-
-  /** Non-nullable reference to a concrete heap type, i.e. `(ref $t)`.
-   *  A subtype of [[NullableConcreteFuncRef]], [[AbstractNonNullFuncRef]], and [[FuncRef]]. */
-  case object NonNullFuncRef extends ReferenceType(32) {
-    def <:<(that: Type): Boolean =
-      that == NonNullFuncRef || that == NullableConcreteFuncRef ||
-        that == AbstractNonNullFuncRef || that == FuncRef
-  }
-
+  /** `(ref null extern)` = `externref`. */
   case object ExternRef extends ReferenceType(32) {
     def <:<(that: Type): Boolean =
-      that == ExternRef
+      that == ExternRef || that == Ref(true, HeapType.Extern)
   }
 
+  /** `(ref null exn)` = `exnref`. */
   case object ExnRef extends ReferenceType(32) {
     def <:<(that: Type): Boolean =
-      that == ExnRef
+      that == ExnRef || that == Ref(true, HeapType.Exn)
   }
 
-  /** Non-nullable exception reference, i.e. `(ref exn)`.
-   *  A subtype of [[ExnRef]] (= `(ref null exn)` = `exnref`). */
-  case object NonNullExnRef extends ReferenceType(32) {
-    def <:<(that: Type): Boolean =
-      that == NonNullExnRef || that == ExnRef
+  case class Ref(nullable: Boolean, heap: HeapType) extends ReferenceType(32) {
+    def <:<(that: Type): Boolean = that match {
+      case Ref(n2, h2) => (!nullable || n2) && (heap <:< h2)
+      case FuncRef     => heap <:< HeapType.Func
+      case ExternRef   => heap == HeapType.Extern
+      case ExnRef      => heap == HeapType.Exn
+      case _           => false
+    }
   }
 }
 
