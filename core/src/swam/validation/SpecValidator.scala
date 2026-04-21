@@ -409,6 +409,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case Some(TableType(reftype, _)) => reftype match {
             case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.FuncRef)
             case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.ExternRef)
+            case ReferenceType.ExnRef => for (ctx <- ctx.pop(NumType.I32)) yield ctx.push(ReferenceType.ExnRef)
             case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
           }
           case None =>
@@ -423,6 +424,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case ReferenceType.ExnRef => for (ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
               case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
             }
           case None =>
@@ -436,6 +438,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           case Some(TableType(reftype, _)) => reftype match {
             case ReferenceType.FuncRef => F.pure(ctx.push(I32))
             case ReferenceType.ExternRef => F.pure(ctx.push(I32))
+            case ReferenceType.ExnRef => F.pure(ctx.push(I32))
             case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
           }
           case None =>
@@ -450,6 +453,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
+              case ReferenceType.ExnRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype)) yield ctx.push(NumType.I32)
               case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
             }
           case None =>
@@ -464,6 +468,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
             reftype match {
               case ReferenceType.FuncRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
               case ReferenceType.ExternRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
+              case ReferenceType.ExnRef => for (ctx <- ctx.pop(NumType.I32); ctx <- ctx.pop(reftype); ctx <- ctx.pop(NumType.I32)) yield ctx
               case _ => F.raiseError(new ValidationException(s"expected FuncRef but got $reftype."))
             }
           case None =>
@@ -1235,10 +1240,7 @@ private class SpecValidator[F[_]](dataHardMax: Int)(implicit F: MonadError[F, Th
           else
             F.raiseError(new ValidationException(s"unknown function type $idx."))
         case Import.Tag(_, _, idx) =>
-          if (ctx.types.isDefinedAt(idx))
-            F.pure(())
-          else
-            F.raiseError(new ValidationException(s"unknown tag type $idx."))
+          validateTag(idx, ctx)
         case Import.Table(_, _, table) =>
           validateTableType(table)
         case Import.Memory(_, _, mem) =>
