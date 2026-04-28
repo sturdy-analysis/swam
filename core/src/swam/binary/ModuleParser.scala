@@ -73,6 +73,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
           case Section.DataCount(count) =>
             mod.copy(dataCount = Some(count))
           case Section.Custom(sectionName, sectionContent) => sectionName match {
+            //TODO
             case ".debug_info" => // "main" DWARF section
               absoluteFilePath match {
                 case Some(value) => mod.copy(dwarfContext = Some(new DWARFContext(value)))
