@@ -76,7 +76,7 @@ class ModuleParser[F[_]](validator: Validator[F])(implicit F: Sync[F]) {
             //TODO
             case ".debug_info" => // "main" DWARF section
               absoluteFilePath match {
-                case Some(value) => mod.copy(dwarfContext = Some(new DWARFContext(value)))
+                case Some(value) => mod //mod.copy(dwarfContext = Some(new DWARFContext(value)))
                 case None => mod // no path was passed so we cannot create a DWARFContext object
               }
             case _ => //ignore other sections they will be reachable through pointers in the .debug_info section
