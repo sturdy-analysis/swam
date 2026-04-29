@@ -85,21 +85,21 @@ class DwarfTreeBuilder {
 
       die.getTag match {
         case DwarfTag.variable =>
-          val variableName = die.getNameAttr.toScala.getOrElse(s"<unknown variable name at 0x${offset.toHexString}>")
           val locExprs = die.getLocationAttr.asScala.toList
           if (locExprs.length == 1) {
             val locExpr = locExprs.head
             val parsedLocation = DwarfOperationExprParser.parseLocationExpression(locExpr, addressSize)
+            val variableName = die.getNameAttr.toScala.getOrElse(s"<unknownGlobalVariableName@0x${DwarfOperationExprInterpreter.interpAsAddr(parsedLocation).getOrElse(sys.error(s"global variable at debug section offset 0x${die.getOffset} did have a single location but it was not DW_OP_addr")).addr.toHexString}>")
             globals = globals.appended(
               GlobalVariable(
-                die.getNameAttr.toScala.getOrElse(variableName),
+                variableName,
                 makeTypeGraph(die.getTypeAttr.get()),
                 parsedLocation
               )
             )
-            //println(s"location of global variable '$variableName': ${LocationExpressionParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
+            println(s"location of global variable '$variableName': ${DwarfOperationExprParser.parseLocationExpression(die.getLocationAttr.get(0), addressSize)}")
           } else {
-            println(s"ignoring global variable $variableName with ${die.getLocationAttr.size()} known locations")
+            println(s"ignoring global variable at debug section offset 0x${die.getOffset.toHexString} with ${die.getLocationAttr.size()} known locations")
           }
         case DwarfTag.subprogram =>
           die.getInlinedAttr.toScala match {
