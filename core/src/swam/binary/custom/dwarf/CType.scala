@@ -15,7 +15,9 @@ case object UnknownCount extends ArrayCount
  * 
  * baseType can vary depending on the encoding. It can be a float, integer or even complex number.
  */
-abstract class CType extends CConcept
+sealed trait CType extends CConcept {
+  override def toString: String = DwarfLogging.formatCType(this)
+}
 
 case object UnknownType extends CType //is also used during construction of AST as a placeholder type to prevent infinite recursion on type cycles
 case object VoidType extends CType
@@ -28,10 +30,17 @@ case class structureType(name: String, byteSize: Int, members: Seq[(String, /*of
 //memberType moved directly into structureType definition because memberType does not directly exist as a Type
 //case class memberType(name: String, memberLocation: Int, memberType: CType) extends CType
 case class enumType(name: String, byteSize: Int, elemType: CType, elems: Seq[(String, Int)]) extends CType
-case class pointerType(type_ : CType, addressSize: Int) extends CType
+case class pointerType(var type_ : CType, addressSize: Int) extends CType
 case class constType(type_ : CType) extends CType
 case class volatileType(type_ : CType) extends CType
 case class atomicType(type_ : CType) extends CType
+
+
+/**
+ * Thrown when trying to compute the size of an array type that contains 
+ * a dynamic element count, which requires runtime evaluation.
+ */
+final case class UnsupportedDynamicCountException(message: String, dwarfOperationSequence: DwarfOperationSequence) extends Exception(message)
 
 object CType {
   /**
@@ -39,7 +48,7 @@ object CType {
    * @param cType [[CType]] of which the size has to be computed
    * @return size of the [[CType]] in bytes
    */
-  def getTypeSize(cType: CType): Int = cType match {
+  def getTypeSize(cType: CType): Int= cType match {
     case UnknownType => sys.error(s"unknownType has no size. $cType")
     case VoidType => sys.error("voidType has no size.") //there are no variables of type void.. only void* exists..? right?
     case subroutineType(returnType, paramTypes) => sys.error("subroutine type has no size and should only exist in combination with a pointer type")
@@ -52,7 +61,8 @@ object CType {
         count match {
           case StaticCount(count) => count
           case DynamicCount(dwarfOperationSequence) => dwarfOperationSequence match {
-            case Some(value) => sys.error(s"dynamiccount has a location ($value). this is not supported yet")
+            case Some(value) => 
+              throw UnsupportedDynamicCountException(s"dynamiccount has a location ($value)", value)
             case None => sys.error("dynamiccount has no location present. this is not supported yet.")
           }
           case UnknownCount => sys.error("array has no known size")

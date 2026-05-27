@@ -73,6 +73,7 @@ class DwarfSyntaxTree(val globals: Seq[GlobalVariable], val functions: Seq[Funct
 class DwarfTreeBuilder {
   //needed because of cyclical types (e.g. a struct containing a pointer to a struct of the same type)
   private var dieCache: Map[Long, CConcept] = Map()
+  private var pendingPointers = Map[Long, List[pointerType]]().withDefaultValue(Nil)
 
   def makeAST(DWARFUnit: DWARFUnit): DwarfSyntaxTree = {
     val addressSize = DWARFUnit.getUnitDIE.getAddrSize
@@ -227,6 +228,46 @@ class DwarfTreeBuilder {
 
         dieCache = dieCache.updated(offset, UnknownType)
         val cType = die.getTag match {
+
+          case DwarfTag.pointer_type =>
+            die.getTypeAttr.toScala match {
+              case None => pointerType(VoidType, die.getAddrSize)
+              case Some(typeDie) =>
+                val targetOffset = typeDie.getOffset
+                val pType = pointerType(UnknownType, die.getAddrSize)
+                dieCache.get(targetOffset) match {
+                  case Some(cType: CType) if cType != UnknownType =>
+                    pType.type_ = cType
+                    pType
+                  case Some(UnknownType) =>
+                    pendingPointers = pendingPointers.updated(targetOffset, pType :: pendingPointers(targetOffset))
+                    pType
+                  case _ =>
+                    pType.type_ = makeTypeGraph(typeDie)
+                    pType
+                }
+
+              //pointerType(
+                //  makeTypeGraph(typeDie),
+                //  die.getAddrSize
+                //)
+          }
+
+          case DwarfTag.structure_type =>
+            //println("structure_type offset: 0x" + die.getOffset.toHexString)
+            structureType(
+              die.getNameAttr.orElseGet(() => "<unknown structure_type name>"),
+              die.getByteSizeAttr.get().toInt,
+              die.children().asScala.toList.map { memberDie =>
+                //information for member fields of structure type
+                (
+                  memberDie.getNameAttr.get(),
+                  memberDie.getDataMemberLocation.get().toInt,
+                  makeTypeGraph(memberDie.getTypeAttr.get())
+                )
+              }
+            )
+
           case DwarfTag.base_type =>
             baseType(
               die.getNameAttr.toScala.getOrElse(sys.error(s"base type at 0x${offset.toHexString} has no name")),
@@ -285,20 +326,7 @@ class DwarfTreeBuilder {
                   makeTypeGraph(die.getTypeAttr.get()),
                   dimensions)
             }
-          case DwarfTag.structure_type =>
-            //println("structure_type offset: 0x" + die.getOffset.toHexString)
-            structureType(
-              die.getNameAttr.orElseGet(() => "<unknown structure_type name>"),
-              die.getByteSizeAttr.get().toInt,
-              die.children().asScala.toList.map { memberDie =>
-                //information for member fields of structure type
-                (
-                  memberDie.getNameAttr.get(),
-                  memberDie.getDataMemberLocation.get().toInt,
-                  makeTypeGraph(memberDie.getTypeAttr.get())
-                )
-              }
-            )
+
           case DwarfTag.enumeration_type =>
             enumType(
               die.getNameAttr.get(),
@@ -308,15 +336,7 @@ class DwarfTreeBuilder {
                 (enumeratorDie.getNameAttr.get(), enumeratorDie.getConstValue.get().toInt)
               }
             )
-          case DwarfTag.pointer_type =>
-            die.getTypeAttr.toScala match {
-              case Some(typeDie) =>
-                pointerType(
-                  makeTypeGraph(typeDie),
-                  die.getAddrSize
-                )
-              case None => VoidType
-            }
+
           case DwarfTag.subroutine_type =>
             //subroutine_type is expected to only have formal parameters as child dies
             assert(die.children.asScala.toList.forall(die => die.hasTag(DwarfTag.formal_parameter)))
@@ -343,6 +363,12 @@ class DwarfTreeBuilder {
           case _ => sys.error("type tag " + die.getTag + " (offset: 0x" + die.getOffset.toHexString + ") is not supported.")
         }
         dieCache = dieCache.updated(offset, cType)
+
+        pendingPointers(offset).foreach { waitingPointer =>
+          waitingPointer.type_ = cType
+        }
+        pendingPointers = pendingPointers - offset // Clean up the map entry
+
         cType
     }
   }
@@ -429,12 +455,7 @@ class DwarfTreeBuilder {
         )
         case DwarfTag.lexical_block => 
           LexicalBlock(
-            /*
-            subprogramBodyChild
-              .getLowHighPC.toScala.map(List(_))
-              //.orElse(subprogramBodyChild.getRanges.toScala) //TODO: implement Ranges JNI wrapper to support lexical blocks that are split in different
-              .getOrElse(sys.error(s"Lexical block at 0x${subprogramBodyChild.getOffset.toHexString} did not have lowhighPC attribute pair")),
-             */
+            subprogramBodyChild.getAddressRanges.asScala.toList,
             subprogramBodyChild.children().asScala.toList.map(getCachedOrMakeFunctionBodyPart)
           )
         case tag@_ => UnsupportedCConcept(tag.name())

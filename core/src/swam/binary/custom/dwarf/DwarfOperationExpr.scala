@@ -10,20 +10,6 @@ import scala.collection.mutable
 final case class DwarfParseException(msg: String, bytes: List[Int] = Nil) extends RuntimeException(s"$msg: ${bytes.map(b => f"0x$b%02x").mkString(" ")}")
 
 sealed trait DwarfOperationExpr
-/* /*Old Implementation*/
-/** opcode: 0x03 */
-case class DW_OP_addr(addr: Int) extends DwarfOperationExpr
-/** opcode: 0x11*/
-case class DW_OP_consts(value: Int) extends DwarfOperationExpr
-/** opcode: 0xed */
-case class DW_OP_WASM_location(op1: Int, op2: Int) extends DwarfOperationExpr
-/** opcode: 0x91 */
-case class DW_OP_fbreg(offset: Int) extends DwarfOperationExpr
-
-case object DW_OP_stack_value extends DwarfOperationExpr
-
-case class DW_OP_lit(value: Int) extends DwarfOperationExpr
-*/
 
 // ------------------------------
 // Stack operations
@@ -143,7 +129,7 @@ case class DW_OP_bregx(reg: Int, offset: Int) extends DwarfOperationExpr // ULEB
 // ------------------------------
 // Memory/frame references
 // ------------------------------
-/** 0x03; needs to be changed if address size changes (currently 4 byte addresses) */
+/** 0x03; needs to be changed if address size changes (currently 4 byte addresses in wasm32) */
 case class DW_OP_addr(addr: Int /*depends on address size*/) extends DwarfOperationExpr
 /** 0x91 */
 case class DW_OP_fbreg(offset: Int) extends DwarfOperationExpr
@@ -328,9 +314,17 @@ object DwarfOperationExprParser {
 
 /** defines what the result of the evaluation of a sequence can be */
 sealed trait DwarfOperationSequenceResult
+case class ByteMemoryAddr(addr: Int) extends DwarfOperationSequenceResult
+case class ByteMemoryStackAddr(framebaseOffset: Int) extends DwarfOperationSequenceResult
+
+sealed trait WasmLocation extends DwarfOperationSequenceResult
+case class WasmGlobal(index: Int) extends WasmLocation
+case class WasmFunctionLocal(index: Int) extends WasmLocation
+
 case class placeholder() extends DwarfOperationSequenceResult
 
 object DwarfOperationExprInterpreter {
+  /** "temporary" helper functions to allow interpreting simple programs without a full interpreter */
   def interpAsFrameBaseOffset(dwarfStackProgram: DwarfOperationSequence): Option[DW_OP_fbreg] = {
     dwarfStackProgram.ops match {
       case DW_OP_fbreg(offset) :: Nil => Some(DW_OP_fbreg(offset))
@@ -352,11 +346,9 @@ object DwarfOperationExprInterpreter {
     }
   }
 
-  sealed trait Value
-  case class IntVal(v: Int) extends Value
-  case class AddrVal(addr: Int) extends Value
-  case class FrameBaseOffset(offset: Int) extends Value
   def interp(dwarfStackProgram: DwarfOperationSequence): DwarfOperationSequenceResult = {
+    println(s"[warning] using general purpose interp function for evaluating a DwarfOperationSequence. This interp function is currently not feature complete." +
+      s"For simple DwarfOperationSequence instances use the provided interpAsAddr, interpAsFrameBaseOffset and interpAsWasmLocation functions")
     val stack = mutable.Stack[Int]()
     def performOperation(op: DwarfOperationExpr): Unit = {
       op match {

@@ -79,10 +79,19 @@ public class DWARFDie implements AutoCloseable {
      * @return null if attribute does not exist, or a long representing an entry of the DwarfForm enum
      */
     private native Long getAttrForm(int dwarfAttr);
+
+
+    /**
+     * returns a list of all address ranges (this function wraps the identically named llvm function)
+     * if both lowPC and highPC are present: both are extracted into a list containing one element:
+     * the range between lowPC and highPC
+     * @return List containing the AddressRanges of this dwarfDie (empty list if DwarfDie contains no address range information)
+     */
+    public native List<DWARFAddressRange> getAddressRanges();
+
     /**
      * @return the offset of this DWARFDie with respect to the DWARFUnit it is contained in
      */
-
     public native long getOffset();
     /**
      * just a function to have to be able to quickly test stuff without having to regenerate the JNI headers

@@ -97,6 +97,14 @@ JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAttrFor
 
 /*
  * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
+ * Method:    getAddressRanges
+ * Signature: ()Ljava/util/List;
+ */
+JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAddressRanges
+  (JNIEnv *, jobject);
+
+/*
+ * Class:     swam_binary_custom_dwarf_llvm_DWARFDie
  * Method:    getOffset
  * Signature: ()J
  */

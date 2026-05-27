@@ -2,6 +2,9 @@ package swam.binary.custom.dwarf
 
 import swam.binary.custom.dwarf.llvm.DWARFLocationExpression
 
+import java.util
+import java.util.Collections
+
 object DwarfLogging {
   private var addressSize = 4
   def formatAST(ast: DwarfSyntaxTree): String = {
@@ -30,7 +33,7 @@ object DwarfLogging {
   /**
    * Nicely formats a CConcept for logging/inspection.
    */
-  private def formatCConcept(concept: CConcept, indent: String = ""): String = concept match {
+  def formatCConcept(concept: CConcept, indent: String = ""): String = concept match {
     case GlobalVariable(name, varType, location) =>
       s"${indent}GlobalVariable(" +
         s"\n$indent  name=$name," +
@@ -125,10 +128,10 @@ object DwarfLogging {
         s"\n$indent  origin=\n${formatCConcept(origin, indent + "    ")}," +
         s"\n$indent  location=$location)"
 
-    case LexicalBlock(body) =>
+    case LexicalBlock(range, body) =>
       val bodyStr = body.map(b => formatCConcept(b, indent + "    ")).mkString("\n")
       s"${indent}LexicalBlock(" +
-        //s"\n$indent  range=${range.toString}" +
+        s"\n$indent  range=${range.toString}" +
         s"\n$indent  body=\n$bodyStr)"
 
 
@@ -141,60 +144,80 @@ object DwarfLogging {
   /**
    * Nicely formats a CType for logging/inspection.
    */
-  private def formatCType(ctype: CType, indent: String = ""): String = ctype match {
-    case baseType(name, bytesize, encoding) =>
-      s"${indent}baseType(name=$name, bytesize=$bytesize, encoding=$encoding)"
+  def formatCType(ctype: CType, indent: String = ""): String = {
+    // Tracks specific object references currently active in this print traversal branch
+    val visited = Collections.newSetFromMap(new util.IdentityHashMap[CType, java.lang.Boolean]())
 
-    case typeDef(aliasName, typ) =>
-      s"${indent}typeDef(aliasName=$aliasName, type=\n${formatCType(typ, indent + "  ")})"
+    def loop(t: CType, currIndent: String): String = {
+      if (visited.contains(t)) {
+        t match {
+          case structureType(name, _, _) => return s"${currIndent}structureType(name=$name) <cyclic loop backlink>"
+          case _ => return s"${currIndent}<cyclic loop backlink>"
+        }
+      }
 
-    case arrayType(elemType, dimensions) =>
-      val dimStrings = dimensions.zipWithIndex.map { case ((subType, count), idx) =>
-        s"""$indent  dimension $idx:
-           |${formatCType(subType, indent + "    ")}
-           |$indent    count=${count}""".stripMargin
-      }.mkString("\n")
+      visited.add(t)
 
-      s"""${indent}arrayType(
-         |$indent  elemType=\n${formatCType(elemType, indent + "    ")}
-         |$dimStrings
-         |$indent)""".stripMargin
+      val out = t match {
+        case baseType(name, bytesize, encoding) =>
+          s"${currIndent}baseType(name=$name, bytesize=$bytesize, encoding=$encoding)"
 
-    case structureType(name, byteSize, members) =>
-      val membersStr = members.map { case (n, loc, t) =>
-        s"$indent  $n @ $loc :\n${formatCType(t, indent + "    ")}"
-      }.mkString("\n")
-      s"${indent}structureType(name=$name, byteSize=$byteSize)\n$membersStr"
+        case typeDef(aliasName, typ) =>
+          s"${currIndent}typeDef(aliasName=$aliasName, type=\n${loop(typ, currIndent + "  ")})"
 
-    case enumType(name, byteSize, elemType, elems) =>
-      val elemsStr = elems.map { case (n, v) => s"$n -> $v" }.mkString(", ")
-      s"${indent}enumType(name=$name, byteSize=$byteSize, elemType=\n${formatCType(elemType, indent + "  ")}, elems=[$elemsStr])"
+        case arrayType(elemType, dimensions) =>
+          val dimStrings = dimensions.zipWithIndex.map { case ((subType, count), idx) =>
+            s"""$currIndent  dimension $idx:
+               |${loop(subType, currIndent + "    ")}
+               |$currIndent    count=${count}""".stripMargin
+          }.mkString("\n")
 
-    case pointerType(inner, addressSize) =>
-      s"${indent}pointerType(\n${formatCType(inner, indent + "  ")}\n$indent)"
+          s"""${currIndent}arrayType(
+             |$currIndent  elemType=\n${loop(elemType, currIndent + "    ")}
+             |$dimStrings
+             |$currIndent)""".stripMargin
 
-    case constType(inner) =>
-      s"${indent}constType(\n${formatCType(inner, indent + "  ")}\n$indent)"
+        case structureType(name, byteSize, members) =>
+          val membersStr = members.map { case (n, loc, memberType) =>
+            s"$currIndent  $n @ $loc :\n${loop(memberType, currIndent + "    ")}"
+          }.mkString("\n")
+          s"${currIndent}structureType(name=$name, byteSize=$byteSize)\n$membersStr"
 
-    case volatileType(inner) =>
-      s"${indent}volatileType(\n${formatCType(inner, indent + "  ")}\n$indent)"
+        case enumType(name, byteSize, elemType, elems) =>
+          val elemsStr = elems.map { case (n, v) => s"$n -> $v" }.mkString(", ")
+          s"${currIndent}enumType(name=$name, byteSize=$byteSize, elemType=\n${loop(elemType, currIndent + "  ")}, elems=[$elemsStr])"
 
-    case atomicType(inner) =>
-      s"${indent}atomicType(\n${formatCType(inner, indent + "  ")}\n$indent)"
+        case pointerType(inner, addressSize) =>
+          s"${currIndent}pointerType(\n${loop(inner, currIndent + "  ")}\n$currIndent)"
 
-    case subroutineType(returnType, paramTypes) =>
-      val paramsStr = paramTypes.map(formatCType(_, indent + "  ")).mkString(",\n")
-      s"${indent}subroutineType(\n$indent  returnType=\n${formatCType(returnType, indent + "    ")},\n$indent  paramTypes=[\n$paramsStr\n$indent  ]\n$indent)"
+        case constType(inner) =>
+          s"${currIndent}constType(\n${loop(inner, currIndent + "  ")}\n$currIndent)"
 
-    case voidType =>
-      s"${indent}voidType"
+        case volatileType(inner) =>
+          s"${currIndent}volatileType(\n${loop(inner, currIndent + "  ")}\n$currIndent)"
 
-    case unknownType =>
-      s"${indent}unknownType"
+        case atomicType(inner) =>
+          s"${currIndent}atomicType(\n${loop(inner, currIndent + "  ")}\n$currIndent)"
 
-    case td: typeDeclaration =>
-      s"${indent}typeDeclaration(die at 0x${td.die.getOffset.toHexString})"
+        case subroutineType(returnType, paramTypes) =>
+          val paramsStr = paramTypes.map(loop(_, currIndent + "  ")).mkString(",\n")
+          s"${currIndent}subroutineType(\n$currIndent  returnType=\n${loop(returnType, currIndent + "    ")},\n$currIndent  paramTypes=[\n$paramsStr\n$currIndent  ]\n$currIndent)"
 
+        case VoidType =>
+          s"${currIndent}voidType"
+
+        case UnknownType =>
+          s"${currIndent}UnknownType"
+
+        case td: typeDeclaration =>
+          s"${currIndent}typeDeclaration(die at 0x${td.die.getOffset.toHexString})"
+      }
+
+      visited.remove(t)
+      out
+    }
+
+    loop(ctype, indent)
   }
   
   private def formatLocation(location: List[DWARFLocationExpression]): String = {

@@ -81,6 +81,47 @@ extern "C" {
     JNIEXPORT void JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_devTest(JNIEnv *env, jobject obj) {
         const auto die = getDie(env, obj);
     }
+
+    JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getAddressRanges(JNIEnv *env, jobject obj) {
+        const auto die = getDie(env, obj);
+        // 1. Locate the Java ArrayList class and constructors
+        jclass arrayListClass = env->FindClass("java/util/ArrayList");
+        if (!arrayListClass) return nullptr;
+        jmethodID arrayListInit = env->GetMethodID(arrayListClass, "<init>", "(I)V");
+        if (!arrayListInit) return nullptr;
+        jmethodID arrayListAdd = env->GetMethodID(arrayListClass, "add", "(Ljava/lang/Object;)Z");
+        if (!arrayListAdd) return nullptr;
+        // 2. Locate our target DWARFAddressRange record class and its constructor
+        jclass rangeClass = env->FindClass("swam/binary/custom/dwarf/llvm/DWARFAddressRange");
+        if (!rangeClass) return nullptr;
+        // A Java 16+ Record constructor signature matches its component fields: (JJ)V
+        jmethodID rangeInit = env->GetMethodID(rangeClass, "<init>", "(JJ)V");
+        if (!rangeInit) return nullptr;
+        // 3. Extract the ranges from LLVM
+        auto expectedRanges = die.getAddressRanges();
+        if (!expectedRanges) {
+            // Clear the LLVM error so we don't trigger assertions/leak memory, then return empty list
+            llvm::consumeError(expectedRanges.takeError());
+            return env->NewObject(arrayListClass, arrayListInit, 0);
+        }
+        const auto &ranges = *expectedRanges;
+        // 4. Instantiate the Java ArrayList with pre-allocated capacity
+        jobject resultList = env->NewObject(arrayListClass, arrayListInit, static_cast<jint>(ranges.size()));
+        if (!resultList) return nullptr;
+        // 5. Populate the list
+        for (const auto &range : ranges) {
+            // Create the individual Java DWARFAddressRange instances
+            jobject jRange = env->NewObject(rangeClass, rangeInit,
+                                            static_cast<jlong>(range.LowPC),
+                                            static_cast<jlong>(range.HighPC));
+            if (!jRange) return nullptr;
+            // Append to our list context
+            env->CallBooleanMethod(resultList, arrayListAdd, jRange);
+            env->DeleteLocalRef(jRange); // Clean local reference frames to avoid JVM table bloating
+        }
+        return resultList;
+    }
+
     JNIEXPORT jobject JNICALL Java_swam_binary_custom_dwarf_llvm_DWARFDie_getLocations(JNIEnv *env, jobject obj, jint attrVal) {
         const auto die = getDie(env, obj);
         const auto attr = intToAttribute(attrVal);
